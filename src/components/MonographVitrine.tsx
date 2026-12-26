@@ -1,0 +1,421 @@
+import { useState } from 'react';
+import {
+  ArrowUpRight,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Gift,
+  Lock,
+  ShieldCheck,
+  Sparkles,
+  Unlock,
+} from 'lucide-react';
+import type { CheckoutSku, MatrixChart, PersonalDossier } from '../types/matrix';
+import { SKU_CATALOG } from '../lib/checkout';
+import { getArcana } from '../data/arcana';
+import { FIT_CHECK_COPY, TRUST_PILLARS } from '../data/workbook';
+import { playSwitchDetent } from '../lib/atelierAudio';
+import { InteractiveBookPreview } from './InteractiveBookPreview';
+import { ArcanaSigil } from './ArcanaSigils';
+import { WaxSealSvg } from './WaxSealSvg';
+
+export interface MonographVitrineProps {
+  displayedChart: MatrixChart;
+  soloChartA: MatrixChart;
+  compatLabel: string;
+  dossier: PersonalDossier;
+  isPersonalUnlocked: boolean;
+  isCouplesUnlocked: boolean;
+  isFamilyUnlocked: boolean;
+  onOpenSample: () => void;
+  onOpenCheckout: (sku: CheckoutSku, contextLabel: string) => void;
+}
+
+export function MonographVitrine({
+  displayedChart,
+  soloChartA,
+  compatLabel,
+  dossier,
+  isPersonalUnlocked,
+  isCouplesUnlocked,
+  isFamilyUnlocked,
+  onOpenSample,
+  onOpenCheckout,
+}: MonographVitrineProps) {
+  const [expandedChapter, setExpandedChapter] = useState<number>(1);
+  const coreEntry = getArcana(displayedChart.nodes.E.value);
+
+  return (
+    <section className="ap-act-section no-print" aria-labelledby="editions-act-heading">
+      <div className="ap-editorial-shell">
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'space-between',
+            alignItems: 'flex-end',
+            gap: '1rem 2rem',
+          }}
+        >
+          <div style={{ maxWidth: '64ch' }}>
+            <span className="ap-act-eyebrow">Live 12-chapter monograph preview &amp; collector editions</span>
+            <h2 id="editions-act-heading" style={{ color: 'var(--ivory)' }}>
+              What Do You Want to Understand?
+            </h2>
+            <p style={{ marginTop: '0.48rem', color: 'var(--ivory-muted)', fontSize: '0.98rem' }}>
+              Every free Orrery chart, 64-point horizon, and vector SVG stays open forever. Read your personalized Chapter 1 live right now — derived directly from your chart — or unlock the complete 12-chapter archival A4 monograph.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            className="ap-hairline-link"
+            onClick={onOpenSample}
+          >
+            Inspect complete unedited A4 sample
+            <ArrowUpRight size={15} strokeWidth={1.7} />
+          </button>
+        </div>
+
+        {/* Openable 3D Book + Live 12-Chapter Interactive Monograph TOC */}
+        <div className="ap-vitrine-split">
+          <div className="ap-vitrine-book-col">
+            <InteractiveBookPreview
+              chart={displayedChart}
+              onOpenSample={onOpenSample}
+            />
+          </div>
+
+          <div className="ap-vitrine-toc-col" aria-label="12-chapter live monograph table of contents">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.75rem', marginBottom: '0.85rem' }}>
+              <div>
+                <span className="tabular" style={{ fontSize: '0.76rem', color: 'var(--gold)', letterSpacing: '0.06em' }}>
+                  12 PERSONALIZED CHAPTERS — LIVE FOR YOUR NUMBERS
+                </span>
+                <h3 style={{ fontSize: '1.38rem', color: 'var(--ivory)', marginTop: '0.12rem' }}>
+                  Chapter 1 Unlocked Live | Chapters 2–12 Preview
+                </h3>
+              </div>
+              <span className="ap-vertex-chip is-locked">
+                <Unlock size={11} strokeWidth={2} />
+                Ch. 1 Free
+              </span>
+            </div>
+
+            <div className="ap-toc-list">
+              {dossier.chapters.map((chapter) => {
+                const isOpen = expandedChapter === chapter.index;
+                const isFree = !chapter.previewLocked || isPersonalUnlocked;
+                return (
+                  <div
+                    key={chapter.slug}
+                    className={
+                      isOpen
+                        ? isFree
+                          ? 'ap-toc-item is-open is-free'
+                          : 'ap-toc-item is-open'
+                        : 'ap-toc-item'
+                    }
+                  >
+                    <button
+                      type="button"
+                      className="ap-toc-trigger"
+                      aria-expanded={isOpen}
+                      onClick={() => {
+                        playSwitchDetent();
+                        setExpandedChapter(isOpen ? 0 : chapter.index);
+                      }}
+                    >
+                      <span className="ap-toc-num tabular">
+                        {String(chapter.index).padStart(2, '0')}
+                      </span>
+                      <span className="ap-toc-titles">
+                        <strong style={{ color: isOpen ? 'var(--gold-bright)' : 'var(--ivory)' }}>
+                          {chapter.title}
+                        </strong>
+                        <span style={{ fontSize: '0.8rem', color: 'var(--ivory-subtle)' }}>
+                          {chapter.subtitle}
+                        </span>
+                      </span>
+                      <span className="ap-toc-right">
+                        <span className="ap-toc-arcana-row">
+                          {chapter.arcanaRefs.slice(0, 3).map((num) => (
+                            <span key={num} className="ap-toc-arcana-chip tabular">
+                              {getArcana(num).roman}
+                            </span>
+                          ))}
+                        </span>
+                        {isFree ? (
+                          <span className="ap-toc-state is-free">Read</span>
+                        ) : (
+                          <Lock size={14} strokeWidth={1.8} color="#B2925A" aria-label="Included in full monograph" />
+                        )}
+                        {isOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+                      </span>
+                    </button>
+
+                    {isOpen && (
+                      <div className="ap-toc-body">
+                        {isFree ? (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.78rem' }}>
+                            {chapter.sections.map((sec) => (
+                              <div key={sec.heading} style={{ display: 'flex', flexDirection: 'column', gap: '0.28rem' }}>
+                                <strong className="font-display" style={{ fontSize: '1.08rem', color: 'var(--gold-bright)' }}>
+                                  {sec.heading}
+                                </strong>
+                                <p style={{ fontSize: '0.9rem', color: 'var(--ivory-muted)', lineHeight: 1.6 }}>
+                                  {sec.body}
+                                </p>
+                                {sec.prompt && (
+                                  <p style={{ fontSize: '0.84rem', color: 'var(--emerald-glow)', fontStyle: 'italic' }}>
+                                    Mirror question: {sec.prompt}
+                                  </p>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                            <p style={{ fontSize: '0.9rem', color: 'var(--ivory-muted)', lineHeight: 1.58 }}>
+                              {chapter.teaser}
+                            </p>
+                            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.6rem' }}>
+                              <span style={{ fontSize: '0.8rem', color: 'var(--gold)' }}>
+                                Included in Personal Folio ($9.99) &amp; Couples Edition ($19.99)
+                              </span>
+                              <button
+                                type="button"
+                                className="ap-btn ap-btn-sm ap-btn-gold"
+                                onClick={() => onOpenCheckout('personal', soloChartA.label)}
+                              >
+                                Unlock all 12 chapters
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Two Balanced Collector Edition Slabs */}
+        <div className="ap-editions-pair-grid">
+          {/* Personal Folio ($9.99) — Harmonized Aged Museum Cotton Parchment */}
+          <article className="ap-edition-slab ap-edition-ivory">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.85rem' }}>
+                <div>
+                  <span
+                    className="font-display"
+                    style={{ fontStyle: 'italic', fontSize: '1rem', color: 'var(--gold-deep)' }}
+                  >
+                    For Myself — Solo Monograph
+                  </span>
+                  <h3 style={{ fontSize: '1.86rem', color: 'var(--etch-ink)', marginTop: '0.1rem' }}>
+                    {SKU_CATALOG.personal.title}
+                  </h3>
+                </div>
+                <div className="ap-sigil-cartouche" style={{ width: 52, height: 52 }} aria-hidden="true">
+                  <ArcanaSigil number={coreEntry.number} size={32} tone="copper" decorative />
+                </div>
+              </div>
+
+              <div className="ap-edition-price-stack">
+                <strong className="ap-edition-price" style={{ color: 'var(--etch-ink)' }}>
+                  {SKU_CATALOG.personal.formattedPrice}
+                </strong>
+                <span style={{ fontSize: '0.84rem', color: 'var(--etch-muted)' }}>
+                  {SKU_CATALOG.personal.billingNote}
+                </span>
+              </div>
+
+              <p style={{ fontSize: '0.92rem', color: 'var(--etch-muted)' }}>
+                {SKU_CATALOG.personal.summary}
+              </p>
+
+              <ul className="ap-edition-list" style={{ color: 'var(--etch-ink)' }}>
+                {SKU_CATALOG.personal.includes.map((line) => (
+                  <li key={line}>
+                    <Check size={16} strokeWidth={2} color="#204A3F" style={{ flexShrink: 0, marginTop: '0.18rem' }} />
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <button
+              type="button"
+              className="ap-btn ap-btn-ink"
+              style={{ width: '100%' }}
+              onClick={() => onOpenCheckout('personal', soloChartA.label)}
+            >
+              {isPersonalUnlocked ? 'View unlocked Personal Folio' : 'Unlock Personal Folio ($9.99)'}
+            </button>
+          </article>
+
+          {/* Couples Edition ($19.99) — Deep Obsidian & Crimson Wax */}
+          <article className="ap-edition-slab ap-edition-obsidian">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.85rem' }}>
+                <div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.45rem', marginBottom: '0.2rem' }}>
+                    <span className="ap-edition-badge-crimson">
+                      {SKU_CATALOG.couples.badge ?? 'Most Chosen by Pairs'}
+                    </span>
+                    {SKU_CATALOG.couples.savingsLabel && (
+                      <span className="ap-edition-badge-save">
+                        {SKU_CATALOG.couples.savingsLabel}
+                      </span>
+                    )}
+                  </div>
+                  <span
+                    className="font-display"
+                    style={{ fontStyle: 'italic', fontSize: '1rem', color: 'var(--gold)' }}
+                  >
+                    For the Two of Us — Combined Folio
+                  </span>
+                  <h3 style={{ fontSize: '1.86rem', color: 'var(--ivory)', marginTop: '0.06rem' }}>
+                    {SKU_CATALOG.couples.title}
+                  </h3>
+                </div>
+                <WaxSealSvg size={50} variant="crimson" monogram="II" />
+              </div>
+
+              <div className="ap-edition-price-stack">
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.65rem' }}>
+                  <strong className="ap-edition-price" style={{ color: 'var(--gold-bright)' }}>
+                    {SKU_CATALOG.couples.formattedPrice}
+                  </strong>
+                  {SKU_CATALOG.couples.anchorPriceUsd && (
+                    <span className="ap-price-anchor tabular">
+                      ${SKU_CATALOG.couples.anchorPriceUsd.toFixed(2)}
+                    </span>
+                  )}
+                </div>
+                <span style={{ fontSize: '0.84rem', color: 'var(--ivory-muted)' }}>
+                  {SKU_CATALOG.couples.billingNote}
+                </span>
+              </div>
+
+              <p style={{ fontSize: '0.92rem', color: 'var(--ivory-muted)' }}>
+                {SKU_CATALOG.couples.summary}
+              </p>
+
+              <ul className="ap-edition-list" style={{ color: 'var(--ivory)' }}>
+                {SKU_CATALOG.couples.includes.map((line) => (
+                  <li key={line}>
+                    <Check size={16} strokeWidth={2} color="#6AC2A8" style={{ flexShrink: 0, marginTop: '0.18rem' }} />
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <button
+              type="button"
+              className="ap-btn ap-btn-wax"
+              style={{ width: '100%' }}
+              onClick={() => onOpenCheckout('couples', compatLabel)}
+            >
+              {isCouplesUnlocked ? 'View unlocked Couples Edition' : 'Unlock Couples Edition ($19.99)'}
+            </button>
+          </article>
+        </div>
+
+        {/* Compact Horizontal 3rd Collector Strip: Family & Circle 5-Chart Pass */}
+        <article className="ap-family-pass-strip" aria-label="Family and Circle 5-Chart Pass">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', maxWidth: '64ch' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.45rem' }}>
+              <span className="ap-vertex-chip" style={{ borderColor: 'rgba(217, 179, 114, 0.48)', color: 'var(--gold-bright)' }}>
+                <Gift size={12} strokeWidth={1.8} />
+                {SKU_CATALOG.family.badge ?? '5-Chart Pass'}
+              </span>
+              {SKU_CATALOG.family.savingsLabel && (
+                <span className="ap-edition-badge-save">
+                  {SKU_CATALOG.family.savingsLabel}
+                </span>
+              )}
+            </div>
+            <h3 style={{ fontSize: '1.46rem', color: 'var(--ivory)' }}>
+              {SKU_CATALOG.family.title} — Personal + Couples + Child Matrix Folios
+            </h3>
+            <p style={{ fontSize: '0.89rem', color: 'var(--ivory-muted)', lineHeight: 1.54 }}>
+              Unlock complete monographs for up to 5 saved charts in your local Vault — partners, children, family, or close friends — complete with a printable Gift Keepsake Certificate.
+            </p>
+          </div>
+
+          <div className="ap-family-pass-cta">
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem' }}>
+              <strong className="ap-edition-price tabular" style={{ fontSize: '2rem', color: 'var(--gold-bright)' }}>
+                {SKU_CATALOG.family.formattedPrice}
+              </strong>
+              {SKU_CATALOG.family.anchorPriceUsd && (
+                <span className="ap-price-anchor tabular">
+                  ${SKU_CATALOG.family.anchorPriceUsd.toFixed(2)}
+                </span>
+              )}
+            </div>
+            <button
+              type="button"
+              className="ap-btn ap-btn-gold"
+              onClick={() => onOpenCheckout('family', `${soloChartA.label} — Family & Circle Vault`)}
+            >
+              <Sparkles size={15} strokeWidth={1.8} />
+              {isFamilyUnlocked ? 'Family Pass Unlocked' : 'Unlock 5-Chart Pass ($29.99)'}
+            </button>
+          </div>
+        </article>
+
+        {/* 4-Pillar Trust Bar */}
+        <div className="ap-trust-pillars-grid" aria-label="ArcanaPair trust commitments">
+          {TRUST_PILLARS.map((pillar) => (
+            <div key={pillar.id} className="ap-trust-pillar">
+              <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.9rem', color: 'var(--gold-bright)' }}>
+                <ShieldCheck size={15} strokeWidth={1.8} color="#6AC2A8" />
+                {pillar.title}
+              </strong>
+              <p style={{ fontSize: '0.84rem', color: 'var(--ivory-muted)', lineHeight: 1.54 }}>
+                {pillar.detail}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        {/* Honest Underwriting-Grade "Is This For You / Not For You" Strip */}
+        <div className="ap-fit-check-grid" aria-label="Honest editorial fit check">
+          <div className="ap-fit-col is-yes">
+            <h3 style={{ fontSize: '1.28rem', color: 'var(--emerald-glow)' }}>
+              {FIT_CHECK_COPY.forYouTitle}
+            </h3>
+            <ul>
+              {FIT_CHECK_COPY.forYou.map((item) => (
+                <li key={item}>
+                  <Check size={15} strokeWidth={2} color="#6AC2A8" style={{ flexShrink: 0, marginTop: '0.2rem' }} />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="ap-fit-col is-no">
+            <h3 style={{ fontSize: '1.28rem', color: 'var(--copper-glow)' }}>
+              {FIT_CHECK_COPY.notForYouTitle}
+            </h3>
+            <ul>
+              {FIT_CHECK_COPY.notForYou.map((item) => (
+                <li key={item}>
+                  <span aria-hidden="true" style={{ color: 'var(--copper-glow)', fontWeight: 700, flexShrink: 0 }}>—</span>
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

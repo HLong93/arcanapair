@@ -21,7 +21,7 @@ export function LegalPage() {
                 </span>
                 <h1 style={{ color: 'var(--ivory)' }}>Policies and notices</h1>
                 <p style={{ marginTop: '0.45rem', fontSize: '0.98rem', color: 'var(--ivory-muted)', maxWidth: '58ch' }}>
-                  Plain-language disclosures governing cultural numerology content, local browser privacy, digital monograph orders, and our 7-day refund policy.
+                  Plain-language disclosures governing cultural numerology content, local browser Vault privacy, one-time digital monograph orders, and our 7-day refund policy.
                 </p>
               </div>
             </div>
@@ -39,8 +39,8 @@ export function LegalPage() {
               }}
             >
               <a href="#disclaimer">Disclaimer</a>
-              <a href="#privacy">Privacy Policy</a>
-              <a href="#terms">Terms of Service</a>
+              <a href="#privacy">Privacy &amp; Local Vault</a>
+              <a href="#terms">Terms &amp; Pricing</a>
               <a href="#refunds">7-Day Refund Policy</a>
             </nav>
           </header>
@@ -50,36 +50,41 @@ export function LegalPage() {
               Cultural numerology and self-reflection disclaimer
             </h2>
             <p style={{ marginTop: '0.6rem', color: 'var(--ivory-muted)' }}>
-              ArcanaPair is a cultural numerology and self-reflection tool inspired by 22 Arcana arithmetic. All readings, karmic tail notes, age cycles, symbolic reflection centers, and compatibility cues are original symbolic commentary meant to prompt personal journaling and thoughtful conversation.
+              ArcanaPair is a cultural numerology and self-reflection atelier inspired by 22 Arcana arithmetic. All readings, karmic tail guides, Child Matrix play prompts, 64-point age cycles, 2026 / 2027 Personal Year essays, symbolic reflection centers, and compatibility cues are original symbolic commentary meant to prompt personal journaling and thoughtful conversation.
             </p>
             <p style={{ marginTop: '0.6rem', color: 'var(--ivory-muted)' }}>
-              Content on ArcanaPair does not predict future events and is not medical, psychological, mental-health, relationship-crisis, legal, tax, or financial advice. Do not rely on a numerology chart to make clinical, legal, safety, or financial decisions. If you are experiencing distress or an unsafe relationship, please contact qualified local support services.
+              Content on ArcanaPair does not predict future events and is not medical, pediatric, educational, psychological, mental-health, relationship-crisis, legal, tax, or financial advice. Do not rely on a numerology chart to make clinical, legal, safety, or financial decisions. If you are experiencing distress or an unsafe relationship, please contact qualified local support services.
             </p>
           </section>
 
           <section id="privacy" className="ap-v3-folio-section ap-reading-block">
-            <h2 style={{ color: 'var(--ivory)', fontSize: '1.7rem' }}>Privacy policy</h2>
+            <h2 style={{ color: 'var(--ivory)', fontSize: '1.7rem' }}>Privacy policy &amp; Local Vault rights</h2>
             <p style={{ marginTop: '0.6rem', color: 'var(--ivory-muted)' }}>
-              <strong style={{ color: 'var(--ivory)' }}>No server storage of birth dates.</strong> All matrix calculations, arithmetic traces, and archival PNG poster renders execute directly inside your browser. ArcanaPair does not transmit or save raw birth dates on a remote server or database.
+              <strong style={{ color: 'var(--ivory)' }}>No server storage of birth dates.</strong> All 39-node Rule v1.1 calculations, arithmetic traces, SVG exports, and PNG poster renders execute directly inside your browser. ArcanaPair does not transmit or save raw birth dates on a remote server or database.
             </p>
             <p style={{ marginTop: '0.6rem', color: 'var(--ivory-muted)' }}>
-              <strong style={{ color: 'var(--ivory)' }}>Wax-sealed partner invite links.</strong> When you stamp a partner link, the link encodes four reduced corner values (<span className="tabular">A, B, C, D</span>), an optional display name, and an expiry timestamp after the <code>#</code> URL fragment. Browsers do not include the fragment portion in HTTP requests to servers. A local record of invitations you stamped stays in your browser&apos;s <code>localStorage</code> solely so you can revoke links on that device.
+              <strong style={{ color: 'var(--ivory)' }}>Saved Charts Local Vault &amp; Clear-All rights.</strong> Charts you choose to save are stored exclusively inside your own browser&apos;s <code>localStorage</code> under key <code>arcanapair_vault_v1</code> (up to 50 records), alongside optional 21-day workbook checkmarks. You may export a JSON backup or delete individual entries or Clear All records at any moment inside the Saved Charts Drawer, or by clearing browser site storage.
             </p>
             <p style={{ marginTop: '0.6rem', color: 'var(--ivory-muted)' }}>
-              <strong style={{ color: 'var(--ivory)' }}>Lightweight product events.</strong> Funnel tracking strips birth date, name, email, and token fields before recording anonymous event names locally (or to an optional first-party HTTPS beacon when configured). Clearing your browser storage removes all locally stored invitations, unlocks, and event records.
+              <strong style={{ color: 'var(--ivory)' }}>Wax-sealed partner invite links.</strong> Stamped partner links encode four reduced corner values (<span className="tabular">A, B, C, D</span>), an optional display name, and an expiry timestamp after the <code>#</code> URL fragment, which browsers never send in HTTP requests to servers.
             </p>
             <p style={{ marginTop: '0.6rem', color: 'var(--ivory-muted)' }}>
-              <strong style={{ color: 'var(--ivory)' }}>Payment processing.</strong> When live checkout is enabled, payment details are handled directly by the authorized third-party payment processor displayed on the checkout screen. ArcanaPair does not see or store card numbers.
+              <strong style={{ color: 'var(--ivory)' }}>Payment processing.</strong> When live checkout is enabled, payment details are handled directly by the authorized third-party payment processor displayed on the checkout screen (Waffo, PayPal, or Creem). ArcanaPair never sees or stores card numbers.
             </p>
           </section>
 
           <section id="terms" className="ap-v3-folio-section ap-reading-block">
-            <h2 style={{ color: 'var(--ivory)', fontSize: '1.7rem' }}>Terms of service</h2>
+            <h2 style={{ color: 'var(--ivory)', fontSize: '1.7rem' }}>Terms of service &amp; transparent one-time pricing</h2>
             <p style={{ marginTop: '0.6rem', color: 'var(--ivory-muted)' }}>
-              You may use the free ArcanaPair calculator, formula inspector, and 9:16 poster studio for personal, non-commercial reflection. Paid digital editions (Personal Folio at <span className="tabular" style={{ color: 'var(--ivory)' }}>$9.99</span> one-time and Couples Edition at <span className="tabular" style={{ color: 'var(--ivory)' }}>$19.99</span> one-time) grant you a personal license to read, print, and save PDF copies for yourself and your partner.
+              You may use the free ArcanaPair calculators, 26 Karmic Tails archive, 22 Arcana library, Child Matrix tool, vector SVG export, and poster studio for personal, non-commercial reflection. Every paid digital edition is a <strong style={{ color: 'var(--ivory)' }}>one-time purchase that never auto-renews</strong>:
             </p>
+            <ul style={{ marginTop: '0.6rem', paddingLeft: '1.25rem', color: 'var(--ivory-muted)', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+              <li><strong style={{ color: 'var(--ivory)' }}>Personal Folio — $9.99 one-time:</strong> Complete 12-chapter personal monograph &amp; printable A4 PDF.</li>
+              <li><strong style={{ color: 'var(--ivory)' }}>Couples Edition — $19.99 one-time (Save $9.98):</strong> Both Personal Folios plus merged Compatibility Monograph &amp; repair scripts.</li>
+              <li><strong style={{ color: 'var(--ivory)' }}>Family &amp; Circle 5-Chart Pass — $29.99 one-time (Save $19.96):</strong> Personal, Couples, and Child Matrix Folios for up to 5 charts in your local Vault plus a printable Gift Keepsake Certificate.</li>
+            </ul>
             <p style={{ marginTop: '0.6rem', color: 'var(--ivory-muted)' }}>
-              You agree not to scrape, resell, or redistribute our original monograph prose as a competing commercial product. Because ArcanaPair runs deterministically under Rule v1.0, repeating the same inputs always produces the exact same numeric result.
+              You agree not to scrape, resell, or redistribute our original monograph prose as a competing commercial product. Because ArcanaPair runs deterministically under Rule v1.1, repeating the same inputs always produces the exact same numeric result.
             </p>
           </section>
 
@@ -98,7 +103,7 @@ export function LegalPage() {
               </p>
             </div>
             <p style={{ marginTop: '0.8rem', color: 'var(--ivory-muted)' }}>
-              To inspect the exact prose quality, print pagination, and mathematical appendix before ordering, you can read the complete unedited{' '}
+              To inspect the exact prose quality, print pagination, and 39-node mathematical appendix before ordering, you can read the complete unedited{' '}
               <a href="/sample-report" style={{ color: 'var(--gold-bright)' }}>
                 sample monograph
               </a>{' '}

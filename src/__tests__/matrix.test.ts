@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   ALL_NODE_IDS,
+  ANCESTRAL_INNER_NODE_IDS,
+  V1_NODE_IDS,
   computeCompatibilityFromCharts,
   computeCompatibilityFromInvite,
   computeCompatibilityMatrix,
@@ -87,11 +89,11 @@ describe('reduceTo22WithTrace', () => {
   });
 });
 
-describe('computeSoloMatrix (Rule v1.0)', () => {
-  it('matches hand-verified reference vector 1988-07-14', () => {
+describe('computeSoloMatrix (Rule v1.1 backwards-compatible with v1.0)', () => {
+  it('matches hand-verified reference vector 1988-07-14 bit-for-bit across all 31 v1.0 nodes plus 8 ancestral inner nodes', () => {
     const chart = computeSoloMatrix({ year: 1988, month: 7, day: 14, label: 'Sample' });
 
-    expect(chart.version).toBe('1.0');
+    expect(chart.version).toBe('1.1');
     expect(chart.kind).toBe('solo');
     expect(chart.birthDateSummary).toBe('1988-07-14');
 
@@ -108,6 +110,16 @@ describe('computeSoloMatrix (Rule v1.0)', () => {
     expect(chart.nodes.H.value).toBe(19);
     expect(chart.nodes.I.value).toBe(7); // 11+14=25 -> 7
     expect(chart.nodes.S.value).toBe(8); // 21+15+19+7=62 -> 8
+
+    // Rule v1.1 Ancestral Inner Nodes (S-anchored)
+    expect(chart.nodes.F1.value).toBe(5);
+    expect(chart.nodes.F2.value).toBe(11);
+    expect(chart.nodes.G1.value).toBe(20);
+    expect(chart.nodes.G2.value).toBe(5);
+    expect(chart.nodes.H1.value).toBe(10);
+    expect(chart.nodes.H2.value).toBe(9);
+    expect(chart.nodes.I1.value).toBe(22);
+    expect(chart.nodes.I2.value).toBe(15);
 
     // Inner axis & karmic tail
     expect(chart.nodes.A2.value).toBe(18);
@@ -144,18 +156,22 @@ describe('computeSoloMatrix (Rule v1.0)', () => {
     expect(chart.ageCycles).toHaveLength(8);
     expect(chart.ageCycles[0]).toMatchObject({ startAge: 0, endAge: 10, fromNode: 'A', toNode: 'F', arcana: 8 });
     expect(chart.ageCycles[7]).toMatchObject({ startAge: 70, endAge: 80, fromNode: 'I', toNode: 'A', arcana: 21 });
+    expect(chart.ageTimeline).toHaveLength(64);
     expect(chart.chakras).toHaveLength(7);
     for (const row of chart.chakras) {
       expect(row.synthesisArcana).toBe(reduce22(row.physicalArcana + row.emotionalArcana));
     }
   });
 
-  it('keeps all 31 nodes in 1..22 and satisfies the mod-9 karmic tail invariant across many dates', () => {
+  it('keeps all 39 nodes in 1..22 and satisfies the mod-9 karmic tail invariant across many dates', () => {
+    expect(V1_NODE_IDS).toHaveLength(31);
+    expect(ANCESTRAL_INNER_NODE_IDS).toHaveLength(8);
+    expect(ALL_NODE_IDS).toHaveLength(39);
+
     for (let year = 1920; year <= 2030; year += 11) {
       for (let month = 1; month <= 12; month += 2) {
         for (const day of [1, 9, 14, 22, 28]) {
           const chart = computeSoloMatrix({ year, month, day });
-          expect(ALL_NODE_IDS).toHaveLength(31);
           for (const id of ALL_NODE_IDS) {
             const val = chart.nodes[id].value;
             expect(Number.isInteger(val)).toBe(true);
@@ -173,12 +189,13 @@ describe('computeSoloMatrix (Rule v1.0)', () => {
   });
 });
 
-describe('computeCompatibilityMatrix (Rule v1.0)', () => {
+describe('computeCompatibilityMatrix (Rule v1.1)', () => {
   it('merges outer vertices first and exposes alternateCenterNote comparison', () => {
     const chartA = computeSoloMatrix({ year: 1993, month: 5, day: 14, label: 'Claire' });
     const chartB = computeSoloMatrix({ year: 1991, month: 11, day: 22, label: 'Julian' });
 
     const compat = computeCompatibilityFromCharts(chartA, chartB);
+    expect(compat.version).toBe('1.1');
     expect(compat.kind).toBe('compatibility');
     expect(compat.partnerALabel).toBe('Claire');
     expect(compat.partnerBLabel).toBe('Julian');
@@ -198,39 +215,24 @@ describe('computeCompatibilityMatrix (Rule v1.0)', () => {
   });
 
   it('finds pairs where merged-vertices center differs from direct center sum while sharing mod-9 root', () => {
-    // Vertices chosen so merged E and direct E differ by 9.
-    const vA = { A: 14, B: 7, C: 8, D: 11 }; // E_A = 4
-    const vB = { A: 10, B: 10, C: 10, D: 10 }; // E_B = reduce22(40) = 4
-    // Direct sum: reduce22(4 + 4) = 8.
-    // Merged vertices: A=6(24), B=17, C=18, D=21 -> sum=62 -> 8. Wait test another:
-    const vC = { A: 20, B: 1, C: 1, D: 1 }; // sum=23 -> 5
-    const vD = { A: 20, B: 1, C: 1, D: 1 }; // sum=23 -> 5
-    // Direct sum: 5+5 = 10.
-    // Merged vertices: A=4(40), B=2, C=2, D=2 -> sum=10.
-    const vE = { A: 2, B: 2, C: 2, D: 2 }; // E = 8
-    const vF = { A: 3, B: 3, C: 3, D: 2 }; // E = 11
-    // Direct sum: 8 + 11 = 19.
-    // Merged vertices: A=5, B=5, C=5, D=4 -> sum=19.
-    const vG = { A: 12, B: 12, C: 12, D: 1 }; // sum=37 -> 10
-    const vH = { A: 12, B: 12, C: 12, D: 1 }; // sum=37 -> 10
-    // Direct sum: 10 + 10 = 20.
-    // Merged vertices: A=6, B=6, C=6, D=2 -> sum=20.
-    // Diverging case: when direct sum <= 22 and merged sum > 22!
-    const v1 = { A: 5, B: 5, C: 5, D: 6 }; // sum=21 -> 21
-    const v2 = { A: 6, B: 6, C: 6, D: 1 }; // sum=19 -> 19
-    // Direct sum: 21 + 19 = 40 -> 4.
-    // Merged vertices: A=11, B=11, C=11, D=7 -> sum=40 -> 4.
-    // Actually divergence happens when digit reduction produces a 9-shift before summing!
-    // e.g. A1+A2 = 23 -> 5 (drops 18), while E1+E2 <= 22 (keeps 18)!
+    const vA = { A: 14, B: 7, C: 8, D: 11 };
+    const vB = { A: 10, B: 10, C: 10, D: 10 };
+    const vC = { A: 20, B: 1, C: 1, D: 1 };
+    const vD = { A: 20, B: 1, C: 1, D: 1 };
+    const vE = { A: 2, B: 2, C: 2, D: 2 };
+    const vF = { A: 3, B: 3, C: 3, D: 2 };
+    const vG = { A: 12, B: 12, C: 12, D: 1 };
+    const vH = { A: 12, B: 12, C: 12, D: 1 };
+    const v1 = { A: 5, B: 5, C: 5, D: 6 };
+    const v2 = { A: 6, B: 6, C: 6, D: 1 };
+
     const divA = { A: 12, B: 1, C: 1, D: 1 }; // E = 15
     const divB = { A: 12, B: 1, C: 1, D: 1 }; // E = 15
-    // Merged: A=6(24), B=2, C=2, D=2 -> sum=12. Direct: 15+15=30 -> 3!
     const diverging = computeCompatibilityMatrix(divA, divB, 'A', 'B');
     expect(diverging.nodes.E.value).toBe(12);
     expect(diverging.alternateCenterNote?.value).toBe(3);
     expect(diverging.alternateCenterNote?.explanation).toContain('differ');
 
-    // Sanity check earlier helper pair stays valid.
     expect(computeCompatibilityMatrix(vA, vB, 'A', 'B').nodes.E.value).toBe(8);
     expect(computeCompatibilityMatrix(vC, vD, 'C', 'D').nodes.E.value).toBe(10);
     expect(computeCompatibilityMatrix(vE, vF, 'E', 'F').nodes.E.value).toBe(19);
@@ -259,5 +261,8 @@ describe('computeCompatibilityMatrix (Rule v1.0)', () => {
     expect(fromInvite.karmicTail).toEqual(fromCharts.karmicTail);
     expect(fromInvite.loveLine).toEqual(fromCharts.loveLine);
     expect(fromInvite.moneyLine).toEqual(fromCharts.moneyLine);
+    expect(fromInvite.ancestralTriads.paternalSpiritual).toEqual(
+      fromCharts.ancestralTriads.paternalSpiritual
+    );
   });
 });

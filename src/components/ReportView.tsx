@@ -1,9 +1,12 @@
-import { Download, Printer } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Check, Download, Printer } from 'lucide-react';
 import type { MatrixChart, NodeId } from '../types/matrix';
-import { ALL_NODE_IDS } from '../lib/matrix';
+import { ALL_NODE_IDS, computePersonalYear } from '../lib/matrix';
+import { synthesizePairDossier, synthesizePersonalDossier } from '../lib/synthesis';
 import { getArcana } from '../data/arcana';
 import { describeKarmicTail } from '../data/karmicTails';
 import { COMPATIBILITY_DATA, describeBalanceBridge } from '../data/compatibility';
+import { getAncestralProgram } from '../data/ancestral';
 import { OctagramSvg } from './OctagramSvg';
 import { ArcanaSigil } from './ArcanaSigils';
 import { WaxSealSvg } from './WaxSealSvg';
@@ -19,6 +22,11 @@ export interface ReportViewProps {
   supportEmail?: string;
 }
 
+/**
+ * Complete 39-node Rule v1.1 appendix code map.
+ * leftHeart -> 'HW' and topHeart -> 'HN' so 'H1' and 'H2' belong exclusively
+ * to the ancestral Paternal Material inner nodes.
+ */
 const APPENDIX_NODE_CODES: Record<NodeId, string> = {
   A: 'A',
   B: 'B',
@@ -30,6 +38,14 @@ const APPENDIX_NODE_CODES: Record<NodeId, string> = {
   H: 'H',
   I: 'I',
   S: 'S',
+  F1: 'F1',
+  F2: 'F2',
+  G1: 'G1',
+  G2: 'G2',
+  H1: 'H1',
+  H2: 'H2',
+  I1: 'I1',
+  I2: 'I2',
   A1: 'A1',
   A2: 'A2',
   B1: 'B1',
@@ -38,8 +54,8 @@ const APPENDIX_NODE_CODES: Record<NodeId, string> = {
   C2: 'C2',
   D1: 'D1',
   D2: 'D2',
-  leftHeart: 'H1',
-  topHeart: 'H2',
+  leftHeart: 'HW',
+  topHeart: 'HN',
   L: 'L',
   M: 'M',
   K: 'K',
@@ -61,10 +77,32 @@ function formatAppendixFormula(formula: string): string {
     .replace(/\bpersonalPurpose\b/g, 'P1')
     .replace(/\bfemaleLine\b/g, 'F-Line')
     .replace(/\bmaleLine\b/g, 'M-Line')
-    .replace(/\bleftHeart\b/g, 'H1')
-    .replace(/\btopHeart\b/g, 'H2')
+    .replace(/\bleftHeart\b/g, 'HW')
+    .replace(/\btopHeart\b/g, 'HN')
     .replace(/\bsky\b/g, 'Sky')
     .replace(/\bearth\b/g, 'Earth');
+}
+
+function readChecklistProgress(storageKey: string): number[] {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return [];
+    const raw = window.localStorage.getItem(storageKey);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((n): n is number => typeof n === 'number' && n >= 1 && n <= 21);
+  } catch {
+    return [];
+  }
+}
+
+function writeChecklistProgress(storageKey: string, days: number[]): void {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    window.localStorage.setItem(storageKey, JSON.stringify(days));
+  } catch {
+    // Ignore private-mode storage errors.
+  }
 }
 
 function ChapterCrest({
@@ -120,6 +158,25 @@ function SoloMonographChapters({
   headingPrefix?: string;
   onSelectNode?: (chart: MatrixChart, nodeId: NodeId) => void;
 }) {
+  const dossier = useMemo(
+    () => synthesizePersonalDossier(chart, { targetYear: 2026 }),
+    [chart]
+  );
+  const py2027 = useMemo(() => computePersonalYear(chart, 2027), [chart]);
+
+  const checklistKey = `arcanapair_wb21_${chart.nodes.A.value}_${chart.nodes.B.value}_${chart.nodes.C.value}_${chart.nodes.D.value}`;
+  const [checkedDays, setCheckedDays] = useState<number[]>(() =>
+    readChecklistProgress(checklistKey)
+  );
+
+  const toggleDay = (day: number) => {
+    setCheckedDays((prev) => {
+      const next = prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day].sort((a, b) => a - b);
+      writeChecklistProgress(checklistKey, next);
+      return next;
+    });
+  };
+
   const core = getArcana(chart.nodes.E.value);
   const personality = getArcana(chart.nodes.A.value);
   const talent = getArcana(chart.nodes.B.value);
@@ -139,6 +196,18 @@ function SoloMonographChapters({
   const personalPurpose = getArcana(chart.nodes.personalPurpose.value);
   const socialPurpose = getArcana(chart.nodes.socialPurpose.value);
   const spiritualPurpose = getArcana(chart.nodes.spiritualPurpose.value);
+
+  const py2026Arc = getArcana(dossier.personalYear.personalYearArcana);
+  const py2027Arc = getArcana(py2027.personalYearArcana);
+
+  const [f0, f1, f2] = chart.ancestralTriads.paternalSpiritual;
+  const [g0, g1, g2] = chart.ancestralTriads.maternalSpiritual;
+  const [h0, h1, h2] = chart.ancestralTriads.paternalMaterial;
+  const [i0, i1, i2] = chart.ancestralTriads.maternalMaterial;
+  const patSpirit = getAncestralProgram(f0);
+  const matSpirit = getAncestralProgram(g0);
+  const patMat = getAncestralProgram(h0);
+  const matMat = getAncestralProgram(i0);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
@@ -175,9 +244,14 @@ function SoloMonographChapters({
             <p style={{ marginTop: '0.6rem' }}>{core.upright}</p>
 
             <div className="ap-inlay is-copper" style={{ marginTop: '0.95rem' }}>
-              <strong style={{ fontSize: '0.86rem', color: 'var(--copper)' }}>Reflection prompt</strong>
-              <p style={{ fontStyle: 'italic', marginTop: '0.18rem', fontSize: '0.94rem' }}>
-                {core.reflectionPrompt}
+              <strong style={{ fontSize: '0.86rem', color: 'var(--copper)' }}>
+                Why Others Misread You — {dossier.maskVsCore.headline}
+              </strong>
+              <p style={{ marginTop: '0.22rem', fontSize: '0.92rem' }}>
+                {dossier.maskVsCore.body}
+              </p>
+              <p style={{ fontStyle: 'italic', marginTop: '0.26rem', fontSize: '0.88rem' }}>
+                Mirror prompt: {dossier.maskVsCore.prompt}
               </p>
             </div>
           </div>
@@ -197,12 +271,42 @@ function SoloMonographChapters({
         </div>
       </div>
 
+      {/* Repeating Arcana Amplifier Findings */}
+      {dossier.repeatingArcana.length > 0 && (
+        <div className="ap-monograph-section ap-print-keep-together">
+          <ChapterCrest
+            number={dossier.repeatingArcana[0].arcana}
+            tone="brass"
+            title="Repeating Arcana Signatures"
+            subtitle={`${dossier.repeatingArcana.length} recurring themes across key octagon positions`}
+          />
+          <div className="ap-split-2" style={{ marginTop: '0.95rem', gap: '1rem 1.8rem' }}>
+            {dossier.repeatingArcana.slice(0, 4).map((finding) => {
+              const arc = getArcana(finding.arcana);
+              return (
+                <div key={finding.arcana} className="ap-inlay">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.5rem' }}>
+                    <strong style={{ color: 'var(--etch-ink)' }}>
+                      {arc.roman} {arc.title} ({finding.count}x)
+                    </strong>
+                    <span className="ap-tag">
+                      {finding.tier === 'dominant-signature' ? 'Dominant Signature' : 'Harmonic Echo'}
+                    </span>
+                  </div>
+                  <p style={{ fontSize: '0.87rem', marginTop: '0.32rem' }}>{finding.synthesis}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Outer Vertices Summary */}
       <div className="ap-monograph-section">
         <ChapterCrest
           number={personality.number}
           tone="ink"
-          title="Three foundational vertices"
+          title="Three foundational vertices & shadow sabotage loops"
           subtitle={`Day A ${personality.number} | Month B ${talent.number} | Year C ${material.number}`}
         />
         <div className="ap-split-2" style={{ marginTop: '1.15rem', gap: '1.5rem 2.25rem' }}>
@@ -211,8 +315,8 @@ function SoloMonographChapters({
               Day vertex A — {personality.number} {personality.title}
             </strong>
             <p style={{ marginTop: '0.28rem', fontSize: '0.93rem' }}>{personality.essence}</p>
-            <p style={{ marginTop: '0.32rem', fontSize: '0.89rem' }}>
-              Shadow pattern to notice: {personality.shadow}
+            <p style={{ marginTop: '0.32rem', fontSize: '0.88rem' }}>
+              <strong style={{ color: 'var(--etch-ink)' }}>Shadow sabotage loop:</strong> {personality.shadowSabotage}
             </p>
           </div>
           <div className="ap-reading-block">
@@ -220,7 +324,7 @@ function SoloMonographChapters({
               Month vertex B — {talent.number} {talent.title}
             </strong>
             <p style={{ marginTop: '0.28rem', fontSize: '0.93rem' }}>{talent.essence}</p>
-            <p style={{ marginTop: '0.32rem', fontSize: '0.89rem' }}>
+            <p style={{ marginTop: '0.32rem', fontSize: '0.88rem' }}>
               Talent triad (<span className="tabular">{chart.talents.join('-')}</span>): {talent.firstAction}
             </p>
           </div>
@@ -228,39 +332,46 @@ function SoloMonographChapters({
             <strong className="font-display" style={{ fontSize: '1.22rem', color: 'var(--etch-ink)' }}>
               Year vertex C — {material.number} {material.title}
             </strong>
-            <p style={{ marginTop: '0.28rem', fontSize: '0.93rem' }}>{material.moneyTheme}</p>
+            <p style={{ marginTop: '0.28rem', fontSize: '0.93rem' }}>{material.moneyUnlocker}</p>
           </div>
           <div className="ap-reading-block">
             <strong className="font-display" style={{ fontSize: '1.22rem', color: 'var(--sage)' }}>
               Karmic tail ({chart.karmicTail.key}) — {tail.title}
             </strong>
             <p style={{ marginTop: '0.28rem', fontSize: '0.93rem' }}>{tail.corePattern}</p>
-            <p style={{ marginTop: '0.32rem', fontSize: '0.89rem' }}>
+            <p style={{ marginTop: '0.32rem', fontSize: '0.88rem' }}>
               Growth invitation: {tail.growthInvitation}
             </p>
           </div>
         </div>
       </div>
 
-      {/* Karmic Tail Deep Dive */}
+      {/* Karmic Tail Deep Dive + 5-Step Reset */}
       <div className="ap-monograph-section ap-reading-block">
         <ChapterCrest
           number={chart.karmicTail.middle}
           tone="sage"
-          title={`Karmic tail in depth: ${tail.title}`}
+          title={`Karmic tail & 5-Step Reset: ${tail.title}`}
           subtitle={`Triad ${chart.karmicTail.key}`}
         />
         <p style={{ marginTop: '0.85rem' }}>{tail.shadowLoop}</p>
         <p style={{ marginTop: '0.55rem' }}>
           <strong style={{ color: 'var(--etch-ink)' }}>In close relationships:</strong> {tail.relationalEcho}
         </p>
-        <p style={{ marginTop: '0.55rem' }}>
-          <strong style={{ color: 'var(--etch-ink)' }}>Grounded practice:</strong> {tail.firstPractice}
-        </p>
+
+        <ol style={{ margin: '0.8rem 0 0', paddingLeft: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.36rem', color: 'var(--etch-muted)', fontSize: '0.92rem' }}>
+          {tail.fiveStepReset.map((step, idx) => (
+            <li key={idx}>{step}</li>
+          ))}
+        </ol>
+
         <div className="ap-inlay is-sage" style={{ marginTop: '0.9rem' }}>
-          <strong style={{ fontSize: '0.86rem', color: 'var(--sage)' }}>Journal question</strong>
+          <strong style={{ fontSize: '0.86rem', color: 'var(--sage)' }}>Grounded affirmation &amp; weekly step</strong>
           <p style={{ fontStyle: 'italic', marginTop: '0.18rem', fontSize: '0.93rem' }}>
-            {tail.reflectionQuestion}
+            &ldquo;{tail.affirmation}&rdquo;
+          </p>
+          <p style={{ marginTop: '0.28rem', fontSize: '0.88rem' }}>
+            Week-1 step: {tail.weeklyStep}
           </p>
         </div>
       </div>
@@ -282,19 +393,116 @@ function SoloMonographChapters({
             <strong className="font-display" style={{ fontSize: '1.18rem', color: 'var(--copper)' }}>
               Love line ({chart.loveLine.join('-')}) — {loveArcana.title}
             </strong>
-            <p style={{ marginTop: '0.3rem', fontSize: '0.93rem' }}>{loveArcana.loveTheme}</p>
+            <p style={{ marginTop: '0.3rem', fontSize: '0.93rem' }}>{loveArcana.partnerNeeds}</p>
           </div>
           <div className="ap-reading-block">
             <strong className="font-display" style={{ fontSize: '1.18rem', color: 'var(--etch-ink)' }}>
               Money line ({chart.moneyLine.join('-')}) — {moneyArcana.title}
             </strong>
-            <p style={{ marginTop: '0.3rem', fontSize: '0.93rem' }}>{moneyArcana.moneyTheme}</p>
+            <p style={{ marginTop: '0.3rem', fontSize: '0.93rem' }}>{moneyArcana.moneyUnlocker}</p>
           </div>
         </div>
       </div>
 
+      {/* Ancestral Paternal & Maternal Triads (Rule v1.1 39-Node Proof) */}
+      <div className="ap-monograph-section ap-print-keep-together">
+        <ChapterCrest
+          number={chart.nodes.S.value}
+          tone="brass"
+          title="Ancestral Paternal & Maternal Triads (Rule v1.1)"
+          subtitle={`Lineage Center S = ${chart.nodes.S.value} | Core Center E = ${chart.nodes.E.value}`}
+        />
+        <div className="ap-split-2" style={{ marginTop: '1rem', gap: '1.1rem 1.8rem' }}>
+          <div className="ap-inlay">
+            <strong style={{ color: 'var(--etch-ink)' }}>
+              Paternal Spiritual ({f0}-{f1}-{f2}) — {getArcana(f0).title}
+            </strong>
+            <p style={{ fontSize: '0.88rem', marginTop: '0.28rem' }}>{patSpirit.paternalGift}</p>
+            <p style={{ fontSize: '0.85rem', marginTop: '0.24rem' }}>
+              <strong style={{ color: 'var(--etch-ink)' }}>Task:</strong> {patSpirit.paternalTask}
+            </p>
+          </div>
+          <div className="ap-inlay">
+            <strong style={{ color: 'var(--etch-ink)' }}>
+              Maternal Spiritual ({g0}-{g1}-{g2}) — {getArcana(g0).title}
+            </strong>
+            <p style={{ fontSize: '0.88rem', marginTop: '0.28rem' }}>{matSpirit.maternalGift}</p>
+            <p style={{ fontSize: '0.85rem', marginTop: '0.24rem' }}>
+              <strong style={{ color: 'var(--etch-ink)' }}>Task:</strong> {matSpirit.maternalTask}
+            </p>
+          </div>
+          <div className="ap-inlay">
+            <strong style={{ color: 'var(--etch-ink)' }}>
+              Paternal Material ({h0}-{h1}-{h2}) — {getArcana(h0).title}
+            </strong>
+            <p style={{ fontSize: '0.88rem', marginTop: '0.28rem' }}>{patMat.paternalGift}</p>
+            <p style={{ fontSize: '0.85rem', marginTop: '0.24rem' }}>
+              <strong style={{ color: 'var(--etch-ink)' }}>Task:</strong> {patMat.paternalTask}
+            </p>
+          </div>
+          <div className="ap-inlay">
+            <strong style={{ color: 'var(--etch-ink)' }}>
+              Maternal Material ({i0}-{i1}-{i2}) — {getArcana(i0).title}
+            </strong>
+            <p style={{ fontSize: '0.88rem', marginTop: '0.28rem' }}>{matMat.maternalGift}</p>
+            <p style={{ fontSize: '0.85rem', marginTop: '0.24rem' }}>
+              <strong style={{ color: 'var(--etch-ink)' }}>Task:</strong> {matMat.maternalTask}
+            </p>
+          </div>
+        </div>
+        <div className="ap-inlay is-sage" style={{ marginTop: '0.85rem' }}>
+          <strong style={{ fontSize: '0.84rem', color: 'var(--sage)' }}>
+            S vs. E ancestral anchor disclosure (S ≡ 2E mod 9)
+          </strong>
+          <p style={{ fontSize: '0.84rem', marginTop: '0.2rem' }}>
+            {chart.ancestralTriads.alternateAncestralNote.explanation}
+          </p>
+        </div>
+      </div>
+
+      {/* 2026 & 2027 Personal Year + 64-Point Precision Highlights */}
+      <div className="ap-monograph-section ap-print-keep-together">
+        <ChapterCrest
+          number={py2026Arc.number}
+          tone="copper"
+          title="2026 & 2027 Personal Year Resonance"
+          subtitle={`2026: ${py2026Arc.roman} ${py2026Arc.title} | 2027: ${py2027Arc.roman} ${py2027Arc.title}`}
+        />
+        <div className="ap-split-2" style={{ marginTop: '0.95rem' }}>
+          <div className="ap-inlay is-copper">
+            <strong style={{ color: 'var(--etch-ink)' }}>
+              2026 Personal Year — {py2026Arc.roman} {py2026Arc.title} ({py2026Arc.number})
+            </strong>
+            <p className="tabular" style={{ fontSize: '0.8rem', marginTop: '0.16rem' }}>
+              {dossier.personalYear.formula}
+            </p>
+            <p style={{ fontSize: '0.89rem', marginTop: '0.3rem' }}>{py2026Arc.annualTheme}</p>
+          </div>
+          <div className="ap-inlay">
+            <strong style={{ color: 'var(--etch-ink)' }}>
+              2027 Personal Year — {py2027Arc.roman} {py2027Arc.title} ({py2027Arc.number})
+            </strong>
+            <p className="tabular" style={{ fontSize: '0.8rem', marginTop: '0.16rem' }}>
+              {py2027.formula}
+            </p>
+            <p style={{ fontSize: '0.89rem', marginTop: '0.3rem' }}>{py2027Arc.annualTheme}</p>
+          </div>
+        </div>
+        {dossier.activeAgePoint && dossier.exactAge !== undefined && (
+          <p style={{ marginTop: '0.7rem', fontSize: '0.88rem' }}>
+            <strong style={{ color: 'var(--etch-ink)' }}>64-Point Precision Ring Locator:</strong>{' '}
+            At age <span className="tabular">{dossier.exactAge.toFixed(2)}</span>, your active 1.25-year window is{' '}
+            <span className="tabular">{dossier.activeAgePoint.startAge}–{dossier.activeAgePoint.endAge}</span> governed by{' '}
+            <strong style={{ color: 'var(--copper)' }}>
+              {getArcana(dossier.activeAgePoint.arcana).roman} {getArcana(dossier.activeAgePoint.arcana).title}
+            </strong>{' '}
+            (<span className="tabular">{dossier.activeAgePoint.formula}</span>).
+          </p>
+        )}
+      </div>
+
       {/* Three Purposes Synthesis */}
-      <div className="ap-monograph-section">
+      <div className="ap-monograph-section ap-print-keep-together">
         <ChapterCrest
           number={personalPurpose.number}
           tone="brass"
@@ -335,22 +543,23 @@ function SoloMonographChapters({
         </div>
       </div>
 
-      {/* Age Cycles */}
+      {/* Age Cycles (Decades + 64-pt Note) */}
       <div className="ap-monograph-section ap-print-keep-together">
-        <h3 style={{ color: 'var(--etch-ink)' }}>Age cycles from 0 to 80 years</h3>
+        <h3 style={{ color: 'var(--etch-ink)' }}>Age cycles from 0 to 80 years (64-point binary midpoint ring)</h3>
         <div className="ap-table-wrap" style={{ marginTop: '0.75rem' }}>
           <table className="ap-table">
             <thead>
               <tr>
                 <th>Span</th>
-                <th className="num">Arcana</th>
+                <th className="num">Midpoint</th>
                 <th>Archetype</th>
-                <th>Theme for reflection</th>
+                <th>1.25-yr sequence</th>
               </tr>
             </thead>
             <tbody>
-              {chart.ageCycles.map((cycle) => {
+              {chart.ageCycles.map((cycle, decadeIdx) => {
                 const entry = getArcana(cycle.arcana);
+                const slice = chart.ageTimeline.slice(decadeIdx * 8, decadeIdx * 8 + 8);
                 return (
                   <tr key={`${cycle.startAge}-${cycle.endAge}`}>
                     <td className="tabular" style={{ whiteSpace: 'nowrap' }}>
@@ -358,7 +567,9 @@ function SoloMonographChapters({
                     </td>
                     <td className="num">{cycle.arcana}</td>
                     <td style={{ whiteSpace: 'nowrap' }}>{entry.title}</td>
-                    <td>{cycle.theme}</td>
+                    <td className="tabular" style={{ fontSize: '0.84rem' }}>
+                      {slice.map((p) => p.arcana).join(' - ')}
+                    </td>
                   </tr>
                 );
               })}
@@ -405,6 +616,60 @@ function SoloMonographChapters({
           </table>
         </div>
       </div>
+
+      {/* Interactive & Printable 21-Day Self-Reflection Checklist */}
+      <div className="ap-monograph-section print-break-before">
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.6rem' }}>
+          <div>
+            <h3 style={{ color: 'var(--etch-ink)' }}>21-Day Self-Reflection Checklist</h3>
+            <p style={{ fontSize: '0.86rem', marginTop: '0.18rem' }}>
+              Check off each day locally on screen, or print for a calm pen-and-paper journal.
+            </p>
+          </div>
+          <span className="ap-tag tabular no-print">
+            {checkedDays.length} / 21 completed
+          </span>
+        </div>
+
+        <div className="ap-checklist-grid">
+          {dossier.checklist21Day.map((item) => {
+            const done = checkedDays.includes(item.day);
+            return (
+              <div
+                key={item.day}
+                className={done ? 'ap-check-row is-done' : 'ap-check-row'}
+              >
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={done}
+                  aria-label={`Mark Day ${item.day} complete: ${item.title}`}
+                  className={done ? 'ap-check-box is-done' : 'ap-check-box'}
+                  onClick={() => toggleDay(item.day)}
+                >
+                  {done && <Check size={13} strokeWidth={2.5} />}
+                </button>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', alignItems: 'baseline' }}>
+                    <strong className="tabular" style={{ fontSize: '0.84rem', color: 'var(--copper)' }}>
+                      Day {String(item.day).padStart(2, '0')}
+                    </strong>
+                    <strong style={{ fontSize: '0.88rem', color: 'var(--etch-ink)' }}>
+                      {item.title}
+                    </strong>
+                    <span style={{ fontSize: '0.75rem', color: 'var(--etch-muted)' }}>
+                      ({item.phase})
+                    </span>
+                  </div>
+                  <p style={{ fontSize: '0.84rem', marginTop: '0.18rem' }}>
+                    {item.microAction}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }
@@ -436,6 +701,11 @@ export function ReportView({
         compatibilityChart.nodes.M.value
       )
     : null;
+
+  const pairDossier = useMemo(() => {
+    if (!compatibilityChart || !soloChartB) return null;
+    return synthesizePairDossier(soloChartA, soloChartB, compatibilityChart, 2026);
+  }, [soloChartA, soloChartB, compatibilityChart]);
 
   const appendixChart = compatibilityChart ?? soloChartA;
 
@@ -472,7 +742,7 @@ export function ReportView({
               {compatibilityChart ? compatibilityChart.label : soloChartA.label}
             </h1>
             <p style={{ marginTop: '0.35rem', fontSize: '0.94rem' }}>
-              22 Arcana cultural numerology monograph calculated deterministically under Rule v1.0.
+              39-node 22 Arcana cultural numerology monograph calculated deterministically under Rule v1.1.
             </p>
           </div>
         </div>
@@ -493,7 +763,7 @@ export function ReportView({
               onClick={() => onOpenPoster(compatibilityChart ?? soloChartA)}
             >
               <Download size={16} strokeWidth={1.6} />
-              Export 9:16 Poster PNG
+              Export Atelier
             </button>
           )}
         </div>
@@ -520,20 +790,22 @@ export function ReportView({
                 <strong style={{ color: 'var(--etch-ink)' }}>
                   Shared core {compatibilityChart.nodes.E.value} ({getArcana(compatibilityChart.nodes.E.value).title}):
                 </strong>{' '}
-                {compatEntry.gift}
+                {compatEntry.whyYouMet}
               </p>
-              <p style={{ marginTop: '0.6rem' }}>
-                <strong style={{ color: 'var(--etch-ink)' }}>Recurring friction:</strong> {compatEntry.friction}
+              <p style={{ marginTop: '0.55rem' }}>
+                <strong style={{ color: 'var(--etch-ink)' }}>Emotional safety:</strong> {compatEntry.emotionalSafety}
               </p>
               <div className="ap-inlay is-copper" style={{ marginTop: '0.85rem' }}>
-                <strong style={{ fontSize: '0.88rem', color: 'var(--copper)' }}>Communication cue</strong>
-                <p style={{ marginTop: '0.18rem', fontSize: '0.94rem' }}>{compatEntry.communicationCue}</p>
+                <strong style={{ fontSize: '0.88rem', color: 'var(--copper)' }}>Verbatim conflict repair script</strong>
+                <p style={{ marginTop: '0.18rem', fontSize: '0.94rem', fontStyle: 'italic' }}>
+                  {compatEntry.conflictRepairScript}
+                </p>
               </div>
               <p style={{ marginTop: '0.7rem' }}>
-                <strong style={{ color: 'var(--etch-ink)' }}>Shared money style:</strong> {compatEntry.sharedMoneyStyle}
+                <strong style={{ color: 'var(--etch-ink)' }}>Shared money rhythm:</strong> {compatEntry.sharedMoneyRhythm}
               </p>
               <p style={{ marginTop: '0.5rem' }}>
-                <strong style={{ color: 'var(--etch-ink)' }}>Date-night prompt:</strong> {compatEntry.dateNightPrompt}
+                <strong style={{ color: 'var(--etch-ink)' }}>10-Minute Couple Ritual:</strong> {compatEntry.tenMinuteRitual}
               </p>
               {compatibilityChart.alternateCenterNote && (
                 <div className="ap-inlay is-sage" style={{ marginTop: '0.9rem' }}>
@@ -561,7 +833,16 @@ export function ReportView({
             </div>
           </div>
 
-          <div className="ap-split-2" style={{ marginTop: '1.6rem' }}>
+          {pairDossier && (
+            <div className="ap-inlay" style={{ marginTop: '1.15rem' }}>
+              <strong style={{ fontSize: '0.88rem', color: 'var(--etch-ink)' }}>
+                2026 Shared Annual Pace &amp; Overlapping Arcana
+              </strong>
+              <p style={{ fontSize: '0.9rem', marginTop: '0.24rem' }}>{pairDossier.sharedPaceNote}</p>
+            </div>
+          )}
+
+          <div className="ap-split-2" style={{ marginTop: '1.35rem' }}>
             <div className="ap-reading-block">
               <strong className="font-display" style={{ fontSize: '1.18rem', color: 'var(--sage)' }}>
                 Shared karmic tail ({compatibilityChart.karmicTail.key}) — {compatTail.title}
@@ -598,12 +879,12 @@ export function ReportView({
         </div>
       )}
 
-      {/* Complete Rule v1.0 Calculation Appendix */}
+      {/* Complete Rule v1.1 39-Node Calculation Appendix */}
       <section className="ap-monograph-section print-break-before">
-        <h2 style={{ color: 'var(--etch-ink)' }}>Rule v1.0 calculation appendix</h2>
+        <h2 style={{ color: 'var(--etch-ink)' }}>Rule v1.1 39-node calculation appendix</h2>
         <p style={{ marginTop: '0.35rem', maxWidth: '72ch' }}>
           Every Arcana value shown in this monograph is deterministically derived from the matrix vertices below
-          ({appendixChart.label}). Digit sums reduce until the result falls between 1 and 22.
+          ({appendixChart.label}). Heart nodes use HW / HN while ancestral inner nodes use F1–I2 anchored to lineage center S.
         </p>
         <div className="ap-table-wrap" style={{ marginTop: '0.85rem' }}>
           <table className="ap-table ap-appendix-table">
@@ -625,7 +906,7 @@ export function ReportView({
                     </td>
                     <td>{node.label}</td>
                     <td className="num" style={{ fontWeight: 600, color: 'var(--copper)' }}>{node.value}</td>
-                    <td className="tabular" style={{ fontSize: '0.86rem' }}>
+                    <td className="tabular" style={{ fontSize: '0.84rem' }}>
                       {formatAppendixFormula(node.formula)}
                     </td>
                   </tr>

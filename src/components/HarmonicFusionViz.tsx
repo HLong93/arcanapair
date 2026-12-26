@@ -4,6 +4,7 @@ import type { MatrixChart } from '../types/matrix';
 import { ROMAN_NUMERALS, reduce22 } from '../lib/matrix';
 import { COMPATIBILITY_DATA } from '../data/compatibility';
 import { describeKarmicTail } from '../data/karmicTails';
+import '../styles/interactive-acts.css';
 
 export type HarmonicLens = 'A' | 'B' | 'shared';
 
@@ -246,15 +247,8 @@ export function HarmonicFusionViz({
 
   return (
     <div
-      className={className}
+      className={['ap-hf-root', className ?? ''].filter(Boolean).join(' ')}
       data-harmonic-lens={activeLens}
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        width: '100%',
-        gap: '1.15rem',
-      }}
     >
       <div style={{ width: '100%', maxWidth: '580px', position: 'relative' }}>
         <svg
@@ -264,72 +258,6 @@ export function HarmonicFusionViz({
           aria-label={`Harmonic Pair Fusion between ${labelA} and ${labelB}. Shared Center Arcana ${centerVal} (${unionEntry.unionTitle}).`}
         >
           <defs>
-            <style>{`
-              .ap-hf-rosette-cw {
-                transform-origin: 280px 186px;
-                animation: apHfSpinCw 95s linear infinite;
-              }
-              .ap-hf-rosette-ccw {
-                transform-origin: 280px 186px;
-                animation: apHfSpinCcw 74s linear infinite;
-              }
-              .ap-hf-vernier-left {
-                transform-origin: ${LEFT_CX}px ${CY}px;
-                animation: apHfSpinCw 120s linear infinite;
-              }
-              .ap-hf-vernier-right {
-                transform-origin: ${RIGHT_CX}px ${CY}px;
-                animation: apHfSpinCcw 105s linear infinite;
-              }
-              .ap-hf-sun-pulse {
-                transform-origin: 280px 186px;
-                animation: apHfSunPulse 6.5s ease-in-out infinite;
-              }
-              .ap-hf-ring-group {
-                transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
-              }
-              .ap-hf-interactive {
-                cursor: pointer;
-                outline: none;
-              }
-              .ap-hf-center-btn {
-                cursor: pointer;
-                outline: none;
-              }
-              .ap-hf-center-btn .ap-hf-center-halo {
-                transition: opacity 220ms ease, transform 220ms ease;
-                transform-origin: 280px 186px;
-              }
-              .ap-hf-center-btn:hover .ap-hf-center-halo,
-              .ap-hf-center-btn:focus-visible .ap-hf-center-halo {
-                opacity: 1;
-                transform: scale(1.08);
-              }
-              @keyframes apHfSpinCw {
-                from { transform: rotate(0deg); }
-                to { transform: rotate(360deg); }
-              }
-              @keyframes apHfSpinCcw {
-                from { transform: rotate(0deg); }
-                to { transform: rotate(-360deg); }
-              }
-              @keyframes apHfSunPulse {
-                0%, 100% { opacity: 0.78; transform: scale(0.96); }
-                50% { opacity: 1; transform: scale(1.05); }
-              }
-              @media (prefers-reduced-motion: reduce) {
-                .ap-hf-rosette-cw,
-                .ap-hf-rosette-ccw,
-                .ap-hf-vernier-left,
-                .ap-hf-vernier-right,
-                .ap-hf-sun-pulse {
-                  animation: none !important;
-                }
-                .ap-hf-ring-group {
-                  transition: none !important;
-                }
-              }
-            `}</style>
 
             <linearGradient id={ids.copperRing} x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stopColor="#F8C894" />
@@ -887,34 +815,19 @@ export function HarmonicFusionViz({
         </svg>
       </div>
 
-      {/* Deterministic Rule v1.0 Resonance Readout Bar (zero invented percentages, zero mobile orphan wraps) */}
-      <div
-        style={{
-          width: '100%',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-          gap: '0.65rem',
-        }}
-      >
+      {/* De-Boxified Deterministic Rule v1.1 Resonance Pedestal (warm hairlines + soft radial glow) */}
+      <div className="ap-hf-ledger">
         <button
           type="button"
           onClick={() => handleSelectLens('shared')}
           disabled={!onInspectCenter && !onSelectPartner}
-          style={{
-            textAlign: 'left',
-            padding: '0.78rem 0.9rem',
-            borderRadius: '6px',
-            background: sharedActive ? 'rgba(22, 34, 29, 0.85)' : 'rgba(13, 22, 19, 0.72)',
-            border: sharedActive
-              ? '1px solid rgba(232, 194, 122, 0.56)'
-              : '1px solid rgba(217, 179, 114, 0.3)',
-            color: '#F5EFE2',
-            cursor: onInspectCenter || onSelectPartner ? 'pointer' : 'default',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.2rem',
-            opacity: 1,
-          }}
+          className={[
+            'ap-hf-stat',
+            onInspectCenter || onSelectPartner ? 'is-button' : '',
+            sharedActive ? 'is-active' : '',
+          ]
+            .filter(Boolean)
+            .join(' ')}
         >
           <span
             style={{
@@ -943,17 +856,7 @@ export function HarmonicFusionViz({
           </span>
         </button>
 
-        <div
-          style={{
-            padding: '0.78rem 0.9rem',
-            borderRadius: '6px',
-            background: 'rgba(13, 22, 19, 0.72)',
-            border: '1px solid rgba(114, 196, 176, 0.28)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.2rem',
-          }}
-        >
+        <div className="ap-hf-stat">
           <span
             style={{
               fontFamily: 'Cormorant Garamond, Georgia, serif',
@@ -981,17 +884,7 @@ export function HarmonicFusionViz({
           </span>
         </div>
 
-        <div
-          style={{
-            padding: '0.78rem 0.9rem',
-            borderRadius: '6px',
-            background: 'rgba(13, 22, 19, 0.72)',
-            border: '1px solid rgba(229, 140, 84, 0.3)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.2rem',
-          }}
-        >
+        <div className="ap-hf-stat">
           <span
             style={{
               fontFamily: 'Cormorant Garamond, Georgia, serif',
@@ -1032,17 +925,7 @@ export function HarmonicFusionViz({
           </span>
         </div>
 
-        <div
-          style={{
-            padding: '0.78rem 0.9rem',
-            borderRadius: '6px',
-            background: 'rgba(13, 22, 19, 0.72)',
-            border: '1px solid rgba(217, 179, 114, 0.22)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.2rem',
-          }}
-        >
+        <div className="ap-hf-stat">
           <span
             style={{
               fontFamily: 'Cormorant Garamond, Georgia, serif',
@@ -1070,13 +953,13 @@ export function HarmonicFusionViz({
               <>
                 {'Matches '}
                 <span style={{ whiteSpace: 'nowrap' }}>{`E = ${centerVal}`}</span>
-                {' (Rule v1.0)'}
+                {' (Rule v1.1)'}
               </>
             ) : (
               <>
                 {'Merged '}
                 <span style={{ whiteSpace: 'nowrap' }}>{`E = ${centerVal}`}</span>
-                {' (Rule v1.0)'}
+                {' (Rule v1.1)'}
               </>
             )}
           </span>

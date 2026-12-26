@@ -1,22 +1,40 @@
-import { useEffect, useState } from 'react';
-import { Check, Download, Layers, Lock, Sparkles, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Check, Download, FileCode2, Layers, Lock, Sparkles, X } from 'lucide-react';
 import type { MatrixChart } from '../types/matrix';
 import {
   renderFoilCardDataUrl,
+  renderKarmicTailCard,
   renderPosterDataUrl,
   triggerPosterDownload,
   type PosterEdition,
 } from '../lib/posterCanvas';
+import {
+  buildStandaloneMatrixSvg,
+  downloadMatrixSvg,
+  type SvgExportTheme,
+} from '../lib/svgExport';
 import { trackEvent } from '../lib/analytics';
+
+export type ExportFormat = 'poster' | 'foil-card' | 'karmic-card' | 'vector-svg';
 
 export interface PosterExportProps {
   chart: MatrixChart;
   open: boolean;
   onClose: () => void;
   initialEdition?: PosterEdition;
+  initialFormat?: ExportFormat;
 }
 
-type ExportFormat = 'poster' | 'foil-card';
+const FORMAT_OPTIONS: ReadonlyArray<{
+  id: ExportFormat;
+  label: string;
+  dim: string;
+}> = [
+  { id: 'poster', label: '9:16 Story PNG', dim: '1080 × 1920' },
+  { id: 'foil-card', label: 'Foil Card PNG', dim: '1080 × 1500' },
+  { id: 'karmic-card', label: 'Karmic Tail PNG', dim: '1080 × 1350' },
+  { id: 'vector-svg', label: 'Clean Vector SVG', dim: 'Scalable SVG' },
+];
 
 const EDITIONS: ReadonlyArray<{
   id: PosterEdition;
@@ -56,40 +74,116 @@ const EDITIONS: ReadonlyArray<{
   },
 ];
 
+const SVG_THEMES: ReadonlyArray<{
+  id: SvgExportTheme;
+  name: string;
+  subtitle: string;
+  swatchBg: string;
+  swatchBorder: string;
+}> = [
+  {
+    id: 'obsidian',
+    name: 'Obsidian & Brushed Gold',
+    subtitle: 'Gallery dark vector plate with 39-node octagon, Karmic Tail & Core badges',
+    swatchBg: '#08120F',
+    swatchBorder: '#DFBA75',
+  },
+  {
+    id: 'parchment',
+    name: 'Linen Parchment & Ink',
+    subtitle: 'Print-ready archival cotton vector plate ideal for framing or study notes',
+    swatchBg: '#F6F0E4',
+    swatchBorder: '#A67E3E',
+  },
+];
+
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function getInitialExportDisplayName(chart: MatrixChart): string {
+  const raw = (chart.label ?? '').trim();
+  if (!raw || raw === chart.birthDateSummary || ISO_DATE_RE.test(raw)) {
+    return '';
+  }
+  return raw;
+}
+
 export function PosterExport({
   chart,
   open,
   onClose,
   initialEdition = 'midnight',
+  initialFormat = 'poster',
 }: PosterExportProps) {
-  const [displayName, setDisplayName] = useState(chart.label);
+  const [displayName, setDisplayName] = useState(() => getInitialExportDisplayName(chart));
   const [includeDate, setIncludeDate] = useState(false);
   const [edition, setEdition] = useState<PosterEdition>(initialEdition);
-  const [format, setFormat] = useState<ExportFormat>('poster');
+  const [svgTheme, setSvgTheme] = useState<SvgExportTheme>(
+    initialEdition === 'linen' ? 'parchment' : 'obsidian'
+  );
+  const [format, setFormat] = useState<ExportFormat>(initialFormat);
   const [dataUrl, setDataUrl] = useState<string>('');
   const [rendering, setRendering] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (open) {
-      setDisplayName(chart.label);
+      setDisplayName(getInitialExportDisplayName(chart));
       setEdition(initialEdition);
+      setSvgTheme(initialEdition === 'linen' ? 'parchment' : 'obsidian');
+      setFormat(initialFormat);
     }
-  }, [chart.label, initialEdition, open]);
+  }, [chart, initialEdition, initialFormat, open]);
+
+  const svgPreviewDataUrl = useMemo(() => {
+    if (!open || format !== 'vector-svg') return '';
+    const markup = buildStandaloneMatrixSvg(chart, svgTheme, {
+      displayName,
+      includeDateLabel: includeDate,
+    });
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`;
+  }, [open, format, chart, svgTheme, displayName, includeDate]);
 
   useEffect(() => {
     if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+
+    if (format === 'vector-svg') {
+      setRendering(false);
+      setError(null);
+      return () => {
+        window.removeEventListener('keydown', onKeyDown);
+      };
+    }
+
     let active = true;
     setRendering(true);
     setError(null);
 
-    const renderer = format === 'foil-card' ? renderFoilCardDataUrl : renderPosterDataUrl;
-    renderer({
-      chart,
-      displayName,
-      includeDateLabel: includeDate,
-      edition,
-    })
+    const task =
+      format === 'foil-card'
+        ? renderFoilCardDataUrl({
+            chart,
+            displayName,
+            includeDateLabel: includeDate,
+            edition,
+          })
+        : format === 'karmic-card'
+          ? renderKarmicTailCard(chart, 1080, 1350, {
+              displayName,
+              includeDateLabel: includeDate,
+              edition,
+            })
+          : renderPosterDataUrl({
+              chart,
+              displayName,
+              includeDateLabel: includeDate,
+              edition,
+            });
+
+    task
       .then((url) => {
         if (active) setDataUrl(url);
       })
@@ -102,10 +196,6 @@ export function PosterExport({
         if (active) setRendering(false);
       });
 
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
     return () => {
       active = false;
       window.removeEventListener('keydown', onKeyDown);
@@ -114,10 +204,36 @@ export function PosterExport({
 
   if (!open) return null;
 
+  const isVector = format === 'vector-svg';
   const isCard = format === 'foil-card';
-  const dimLabel = isCard ? '1080 × 1500' : '1080 × 1920';
+  const isKarmic = format === 'karmic-card';
+  const activeFormatMeta =
+    FORMAT_OPTIONS.find((item) => item.id === format) ?? FORMAT_OPTIONS[0];
+  const previewSrc = isVector ? svgPreviewDataUrl : dataUrl;
+
+  const previewAspect = isVector
+    ? '880 / 1080'
+    : isKarmic
+      ? '4 / 5'
+      : isCard
+        ? '18 / 25'
+        : '9 / 16';
 
   const handleDownload = () => {
+    if (isVector) {
+      downloadMatrixSvg(chart, svgTheme, {
+        displayName,
+        includeDateLabel: includeDate,
+      });
+      trackEvent('poster_exported', {
+        kind: chart.kind,
+        edition: svgTheme,
+        format: 'vector-svg',
+        includeDate,
+      });
+      return;
+    }
+
     if (!dataUrl) return;
     const slug =
       (displayName || 'matrix')
@@ -125,7 +241,11 @@ export function PosterExport({
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '')
         .slice(0, 32) || 'matrix';
-    const dimSlug = isCard ? 'foil-card-1080x1500' : '1080x1920';
+    const dimSlug = isKarmic
+      ? `karmic-tail-${chart.karmicTail.key}-1080x1350`
+      : isCard
+        ? 'foil-card-1080x1500'
+        : '1080x1920';
     triggerPosterDownload(
       dataUrl,
       `arcanapair-${chart.kind}-${edition}-${slug}-${dimSlug}.png`
@@ -158,14 +278,15 @@ export function PosterExport({
         aria-modal="true"
         aria-labelledby="poster-export-title"
         style={{
-          width: 'min(940px, 100%)',
+          width: 'min(960px, 100%)',
           maxHeight: 'calc(100vh - 2rem)',
           overflowY: 'auto',
           background: 'linear-gradient(180deg, #101B17 0%, #0A1210 100%)',
           color: '#F6F0E4',
           border: '1px solid rgba(217, 179, 114, 0.42)',
           borderRadius: '10px',
-          boxShadow: '0 34px 76px -12px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 245, 214, 0.08)',
+          boxShadow:
+            '0 34px 76px -12px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 245, 214, 0.08)',
           padding: 'clamp(1.2rem, 2.4vw, 1.85rem)',
           colorScheme: 'dark',
         }}
@@ -194,7 +315,7 @@ export function PosterExport({
                 lineHeight: 1.12,
               }}
             >
-              Collector Print Studio
+              Free Collector Export Atelier
             </h2>
             <p
               style={{
@@ -203,7 +324,7 @@ export function PosterExport({
                 color: '#B8B0A2',
               }}
             >
-              Render a museum-grade collector edition PNG directly in your browser ({dimLabel}) with zero server upload.
+              Export 4 museum-grade formats ({activeFormatMeta.dim}) locally in your browser with zero watermark and zero server upload.
             </p>
           </div>
           <button
@@ -212,8 +333,8 @@ export function PosterExport({
             onClick={onClose}
             aria-label="Close collector print studio"
             style={{
-              width: '40px',
-              height: '40px',
+              width: '44px',
+              height: '44px',
               flexShrink: 0,
               display: 'inline-flex',
               alignItems: 'center',
@@ -255,16 +376,16 @@ export function PosterExport({
               minHeight: '420px',
             }}
           >
-            {dataUrl ? (
+            {previewSrc ? (
               <img
-                src={dataUrl}
-                alt={`Preview of ${dimLabel} ${edition} edition ArcanaPair ${isCard ? 'foil keepsake card' : 'matrix poster'}`}
+                src={previewSrc}
+                alt={`Preview of ${activeFormatMeta.label} (${activeFormatMeta.dim}) for ArcanaPair`}
                 style={{
                   display: 'block',
                   width: '100%',
-                  maxWidth: isCard ? '305px' : '278px',
+                  maxWidth: isVector || isKarmic ? '320px' : isCard ? '305px' : '278px',
                   height: 'auto',
-                  aspectRatio: isCard ? '18 / 25' : '9 / 16',
+                  aspectRatio: previewAspect,
                   borderRadius: '3px',
                   boxShadow:
                     '0 24px 52px -10px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(217, 179, 114, 0.28)',
@@ -281,26 +402,21 @@ export function PosterExport({
 
           {/* Tactile Printmaker Controls */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.05rem' }}>
-            {/* Format Switcher: 9:16 Monograph Poster vs Foil Tarot Keepsake Card */}
+            {/* 4-Format Switcher */}
             <div
               role="radiogroup"
-              aria-label="Collector print format"
+              aria-label="Collector export format"
               style={{
                 display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
+                gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
                 gap: '0.45rem',
-                padding: '0.26rem',
-                borderRadius: '7px',
+                padding: '0.3rem',
+                borderRadius: '8px',
                 background: '#070E0C',
                 border: '1px solid rgba(217, 179, 114, 0.22)',
               }}
             >
-              {(
-                [
-                  { id: 'poster', label: '9:16 Monograph Print' },
-                  { id: 'foil-card', label: 'Foil Card Keepsake' },
-                ] as const
-              ).map((tab) => {
+              {FORMAT_OPTIONS.map((tab) => {
                 const active = format === tab.id;
                 return (
                   <button
@@ -310,8 +426,8 @@ export function PosterExport({
                     aria-checked={active}
                     onClick={() => setFormat(tab.id)}
                     style={{
-                      minHeight: '38px',
-                      padding: '0.4rem 0.65rem',
+                      minHeight: '44px',
+                      padding: '0.42rem 0.65rem',
                       borderRadius: '5px',
                       border: active
                         ? '1px solid rgba(217, 179, 114, 0.56)'
@@ -320,117 +436,205 @@ export function PosterExport({
                         ? 'linear-gradient(180deg, #1E312A 0%, #13211C 100%)'
                         : 'transparent',
                       color: active ? '#F7E3B1' : '#B2AA9C',
-                      fontSize: '0.84rem',
+                      fontSize: '0.82rem',
                       fontWeight: active ? 600 : 500,
                       cursor: 'pointer',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '0.08rem',
+                      lineHeight: 1.2,
                     }}
                   >
-                    {tab.label}
+                    <span>{tab.label}</span>
+                    <span style={{ fontSize: '0.68rem', opacity: 0.78 }}>{tab.dim}</span>
                   </button>
                 );
               })}
             </div>
 
-            {/* 3 Collector Editions Selector */}
-            <div>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.45rem',
-                  fontSize: '0.86rem',
-                  fontWeight: 600,
-                  color: '#EAD09C',
-                  marginBottom: '0.5rem',
-                }}
-              >
-                <Layers size={15} strokeWidth={1.7} />
-                <span>Collector Edition</span>
-              </div>
+            {/* Edition Selector (PNG) OR Vector Theme Toggle (SVG) */}
+            {isVector ? (
+              <div>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.45rem',
+                    fontSize: '0.86rem',
+                    fontWeight: 600,
+                    color: '#EAD09C',
+                    marginBottom: '0.5rem',
+                  }}
+                >
+                  <FileCode2 size={15} strokeWidth={1.7} />
+                  <span>Vector Archival Palette</span>
+                </div>
 
-              <div
-                role="radiogroup"
-                aria-label="Collector poster edition"
-                style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '0.5rem' }}
-              >
-                {EDITIONS.map((item) => {
-                  const selected = edition === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      onClick={() => setEdition(item.id)}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.82rem',
-                        width: '100%',
-                        padding: '0.66rem 0.82rem',
-                        textAlign: 'left',
-                        borderRadius: '7px',
-                        cursor: 'pointer',
-                        background: selected ? '#172621' : '#0A1210',
-                        border: selected
-                          ? '1px solid #D9B372'
-                          : '1px solid rgba(217, 179, 114, 0.2)',
-                        boxShadow: selected
-                          ? 'inset 0 0 0 1px rgba(217, 179, 114, 0.24)'
-                          : 'inset 0 2px 4px rgba(0, 0, 0, 0.35)',
-                        color: '#F6F0E4',
-                        transition: 'border-color 160ms ease, background-color 160ms ease',
-                      }}
-                    >
-                      <span
-                        aria-hidden="true"
+                <div
+                  role="radiogroup"
+                  aria-label="Vector SVG palette"
+                  style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '0.5rem' }}
+                >
+                  {SVG_THEMES.map((item) => {
+                    const selected = svgTheme === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() => setSvgTheme(item.id)}
                         style={{
-                          width: '32px',
-                          height: '44px',
-                          flexShrink: 0,
-                          borderRadius: '2px',
-                          background: item.swatchBg,
-                          border: `1.5px solid ${item.swatchBorder}`,
                           display: 'flex',
                           alignItems: 'center',
-                          justifyContent: 'center',
-                          boxShadow: '0 2px 6px rgba(0, 0, 0, 0.42)',
+                          gap: '0.82rem',
+                          width: '100%',
+                          minHeight: '56px',
+                          padding: '0.68rem 0.82rem',
+                          textAlign: 'left',
+                          borderRadius: '7px',
+                          cursor: 'pointer',
+                          background: selected ? '#172621' : '#0A1210',
+                          border: selected
+                            ? '1px solid #D9B372'
+                            : '1px solid rgba(217, 179, 114, 0.2)',
+                          color: '#F6F0E4',
                         }}
                       >
                         <span
+                          aria-hidden="true"
                           style={{
-                            width: '13px',
-                            height: '13px',
-                            borderRadius: '50%',
-                            border: `1.5px solid ${item.swatchAccent}`,
+                            width: '32px',
+                            height: '38px',
+                            flexShrink: 0,
+                            borderRadius: '3px',
+                            background: item.swatchBg,
+                            border: `1.5px solid ${item.swatchBorder}`,
                           }}
                         />
-                      </span>
-                      <span style={{ display: 'flex', flexDirection: 'column', gap: '0.1rem' }}>
-                        <span
-                          style={{
-                            fontWeight: 600,
-                            fontSize: '0.9rem',
-                            color: selected ? '#F6E2B0' : '#F6F0E4',
-                          }}
-                        >
-                          {`Edition ${item.numeral} — ${item.name}`}
+                        <span style={{ display: 'flex', flexDirection: 'column', gap: '0.1rem' }}>
+                          <span
+                            style={{
+                              fontWeight: 600,
+                              fontSize: '0.9rem',
+                              color: selected ? '#F6E2B0' : '#F6F0E4',
+                            }}
+                          >
+                            {item.name}
+                          </span>
+                          <span style={{ fontSize: '0.78rem', color: '#B5AEA0', lineHeight: 1.35 }}>
+                            {item.subtitle}
+                          </span>
                         </span>
-                        <span
-                          style={{
-                            fontSize: '0.78rem',
-                            color: '#B5AEA0',
-                            lineHeight: 1.35,
-                          }}
-                        >
-                          {item.subtitle}
-                        </span>
-                      </span>
-                    </button>
-                  );
-                })}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            ) : (
+              <div>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.45rem',
+                    fontSize: '0.86rem',
+                    fontWeight: 600,
+                    color: '#EAD09C',
+                    marginBottom: '0.5rem',
+                  }}
+                >
+                  <Layers size={15} strokeWidth={1.7} />
+                  <span>Collector Edition</span>
+                </div>
+
+                <div
+                  role="radiogroup"
+                  aria-label="Collector poster edition"
+                  style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '0.5rem' }}
+                >
+                  {EDITIONS.map((item) => {
+                    const selected = edition === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() => setEdition(item.id)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.82rem',
+                          width: '100%',
+                          minHeight: '56px',
+                          padding: '0.66rem 0.82rem',
+                          textAlign: 'left',
+                          borderRadius: '7px',
+                          cursor: 'pointer',
+                          background: selected ? '#172621' : '#0A1210',
+                          border: selected
+                            ? '1px solid #D9B372'
+                            : '1px solid rgba(217, 179, 114, 0.2)',
+                          boxShadow: selected
+                            ? 'inset 0 0 0 1px rgba(217, 179, 114, 0.24)'
+                            : 'inset 0 2px 4px rgba(0, 0, 0, 0.35)',
+                          color: '#F6F0E4',
+                          transition: 'border-color 160ms ease, background-color 160ms ease',
+                        }}
+                      >
+                        <span
+                          aria-hidden="true"
+                          style={{
+                            width: '32px',
+                            height: '44px',
+                            flexShrink: 0,
+                            borderRadius: '2px',
+                            background: item.swatchBg,
+                            border: `1.5px solid ${item.swatchBorder}`,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            boxShadow: '0 2px 6px rgba(0, 0, 0, 0.42)',
+                          }}
+                        >
+                          <span
+                            style={{
+                              width: '13px',
+                              height: '13px',
+                              borderRadius: '50%',
+                              border: `1.5px solid ${item.swatchAccent}`,
+                            }}
+                          />
+                        </span>
+                        <span style={{ display: 'flex', flexDirection: 'column', gap: '0.1rem' }}>
+                          <span
+                            style={{
+                              fontWeight: 600,
+                              fontSize: '0.9rem',
+                              color: selected ? '#F6E2B0' : '#F6F0E4',
+                            }}
+                          >
+                            {`Edition ${item.numeral} — ${item.name}`}
+                          </span>
+                          <span
+                            style={{
+                              fontSize: '0.78rem',
+                              color: '#B5AEA0',
+                              lineHeight: 1.35,
+                            }}
+                          >
+                            {item.subtitle}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {/* Optional Subject Display Name */}
             <div className="ap-field" style={{ display: 'flex', flexDirection: 'column', gap: '0.38rem' }}>
@@ -458,6 +662,7 @@ export function PosterExport({
                 }
                 style={{
                   width: '100%',
+                  minHeight: '42px',
                   padding: '0.64rem 0.85rem',
                   borderRadius: '6px',
                   background: '#08100D',
@@ -469,7 +674,7 @@ export function PosterExport({
               />
             </div>
 
-            {/* Privacy-First Birth Date Opt-In (OFF by default — dark obsidian-gold custom checkbox) */}
+            {/* Privacy-First Birth Date Opt-In (OFF by default) */}
             {chart.birthDateSummary && (
               <label
                 className="ap-check-row"
@@ -478,6 +683,7 @@ export function PosterExport({
                   display: 'flex',
                   alignItems: 'flex-start',
                   gap: '0.68rem',
+                  minHeight: '44px',
                   padding: '0.7rem 0.84rem',
                   borderRadius: '6px',
                   background: 'rgba(8, 15, 13, 0.78)',
@@ -497,8 +703,8 @@ export function PosterExport({
                   style={{
                     position: 'absolute',
                     opacity: 0,
-                    width: '18px',
-                    height: '18px',
+                    width: '20px',
+                    height: '20px',
                     margin: 0,
                     cursor: 'pointer',
                   }}
@@ -549,14 +755,18 @@ export function PosterExport({
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.42rem' }}>
                 <Sparkles size={14} strokeWidth={1.7} color="#D9B372" />
                 <span>
-                  {isCard
-                    ? 'Sized 1080 × 1500 for portrait keepsakes, framed mini-prints, and digital albums.'
-                    : 'Sized 9:16 for phone wallpapers, Stories, Pinterest, and archival framing.'}
+                  {isVector
+                    ? 'Crisp zero-watermark standalone 39-node vector SVG — scales cleanly to any poster size.'
+                    : isKarmic
+                      ? 'Sized 1080 × 1350 (4:5) showcasing your Karmic Tail triple, shadow insight, and weekly step.'
+                      : isCard
+                        ? 'Sized 1080 × 1500 for portrait keepsakes, framed mini-prints, and digital albums.'
+                        : 'Sized 9:16 for phone wallpapers, Stories, Pinterest, and archival framing.'}
                 </span>
               </span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.42rem' }}>
                 <Lock size={14} strokeWidth={1.7} color="#5DB399" />
-                <span>Engraved locally in HTML5 Canvas — your birth date never leaves this device.</span>
+                <span>Rendered locally in your browser — your birth date never leaves this device.</span>
               </span>
             </div>
 
@@ -574,7 +784,7 @@ export function PosterExport({
                 type="button"
                 className="ap-btn ap-btn-wax"
                 onClick={handleDownload}
-                disabled={!dataUrl || rendering}
+                disabled={(!isVector && (!dataUrl || rendering))}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -589,12 +799,14 @@ export function PosterExport({
                   boxShadow: '0 8px 22px -4px rgba(110, 24, 20, 0.65)',
                   fontWeight: 600,
                   fontSize: '0.9rem',
-                  cursor: !dataUrl || rendering ? 'wait' : 'pointer',
-                  opacity: !dataUrl || rendering ? 0.65 : 1,
+                  cursor: !isVector && (!dataUrl || rendering) ? 'wait' : 'pointer',
+                  opacity: !isVector && (!dataUrl || rendering) ? 0.65 : 1,
                 }}
               >
                 <Download size={16} strokeWidth={1.75} />
-                {`Download PNG (${dimLabel})`}
+                {isVector
+                  ? `Download Vector SVG (${svgTheme === 'obsidian' ? 'Obsidian' : 'Parchment'})`
+                  : `Download PNG (${activeFormatMeta.dim})`}
               </button>
               <button
                 type="button"

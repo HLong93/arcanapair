@@ -2,6 +2,7 @@ import { useId } from 'react';
 import type { KeyboardEvent } from 'react';
 import type { MatrixChart, NodeId } from '../types/matrix';
 import { getArcana } from '../data/arcana';
+import '../styles/interactive-acts.css';
 
 export interface ReflectionMeridianProps {
   chart: MatrixChart;
@@ -116,56 +117,8 @@ export function ReflectionMeridian({
 
   return (
     <div className={`ap-rm-layout ${className ?? ''}`.trim()}>
-      <style>{`
-        .ap-rm-layout {
-          width: 100%;
-          display: grid;
-          grid-template-columns: minmax(210px, 34%) minmax(0, 66%);
-          gap: 1.35rem;
-          align-items: start;
-        }
-        .ap-rm-vertical-card {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          padding: 1rem 0.65rem;
-          border-radius: 10px;
-          background: linear-gradient(180deg, rgba(14, 24, 20, 0.84) 0%, rgba(7, 13, 11, 0.92) 100%);
-          border: 1px solid rgba(217, 179, 114, 0.28);
-          box-shadow: inset 0 1px 0 rgba(255, 244, 212, 0.06);
-        }
-        .ap-rm-mobile-bar {
-          display: none;
-        }
-        .ap-rm-ring-btn {
-          cursor: pointer;
-          outline: none;
-        }
-        .ap-rm-ring-btn:focus-visible .ap-rm-focus {
-          opacity: 1;
-        }
-        @media (max-width: 859px) {
-          .ap-rm-layout {
-            grid-template-columns: minmax(0, 1fr);
-            gap: 1rem;
-          }
-          .ap-rm-vertical-card {
-            display: none;
-          }
-          .ap-rm-mobile-bar {
-            display: grid;
-            grid-template-columns: repeat(7, minmax(0, 1fr));
-            gap: 0.32rem;
-            padding: 0.55rem 0.45rem;
-            border-radius: 10px;
-            background: rgba(11, 20, 17, 0.86);
-            border: 1px solid rgba(217, 179, 114, 0.26);
-          }
-        }
-      `}</style>
-
-      {/* Desktop Left: Vertical Luminous Sacred-Geometry Meridian Astrolabe */}
-      <div className="ap-rm-vertical-card">
+      {/* Desktop Left: De-Boxified Vertical Luminous Sacred-Geometry Meridian Astrolabe */}
+      <div className="ap-rm-vertical-pedestal">
         <svg
           viewBox="0 0 240 536"
           style={{ width: '100%', maxWidth: '236px', height: 'auto', display: 'block' }}
@@ -561,36 +514,16 @@ export function ReflectionMeridian({
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', paddingTop: '0.15rem' }}>
                       <button
                         type="button"
+                        className="ap-rm-inspect-btn"
                         onClick={() => onInspectNode(pair.physical)}
-                        style={{
-                          minHeight: '36px',
-                          padding: '0.26rem 0.68rem',
-                          borderRadius: '5px',
-                          background: 'rgba(8, 15, 13, 0.82)',
-                          border: '1px solid rgba(217, 179, 114, 0.32)',
-                          color: '#EAD29B',
-                          fontSize: '0.8rem',
-                          cursor: 'pointer',
-                          ...numeralStyle,
-                        }}
                       >
                         {`Inspect ${chart.nodes[pair.physical]?.shortLabel ?? pair.physical} (${row.physicalArcana})`}
                       </button>
                       {pair.emotional !== pair.physical && (
                         <button
                           type="button"
+                          className="ap-rm-inspect-btn"
                           onClick={() => onInspectNode(pair.emotional)}
-                          style={{
-                            minHeight: '36px',
-                            padding: '0.26rem 0.68rem',
-                            borderRadius: '5px',
-                            background: 'rgba(8, 15, 13, 0.82)',
-                            border: '1px solid rgba(217, 179, 114, 0.32)',
-                            color: '#EAD29B',
-                            fontSize: '0.8rem',
-                            cursor: 'pointer',
-                            ...numeralStyle,
-                          }}
                         >
                           {`Inspect ${chart.nodes[pair.emotional]?.shortLabel ?? pair.emotional} (${row.emotionalArcana})`}
                         </button>

@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { memo, useId } from 'react';
 import type { ReactNode } from 'react';
 import { getArcana } from '../data/arcana';
 import type { ArcanaNumber } from '../types/matrix';
@@ -1377,7 +1377,7 @@ function renderArcanaPlate(num: number, ctx: PlateRenderCtx): ReactNode {
   }
 }
 
-export function ArcanaCardArt({
+export const ArcanaCardArt = memo(function ArcanaCardArt({
   number,
   finish = 'obsidian-gold',
   titleOverride,
@@ -1614,4 +1614,4 @@ export function ArcanaCardArt({
       </g>
     </svg>
   );
-}
+});

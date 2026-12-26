@@ -1,16 +1,21 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import {
   ArrowUpRight,
-  Check,
+  BookmarkCheck,
+  BookmarkPlus,
+  Calendar,
   Compass,
   Grid2x2,
   Lock,
-  ShieldCheck,
+  Pencil,
   Sparkles,
   Stamp,
+  X,
 } from 'lucide-react';
 import type {
   ArcanaNumber,
+  BirthDateInput,
   CheckoutSku,
   InvitePayload,
   MatrixChart,
@@ -19,15 +24,17 @@ import type {
 import {
   computeCompatibilityFromCharts,
   computeCompatibilityFromInvite,
+  computeExactDecimalAge,
+  computePersonalYear,
   computeSoloMatrix,
-  MAX_BIRTH_YEAR,
-  MIN_BIRTH_YEAR,
   reduce22,
   validateBirthDate,
 } from '../lib/matrix';
+import { synthesizePersonalDossier } from '../lib/synthesis';
+import { listSavedCharts, saveChartRecord } from '../lib/vault';
 import type { ParseInviteResult } from '../lib/invite';
 import { trackEvent } from '../lib/analytics';
-import { isReportUnlocked, SKU_CATALOG } from '../lib/checkout';
+import { isReportUnlocked } from '../lib/checkout';
 import {
   playDialTick,
   playOrbitMerge,
@@ -48,38 +55,63 @@ import {
   type OrreryVariant,
   type OrreryZone,
 } from '../components/OrreryAstrolabe';
-import {
-  HarmonicFusionViz,
-  type HarmonicLens,
-} from '../components/HarmonicFusionViz';
-import { CelestialHorizonArc } from '../components/CelestialHorizonArc';
-import { ReflectionMeridian } from '../components/ReflectionMeridian';
 import { ArcanaFoilCard } from '../components/ArcanaFoilCard';
-import { ArcanaVaultModal } from '../components/ArcanaVaultModal';
-import { CoupleConversationDeck } from '../components/CoupleConversationDeck';
-import { InteractiveBookPreview } from '../components/InteractiveBookPreview';
-import {
-  GuidedReadingTour,
-  TOUR_STOP_IDS,
-} from '../components/GuidedReadingTour';
 import { ChapterRail } from '../components/ChapterRail';
 import {
   CommandDock,
-  MONTHS,
   type ArchivePreset,
   type DateFields,
 } from '../components/CommandDock';
-import { ArcanaSigil } from '../components/ArcanaSigils';
+import { MobileCastingBar } from '../components/MobileCastingBar';
+import { SmartDateBar, clampInt } from '../components/DateInstrument';
 import { WaxSealSvg } from '../components/WaxSealSvg';
-import { ReportView } from '../components/ReportView';
 import type { AppRoute } from '../components/Header';
 import type { PosterEdition } from '../lib/posterCanvas';
+import type { HarmonicLens } from '../components/HarmonicFusionViz';
+
+// Lazy-loaded below-fold acts, modals, and unlocked monograph to keep entry JS <= 220 kB
+const GuidedReadingTour = lazy(() =>
+  import('../components/GuidedReadingTour').then((m) => ({ default: m.GuidedReadingTour }))
+);
+const ArcanaVaultModal = lazy(() =>
+  import('../components/ArcanaVaultModal').then((m) => ({ default: m.ArcanaVaultModal }))
+);
+const HarmonicFusionViz = lazy(() =>
+  import('../components/HarmonicFusionViz').then((m) => ({ default: m.HarmonicFusionViz }))
+);
+const CoupleConversationDeck = lazy(() =>
+  import('../components/CoupleConversationDeck').then((m) => ({ default: m.CoupleConversationDeck }))
+);
+const CelestialHorizonArc = lazy(() =>
+  import('../components/CelestialHorizonArc').then((m) => ({ default: m.CelestialHorizonArc }))
+);
+const ReflectionMeridian = lazy(() =>
+  import('../components/ReflectionMeridian').then((m) => ({ default: m.ReflectionMeridian }))
+);
+const PersonalYearCard = lazy(() =>
+  import('../components/PersonalYearCard').then((m) => ({ default: m.PersonalYearCard }))
+);
+const MonographVitrine = lazy(() =>
+  import('../components/MonographVitrine').then((m) => ({ default: m.MonographVitrine }))
+);
+const ReportView = lazy(() =>
+  import('../components/ReportView').then((m) => ({ default: m.ReportView }))
+);
+
+const TOUR_STOP_IDS: readonly OrreryZone[] = ['core', 'karmic', 'love_money', 'talents', 'purposes'];
 
 const DEFAULT_SOLO: DateFields = { name: '', day: '14', month: '7', year: '1988' };
 const DEFAULT_PARTNER_B: DateFields = { name: 'Partner B', day: '22', month: '11', year: '1991' };
 const CURRENT_REFERENCE_YEAR = 2026;
 
 type SpreadKey = 'karmic' | 'talents' | 'bridge';
+
+export interface ExternalVaultLoad {
+  nonce: number;
+  mode: 'solo' | 'pair';
+  dateA: DateFields;
+  dateB?: DateFields;
+}
 
 export interface HomePageProps {
   inviteState: ParseInviteResult;
@@ -90,6 +122,10 @@ export interface HomePageProps {
   onOpenInvite: (chart: MatrixChart) => void;
   onOpenPoster: (chart: MatrixChart, edition?: PosterEdition) => void;
   onOpenCheckout: (sku: CheckoutSku, contextLabel: string) => void;
+  onOpenVault: () => void;
+  vaultCount: number;
+  onVaultChange?: (count: number) => void;
+  externalVaultLoad?: ExternalVaultLoad | null;
   onActiveChartChange?: (displayed: MatrixChart, soloA: MatrixChart, edition: PosterEdition) => void;
   unlockVersion: number;
   pairModeNonce?: number;
@@ -109,16 +145,6 @@ function parseFields(fields: DateFields) {
 function firstSentence(prose: string): string {
   const match = prose.match(/^[^.!?]+[.!?]/);
   return match ? match[0].trim() : prose;
-}
-
-function clampInt(n: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, Math.trunc(n)));
-}
-
-function daysInMonth(year: number, month: number): number {
-  const safeYear = Number.isInteger(year) && year >= MIN_BIRTH_YEAR && year <= MAX_BIRTH_YEAR ? year : 2000;
-  const safeMonth = clampInt(Number.isInteger(month) ? month : 1, 1, 12);
-  return new Date(Date.UTC(safeYear, safeMonth, 0)).getUTCDate();
 }
 
 function buildInvitePartnerAChart(invite: InvitePayload, template: MatrixChart): MatrixChart {
@@ -143,6 +169,7 @@ function buildInvitePartnerAChart(invite: InvitePayload, template: MatrixChart):
 function findChartNodeByArcana(chart: MatrixChart, arcanaNum: ArcanaNumber): NodeId {
   const priority: NodeId[] = [
     'E', 'D2', 'D1', 'D', 'L', 'M', 'K', 'B', 'B1', 'B2', 'A', 'C',
+    'F', 'G', 'H', 'I', 'S',
     'personalPurpose', 'socialPurpose', 'spiritualPurpose',
   ];
   for (const id of priority) {
@@ -152,130 +179,59 @@ function findChartNodeByArcana(chart: MatrixChart, arcanaNum: ArcanaNumber): Nod
 }
 
 /**
- * Compact sculptural date input inside the Wax-Sealed Unseal Envelope (ZERO native <select>).
+ * IntersectionObserver boundary (rootMargin: '400px') mounting below-fold lazy chunks
+ * with a fixed-height obsidian placeholder skeleton so CLS === 0.
  */
-function UnsealDateEntry({
-  fields,
-  onChange,
-  error,
+function LazyActBoundary({
+  minHeight,
+  label,
+  children,
 }: {
-  fields: DateFields;
-  onChange: (next: DateFields) => void;
-  error?: string | null;
+  minHeight: number;
+  label: string;
+  children: ReactNode;
 }) {
-  const [monthOpen, setMonthOpen] = useState(false);
-  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    if (!monthOpen) return;
-    const onDown = (event: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) {
-        setMonthOpen(false);
-      }
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMonthOpen(false);
-    };
-    window.addEventListener('mousedown', onDown);
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('mousedown', onDown);
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [monthOpen]);
+    if (mounted) return;
+    if (typeof window === 'undefined' || typeof IntersectionObserver === 'undefined') {
+      setMounted(true);
+      return;
+    }
+    const el = hostRef.current;
+    if (!el) return;
 
-  const monthNum = clampInt(Number(fields.month) || 11, 1, 12);
-  const currentMonth = MONTHS[monthNum - 1] ?? MONTHS[10];
-
-  const handleSelectMonth = (num: number) => {
-    const yearNum = Number(fields.year) || 1991;
-    const maxDay = daysInMonth(yearNum, num);
-    const curDay = Number(fields.day) || 1;
-    playDialTick();
-    onChange({
-      ...fields,
-      month: String(num),
-      day: curDay > maxDay ? String(maxDay) : fields.day,
-    });
-    setMonthOpen(false);
-  };
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setMounted(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '400px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [mounted]);
 
   return (
-    <div ref={wrapRef} style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-      <div className="ap-unseal-date-row">
-        <input
-          type="text"
-          inputMode="numeric"
-          maxLength={2}
-          className="ap-dock-num-input is-day"
-          aria-label="Your birth day"
-          value={fields.day}
-          onChange={(e) =>
-            onChange({ ...fields, day: e.target.value.replace(/\D/g, '').slice(0, 2) })
-          }
-        />
-        <span className="ap-dock-slash" aria-hidden="true">/</span>
-        <div style={{ position: 'relative' }}>
-          <button
-            type="button"
-            className="ap-dock-month-trigger"
-            aria-haspopup="dialog"
-            aria-expanded={monthOpen}
-            aria-label={`Your birth month ${currentMonth.name}`}
-            onClick={() => {
-              playSwitchDetent();
-              setMonthOpen((prev) => !prev);
-            }}
-          >
-            {currentMonth.name}
-          </button>
-          {monthOpen && (
-            <div className="ap-dock-popover" role="dialog" aria-label="Select your birth month">
-              <div className="ap-month-grid">
-                {MONTHS.map((m) => (
-                  <button
-                    key={m.num}
-                    type="button"
-                    className={m.num === monthNum ? 'ap-month-cell is-active' : 'ap-month-cell'}
-                    onClick={() => handleSelectMonth(m.num)}
-                  >
-                    <span className="ap-month-cell-name">{m.short}</span>
-                    <span className="ap-month-cell-roman">{m.roman}</span>
-                  </button>
-                ))}
-              </div>
+    <div ref={hostRef} style={{ minHeight: mounted ? undefined : `${minHeight}px` }}>
+      {mounted ? (
+        <Suspense
+          fallback={
+            <div className="ap-lazy-skeleton" style={{ minHeight: `${minHeight}px` }} aria-busy="true">
+              <span>{label}</span>
             </div>
-          )}
-        </div>
-        <span className="ap-dock-slash" aria-hidden="true">/</span>
-        <input
-          type="text"
-          inputMode="numeric"
-          maxLength={4}
-          className="ap-dock-num-input is-year"
-          aria-label="Your birth year"
-          value={fields.year}
-          onChange={(e) =>
-            onChange({ ...fields, year: e.target.value.replace(/\D/g, '').slice(0, 4) })
           }
-        />
-      </div>
-
-      <input
-        type="text"
-        maxLength={36}
-        className="ap-input"
-        style={{ minHeight: '38px', fontSize: '0.88rem' }}
-        aria-label="Your name or initials (optional)"
-        placeholder="Your first name or initials (optional)"
-        value={fields.name}
-        onChange={(e) => onChange({ ...fields, name: e.target.value })}
-      />
-
-      {error && (
-        <p role="alert" style={{ fontSize: '0.82rem', color: '#F6B092', textAlign: 'center' }}>
-          {error}
-        </p>
+        >
+          {children}
+        </Suspense>
+      ) : (
+        <div className="ap-lazy-skeleton" style={{ minHeight: `${minHeight}px` }} aria-hidden="true">
+          <span>{label}</span>
+        </div>
       )}
     </div>
   );
@@ -290,6 +246,10 @@ export function HomePage({
   onOpenInvite,
   onOpenPoster,
   onOpenCheckout,
+  onOpenVault,
+  vaultCount,
+  onVaultChange,
+  externalVaultLoad,
   onActiveChartChange,
   unlockVersion,
   pairModeNonce = 0,
@@ -307,6 +267,9 @@ export function HomePage({
     year: '1991',
   });
   const [hasEditedA, setHasEditedA] = useState(false);
+  const [soloBridgeDismissed, setSoloBridgeDismissed] = useState(false);
+  const [editingPlacardName, setEditingPlacardName] = useState(false);
+  const [justSavedToast, setJustSavedToast] = useState<string | null>(null);
   const [activePresetId, setActivePresetId] = useState<ArchivePreset['id'] | null>(null);
   const [hasSubmittedInvite, setHasSubmittedInvite] = useState(false);
   const [pairPlateTab, setPairPlateTab] = useState<'pair' | 'A' | 'B'>('pair');
@@ -330,6 +293,7 @@ export function HomePage({
   const prevChartSigRef = useRef<string | null>(null);
   const breakTimerRef = useRef<number | null>(null);
   const burstTimerRef = useRef<number | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
   const spreadSectionRef = useRef<HTMLElement | null>(null);
   const fusionSectionRef = useRef<HTMLElement | null>(null);
   const candleHaloRef = useRef<HTMLDivElement | null>(null);
@@ -338,10 +302,28 @@ export function HomePage({
     return () => {
       if (breakTimerRef.current !== null) window.clearTimeout(breakTimerRef.current);
       if (burstTimerRef.current !== null) window.clearTimeout(burstTimerRef.current);
+      if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
     };
   }, []);
 
-  // Scroll-choreographed entrances for Act II (fan-open) and Act III (inward convergence)
+  // Load chart(s) from Saved Charts Vault drawer
+  useEffect(() => {
+    if (!externalVaultLoad) return;
+    setDateA(externalVaultLoad.dateA);
+    setHasEditedA(true);
+    setActivePresetId(null);
+    if (externalVaultLoad.mode === 'pair' && externalVaultLoad.dateB) {
+      setDateB(externalVaultLoad.dateB);
+      setMode('pair');
+      setPairPlateTab('pair');
+    } else {
+      setMode('solo');
+      setPairPlateTab('pair');
+    }
+    setPulseNonce((n) => n + 1);
+  }, [externalVaultLoad]);
+
+  // Scroll-choreographed entrances for Act II & Act III
   useEffect(() => {
     const reduced =
       typeof window !== 'undefined' &&
@@ -368,7 +350,7 @@ export function HomePage({
     return () => observer.disconnect();
   }, []);
 
-  // Subtle GPU-composited Candlelight Cursor Halo (desktop pointer-fine only, zero React re-renders)
+  // Subtle GPU-composited Candlelight Cursor Halo (desktop pointer-fine only)
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const finePointer = window.matchMedia?.('(hover: hover) and (pointer: fine)')?.matches;
@@ -506,6 +488,42 @@ export function HomePage({
     return soloChartA;
   }, [compatChartFromInvite, mode, activeCompatChart, pairPlateTab, soloChartA, soloChartB]);
 
+  const activeBirthDate: BirthDateInput | undefined = useMemo(() => {
+    if (displayedChart.kind !== 'solo') return undefined;
+    if (mode === 'pair' && pairPlateTab === 'B' && parsedB.valid) {
+      return { year: parsedB.year, month: parsedB.month, day: parsedB.day };
+    }
+    if (parsedA.valid) {
+      return { year: parsedA.year, month: parsedA.month, day: parsedA.day };
+    }
+    return { year: 1988, month: 7, day: 14 };
+  }, [displayedChart.kind, mode, pairPlateTab, parsedA, parsedB]);
+
+  const exactAge = useMemo(() => {
+    if (!activeBirthDate) return undefined;
+    return computeExactDecimalAge(activeBirthDate);
+  }, [activeBirthDate]);
+
+  const currentAge = useMemo(() => {
+    if (exactAge === undefined) return null;
+    const floored = Math.floor(exactAge);
+    return floored >= 0 && floored <= 80 ? floored : null;
+  }, [exactAge]);
+
+  const personalYear2026 = useMemo(
+    () => computePersonalYear(displayedChart, CURRENT_REFERENCE_YEAR, activeBirthDate),
+    [displayedChart, activeBirthDate]
+  );
+
+  const personalDossier = useMemo(
+    () =>
+      synthesizePersonalDossier(displayedChart, {
+        birthDate: activeBirthDate,
+        targetYear: CURRENT_REFERENCE_YEAR,
+      }),
+    [displayedChart, activeBirthDate]
+  );
+
   const defaultPosterEdition: PosterEdition = orreryVariant === 'linen' ? 'linen' : 'midnight';
 
   useEffect(() => {
@@ -525,20 +543,6 @@ export function HomePage({
     }
   }, [chartSig]);
 
-  // Compute current age deterministically against 2026 when viewing a solo chart
-  const currentAge = useMemo(() => {
-    if (displayedChart.kind !== 'solo') return null;
-    const birthYear =
-      mode === 'pair' && pairPlateTab === 'B' && parsedB.valid
-        ? parsedB.year
-        : parsedA.valid
-          ? parsedA.year
-          : 1988;
-    const age = CURRENT_REFERENCE_YEAR - birthYear;
-    return age >= 0 && age <= 80 ? age : null;
-  }, [displayedChart.kind, mode, pairPlateTab, parsedA, parsedB]);
-
-  // Sync default selected decade index to match currentAge when birth year changes
   useEffect(() => {
     if (currentAge === null) return;
     const bucket = clampInt(Math.floor(currentAge / 10), 0, 7);
@@ -552,6 +556,11 @@ export function HomePage({
   );
   const isCouplesUnlocked = useMemo(
     () => isReportUnlocked('couples'),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [unlockVersion]
+  );
+  const isFamilyUnlocked = useMemo(
+    () => isReportUnlocked('family'),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [unlockVersion]
   );
@@ -571,6 +580,28 @@ export function HomePage({
     if (parseFields(next).valid) {
       trackEvent('compat_completed', { source: 'manual_pair' });
     }
+  };
+
+  const handleQuickSaveToVault = () => {
+    const bd = activeBirthDate ?? { year: 1988, month: 7, day: 14 };
+    const targetChart = displayedChart.kind === 'solo' ? displayedChart : soloChartA;
+    const label =
+      targetChart.label && targetChart.label !== 'Preview plate'
+        ? targetChart.label
+        : `${bd.year}-${String(bd.month).padStart(2, '0')}-${String(bd.day).padStart(2, '0')}`;
+    saveChartRecord({
+      name: label,
+      tag: 'Self',
+      birthDate: bd,
+      coreArcana: targetChart.nodes.E.value,
+      karmicTailKey: targetChart.karmicTail.key,
+    });
+    const total = listSavedCharts().length;
+    onVaultChange?.(total);
+    playPlateReveal();
+    setJustSavedToast(`Saved "${label}" to Vault (${total})`);
+    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setJustSavedToast(null), 3000);
   };
 
   const handleZoneChange = useCallback((nextZone: OrreryZone) => {
@@ -693,6 +724,7 @@ export function HomePage({
   };
 
   const coreEntry = getArcana(displayedChart.nodes.E.value);
+  const py2026Entry = getArcana(personalYear2026.personalYearArcana);
   const karmicEntry = describeKarmicTail(
     displayedChart.karmicTail.inner,
     displayedChart.karmicTail.middle,
@@ -709,6 +741,18 @@ export function HomePage({
       : null;
 
   const heroCardSpec = useMemo(() => {
+    if (activeZone === 'ancestral') {
+      const sArc = getArcana(displayedChart.nodes.S.value);
+      return {
+        nodeId: 'S' as NodeId,
+        arcanaNumber: displayedChart.nodes.S.value,
+        subtitle: `${sArc.title} — Lineage S`,
+        essence: firstSentence(sArc.essence),
+        backSummary: displayedChart.ancestralTriads.alternateAncestralNote.explanation,
+        backPractice: sArc.weeklyMicroPractice,
+        backPrompt: sArc.reflectionPrompt,
+      };
+    }
     if (activeZone === 'karmic') {
       return {
         nodeId: 'D1' as NodeId,
@@ -716,7 +760,7 @@ export function HomePage({
         subtitle: karmicEntry.title,
         essence: firstSentence(karmicEntry.corePattern),
         backSummary: karmicEntry.corePattern,
-        backPractice: karmicEntry.firstPractice,
+        backPractice: karmicEntry.weeklyStep,
         backPrompt: karmicEntry.reflectionQuestion,
       };
     }
@@ -740,7 +784,7 @@ export function HomePage({
         subtitle: undefined,
         essence: firstSentence(bArcana.essence),
         backSummary: bArcana.upright,
-        backPractice: bArcana.firstAction,
+        backPractice: bArcana.weeklyMicroPractice,
         backPrompt: bArcana.reflectionPrompt,
       };
     }
@@ -761,9 +805,9 @@ export function HomePage({
         nodeId: 'E' as NodeId,
         arcanaNumber: displayedChart.nodes.E.value,
         subtitle: compatUnion.unionTitle,
-        essence: firstSentence(compatUnion.gift),
-        backSummary: compatUnion.gift,
-        backPractice: compatUnion.communicationCue,
+        essence: firstSentence(compatUnion.whyYouMet),
+        backSummary: compatUnion.whyYouMet,
+        backPractice: compatUnion.tenMinuteRitual,
         backPrompt: compatUnion.reflectionQuestion,
       };
     }
@@ -773,7 +817,7 @@ export function HomePage({
       subtitle: undefined,
       essence: firstSentence(coreEntry.essence),
       backSummary: coreEntry.essence,
-      backPractice: coreEntry.firstAction,
+      backPractice: coreEntry.weeklyMicroPractice,
       backPrompt: coreEntry.reflectionPrompt,
     };
   }, [activeZone, displayedChart, karmicEntry, bridgeNote, compatUnion, coreEntry]);
@@ -797,7 +841,7 @@ export function HomePage({
             arcana: b,
             subtitle: aB.title,
             backSummary: aB.upright,
-            backPractice: aB.firstAction,
+            backPractice: aB.weeklyMicroPractice,
             backPrompt: aB.reflectionPrompt,
           },
           {
@@ -805,7 +849,7 @@ export function HomePage({
             arcana: b1,
             subtitle: aB1.title,
             backSummary: aB1.essence,
-            backPractice: aB1.firstAction,
+            backPractice: aB1.weeklyMicroPractice,
             backPrompt: aB1.reflectionPrompt,
           },
           {
@@ -813,7 +857,7 @@ export function HomePage({
             arcana: b2,
             subtitle: aB2.title,
             backSummary: aB2.purposeTheme,
-            backPractice: aB2.firstAction,
+            backPractice: aB2.weeklyMicroPractice,
             backPrompt: aB2.reflectionPrompt,
           },
         ],
@@ -837,8 +881,8 @@ export function HomePage({
             nodeId: 'L' as NodeId,
             arcana: l,
             subtitle: aL.title,
-            backSummary: aL.loveTheme,
-            backPractice: aL.firstAction,
+            backSummary: aL.partnerNeeds,
+            backPractice: aL.weeklyMicroPractice,
             backPrompt: aL.reflectionPrompt,
           },
           {
@@ -846,15 +890,15 @@ export function HomePage({
             arcana: m,
             subtitle: aM.title,
             backSummary: bridgeNote.integrationCue,
-            backPractice: aM.firstAction,
+            backPractice: aM.weeklyMicroPractice,
             backPrompt: aM.reflectionPrompt,
           },
           {
             nodeId: 'K' as NodeId,
             arcana: k,
             subtitle: aK.title,
-            backSummary: aK.moneyTheme,
-            backPractice: aK.firstAction,
+            backSummary: aK.moneyUnlocker,
+            backPractice: aK.weeklyMicroPractice,
             backPrompt: aK.reflectionPrompt,
           },
         ],
@@ -875,8 +919,8 @@ export function HomePage({
           nodeId: 'D2' as NodeId,
           arcana: inner,
           subtitle: aInner.title,
-          backSummary: aInner.shadow,
-          backPractice: aInner.firstAction,
+          backSummary: aInner.shadowSabotage,
+          backPractice: aInner.weeklyMicroPractice,
           backPrompt: aInner.reflectionPrompt,
         },
         {
@@ -884,7 +928,7 @@ export function HomePage({
           arcana: middle,
           subtitle: aMiddle.title,
           backSummary: karmicEntry.growthInvitation,
-          backPractice: karmicEntry.firstPractice,
+          backPractice: karmicEntry.weeklyStep,
           backPrompt: karmicEntry.reflectionQuestion,
         },
         {
@@ -892,15 +936,17 @@ export function HomePage({
           arcana: outer,
           subtitle: aOuter.title,
           backSummary: karmicEntry.relationalEcho,
-          backPractice: aOuter.firstAction,
+          backPractice: aOuter.weeklyMicroPractice,
           backPrompt: aOuter.reflectionPrompt,
         },
       ],
     };
   }, [activeSpread, displayedChart, karmicEntry, bridgeNote]);
 
-  // Act III — Active Pair Fusion Charts (live pair/invite or Claire & Julian showcase)
-  const isLivePairFusion = Boolean(compatChartFromInvite || (mode === 'pair' && compatChartManual && soloChartB));
+  // Act III — Active Pair Fusion Charts
+  const isLivePairFusion = Boolean(
+    compatChartFromInvite || (mode === 'pair' && compatChartManual && soloChartB)
+  );
   const fusionData = useMemo(() => {
     if (compatChartFromInvite && activeInvite && inviteSelfChart) {
       const partnerA = buildInvitePartnerAChart(activeInvite, compatChartFromInvite);
@@ -928,15 +974,24 @@ export function HomePage({
       labelA: SAMPLE_PERSONAS.partnerA.name,
       labelB: SAMPLE_PERSONAS.partnerB.name,
     };
-  }, [compatChartFromInvite, activeInvite, inviteSelfChart, mode, compatChartManual, soloChartA, soloChartB, sampleFusion]);
+  }, [
+    compatChartFromInvite,
+    activeInvite,
+    inviteSelfChart,
+    mode,
+    compatChartManual,
+    soloChartA,
+    soloChartB,
+    sampleFusion,
+  ]);
 
   const synastryFocusCopy = useMemo(() => {
     if (pairLens === 'A') {
       const arc = getArcana(fusionData.partnerA.nodes.E.value);
       return {
         heading: `${fusionData.labelA} — Core ${arc.roman} (${arc.title})`,
-        summary: firstSentence(arc.loveTheme),
-        cue: arc.firstAction,
+        summary: firstSentence(arc.partnerNeeds),
+        cue: arc.weeklyMicroPractice,
         accent: '#E58558',
       };
     }
@@ -944,8 +999,8 @@ export function HomePage({
       const arc = getArcana(fusionData.partnerB.nodes.E.value);
       return {
         heading: `${fusionData.labelB} — Core ${arc.roman} (${arc.title})`,
-        summary: firstSentence(arc.loveTheme),
-        cue: arc.firstAction,
+        summary: firstSentence(arc.partnerNeeds),
+        cue: arc.weeklyMicroPractice,
         accent: '#6AC2A8',
       };
     }
@@ -953,8 +1008,8 @@ export function HomePage({
     const arc = getArcana(fusionData.compat.nodes.E.value);
     return {
       heading: `Shared Union ${arc.roman} — ${union.unionTitle}`,
-      summary: firstSentence(union.gift),
-      cue: union.communicationCue,
+      summary: firstSentence(union.whyYouMet),
+      cue: union.conflictRepairScript,
       accent: '#F2D9A2',
     };
   }, [pairLens, fusionData]);
@@ -962,19 +1017,17 @@ export function HomePage({
   const isAwaitingUnseal = Boolean(activeInvite && !compatChartFromInvite);
 
   const heroSubtitleLine = isAwaitingUnseal
-    ? 'Rule v1.0 — Awaiting Partner B'
+    ? 'Rule v1.1 — Awaiting Partner B'
     : compatChartFromInvite
-      ? `Rule v1.0 Merged Pair — ${compatChartFromInvite.label}`
+      ? `Rule v1.1 Merged Pair — ${compatChartFromInvite.label}`
       : mode === 'pair' && activeCompatChart
-        ? `Rule v1.0 Merged Pair — ${displayedChart.label}`
-        : `Rule v1.0 — ${displayedChart.birthDateSummary ?? displayedChart.label}`;
+        ? `Rule v1.1 Merged Pair — ${displayedChart.label}`
+        : `Rule v1.1 (39 Nodes) — ${displayedChart.birthDateSummary ?? displayedChart.label}`;
 
   return (
     <div className="ap-v3-world">
-      {/* Subtle GPU-composited Candlelight Cursor Halo */}
       <div ref={candleHaloRef} className="ap-candle-halo no-print" aria-hidden="true" />
 
-      {/* Far-Right Desktop Chapter Meridian Rail (I - V) */}
       <ChapterRail />
 
       {/* ================================================================
@@ -988,7 +1041,26 @@ export function HomePage({
           <CelestialCanvas pulseNonce={pulseNonce} />
         </div>
 
-        {/* Invite status error banner (expired / revoked / invalid) */}
+        {/* Mobile P0 Fix: Screen-1 Obsidian-Gold Casting Bar IMMEDIATELY below <Header /> (<= 768px) */}
+        {!isAwaitingUnseal && (
+          <MobileCastingBar
+            mode={mode}
+            onModeChange={(nextMode) => {
+              setMode(nextMode);
+              if (nextMode === 'pair') setPairPlateTab('pair');
+              setPulseNonce((n) => n + 1);
+            }}
+            dateA={dateA}
+            dateB={dateB}
+            onDateAChange={handleDateAChange}
+            onDateBChange={handleDateBChange}
+            errorA={parsedA.valid ? null : parsedA.error}
+            errorB={parsedB.valid ? null : parsedB.error}
+            onCast={() => setPulseNonce((n) => n + 1)}
+          />
+        )}
+
+        {/* Invite status error banner */}
         {(inviteState.status === 'expired' ||
           inviteState.status === 'revoked' ||
           inviteState.status === 'invalid') && (
@@ -1009,18 +1081,88 @@ export function HomePage({
           </div>
         )}
 
-        {/* Quiet Museum Placard H1 (Never crowds the colossal Orrery) */}
+        {/* Museum Placard H1 + Inline Naming + Save to Vault + 2026 Personal Year Badge */}
         <div className="ap-hero-placard">
-          <h1 className="ap-hero-h1">
-            {isAwaitingUnseal
-              ? 'Sealed Partner Invitation'
-              : compatChartFromInvite
-                ? 'Your Shared Celestial Matrix'
-                : mode === 'pair'
-                  ? 'Couples Celestial Matrix'
-                  : 'Your Celestial Matrix'}
-          </h1>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+            {editingPlacardName && mode === 'solo' && !isAwaitingUnseal ? (
+              <input
+                type="text"
+                maxLength={36}
+                autoFocus
+                className="ap-hero-inline-name"
+                aria-label="Chart display label"
+                placeholder="Name your chart..."
+                value={dateA.name}
+                onChange={(e) => handleDateAChange({ ...dateA, name: e.target.value })}
+                onBlur={() => setEditingPlacardName(false)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === 'Escape') setEditingPlacardName(false);
+                }}
+              />
+            ) : (
+              <h1 className="ap-hero-h1">
+                {isAwaitingUnseal
+                  ? 'Sealed Partner Invitation'
+                  : compatChartFromInvite
+                    ? 'Your Shared Celestial Matrix'
+                    : mode === 'pair'
+                      ? 'Couples Celestial Matrix'
+                      : dateA.name.trim()
+                        ? `${dateA.name.trim()} — Celestial Matrix`
+                        : 'Your Celestial Matrix'}
+              </h1>
+            )}
+
+            {mode === 'solo' && !isAwaitingUnseal && !editingPlacardName && (
+              <button
+                type="button"
+                className="ap-hero-rename-btn no-print"
+                aria-label="Rename this chart label"
+                title="Name this chart"
+                onClick={() => setEditingPlacardName(true)}
+              >
+                <Pencil size={12} strokeWidth={1.8} />
+              </button>
+            )}
+          </div>
+
           <span className="ap-hero-subcaption tabular">{heroSubtitleLine}</span>
+
+          {!isAwaitingUnseal && (
+            <div className="ap-hero-placard-actions no-print">
+              <button
+                type="button"
+                className="ap-hero-meta-pill"
+                onClick={handleQuickSaveToVault}
+              >
+                {justSavedToast ? (
+                  <>
+                    <BookmarkCheck size={13} strokeWidth={1.9} color="#6AC2A8" />
+                    <span>{justSavedToast}</span>
+                  </>
+                ) : (
+                  <>
+                    <BookmarkPlus size={13} strokeWidth={1.8} />
+                    <span>Save to Vault</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                className="ap-hero-meta-pill is-gold"
+                onClick={() => {
+                  playSwitchDetent();
+                  document.getElementById('act-personal-year')?.scrollIntoView({ behavior: 'smooth' });
+                }}
+              >
+                <Calendar size={13} strokeWidth={1.8} />
+                <span className="tabular">
+                  2026 Personal Year: {py2026Entry.roman} {py2026Entry.title}
+                </span>
+              </button>
+            </div>
+          )}
 
           {mode === 'pair' && activeCompatChart && !compatChartFromInvite && (
             <div className="ap-pair-lens-pills no-print" role="tablist" aria-label="Choose active pair view">
@@ -1080,7 +1222,6 @@ export function HomePage({
 
         {/* Two-Artifact Open Celestial Stage */}
         <div className="ap-hero-stage">
-          {/* Left-Center: Colossal Floating 3D-Lit Orrery Astrolabe */}
           <div className="ap-hero-orrery-col">
             <div className="ap-orrery-frame">
               <OrreryAstrolabe
@@ -1095,7 +1236,6 @@ export function HomePage({
             </div>
           </div>
 
-          {/* Right: Hovering 3D Gold-Foil Card OR Wax-Sealed Unseal Envelope Ceremony */}
           <div className="ap-hero-card-col">
             {isAwaitingUnseal && activeInvite ? (
               <form
@@ -1136,10 +1276,13 @@ export function HomePage({
                   </span>
                 </div>
 
-                <UnsealDateEntry
+                <SmartDateBar
+                  idPrefix="unseal-b"
                   fields={inviteDate}
                   onChange={setInviteDate}
                   error={parsedInviteB.valid ? null : parsedInviteB.error}
+                  showName
+                  namePlaceholder="Your first name or initials (optional)"
                 />
 
                 <button
@@ -1182,11 +1325,7 @@ export function HomePage({
                 <div className="ap-zone-pill-row no-print" role="group" aria-label="Highlight key matrix zones">
                   <button
                     type="button"
-                    className={
-                      activeZone === 'karmic'
-                        ? 'ap-zone-pill is-karmic is-active'
-                        : 'ap-zone-pill is-karmic'
-                    }
+                    className={activeZone === 'karmic' ? 'ap-zone-pill is-karmic is-active' : 'ap-zone-pill is-karmic'}
                     onClick={() => {
                       playSwitchDetent();
                       handleZoneChange(activeZone === 'karmic' ? 'all' : 'karmic');
@@ -1197,11 +1336,7 @@ export function HomePage({
 
                   <button
                     type="button"
-                    className={
-                      activeZone === 'love_money'
-                        ? 'ap-zone-pill is-bridge is-active'
-                        : 'ap-zone-pill is-bridge'
-                    }
+                    className={activeZone === 'love_money' ? 'ap-zone-pill is-bridge is-active' : 'ap-zone-pill is-bridge'}
                     onClick={() => {
                       playSwitchDetent();
                       handleZoneChange(activeZone === 'love_money' ? 'all' : 'love_money');
@@ -1212,11 +1347,18 @@ export function HomePage({
 
                   <button
                     type="button"
-                    className={
-                      activeZone === 'purposes'
-                        ? 'ap-zone-pill is-active'
-                        : 'ap-zone-pill'
-                    }
+                    className={activeZone === 'ancestral' ? 'ap-zone-pill is-active' : 'ap-zone-pill'}
+                    onClick={() => {
+                      playSwitchDetent();
+                      handleZoneChange(activeZone === 'ancestral' ? 'all' : 'ancestral');
+                    }}
+                  >
+                    Ancestral S={displayedChart.nodes.S.value}
+                  </button>
+
+                  <button
+                    type="button"
+                    className={activeZone === 'purposes' ? 'ap-zone-pill is-active' : 'ap-zone-pill'}
                     onClick={() => {
                       playSwitchDetent();
                       handleZoneChange(activeZone === 'purposes' ? 'all' : 'purposes');
@@ -1246,7 +1388,7 @@ export function HomePage({
                     }}
                   >
                     <Grid2x2 size={13} strokeWidth={1.7} />
-                    Open 22 Arcana Vault
+                    22 Arcana Vault
                   </button>
                 </div>
               </>
@@ -1254,17 +1396,47 @@ export function HomePage({
           </div>
         </div>
 
-        {/* In-Flow Cinematic 5-Stop Guided Reading Tour Ribbon (directly above CommandDock, zero overlap) */}
+        {/* Dismissible Inline Solo-to-Pair Bridge after user edits solo date */}
+        {hasEditedA && mode === 'solo' && !soloBridgeDismissed && !activeInvite && (
+          <div className="ap-solo-pair-bridge no-print" role="status">
+            <span style={{ fontSize: '0.88rem', color: 'var(--ivory)' }}>
+              See what shifts when you add someone — seal a private Wax-Sealed Invite.
+            </span>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+              <button
+                type="button"
+                className="ap-btn ap-btn-sm ap-btn-wax"
+                onClick={() => onOpenInvite(soloChartA)}
+              >
+                <Stamp size={13} />
+                Seal Invite
+              </button>
+              <button
+                type="button"
+                className="ap-icon-close"
+                style={{ minWidth: '40px', minHeight: '40px' }}
+                aria-label="Dismiss partner invite prompt"
+                onClick={() => setSoloBridgeDismissed(true)}
+              >
+                <X size={14} />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Lazy Guided Tour Ribbon */}
         {tourActive && (
           <div className="ap-tour-stage-slot no-print">
-            <GuidedReadingTour
-              active={tourActive}
-              stopIndex={tourStopIndex}
-              chart={displayedChart}
-              onChangeStop={handleChangeTourStop}
-              onClose={handleCloseTour}
-              onInspectNode={(nid) => onInspectNode(displayedChart, nid)}
-            />
+            <Suspense fallback={null}>
+              <GuidedReadingTour
+                active={tourActive}
+                stopIndex={tourStopIndex}
+                chart={displayedChart}
+                onChangeStop={handleChangeTourStop}
+                onClose={handleCloseTour}
+                onInspectNode={(nid) => onInspectNode(displayedChart, nid)}
+              />
+            </Suspense>
           </div>
         )}
 
@@ -1291,6 +1463,8 @@ export function HomePage({
             setOrreryVariant((prev) => (prev === 'orrery' ? 'linen' : 'orrery'))
           }
           onOpenPoster={() => onOpenPoster(displayedChart, defaultPosterEdition)}
+          onOpenVault={onOpenVault}
+          vaultCount={vaultCount}
           showReset={hasEditedA || mode === 'pair'}
           onReset={handleResetSolo}
           isDefaultPreview={!hasEditedA && mode === 'solo' && !activeInvite}
@@ -1306,6 +1480,70 @@ export function HomePage({
       <hr className="ap-horizon-rule" />
 
       {/* ================================================================
+          MIRROR INSIGHT & REPEATING-ARCANA AHA CALLOUT (HERO -> ACT II)
+          ================================================================ */}
+      <section className="ap-mirror-section" aria-labelledby="mirror-insight-heading">
+        <div className="ap-editorial-shell">
+          <div className="ap-mirror-callout">
+            <div className="ap-mirror-grid">
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
+                <span className="ap-act-eyebrow" style={{ marginBottom: 0 }}>
+                  Live cross-synthesis — Outer Mask A ({getArcana(displayedChart.nodes.A.value).roman}) vs. Private Center E ({coreEntry.roman})
+                </span>
+                <h2 id="mirror-insight-heading" style={{ fontSize: 'clamp(1.55rem, 2.4vw, 2.1rem)', color: 'var(--ivory)' }}>
+                  Why Others Misread You: {personalDossier.maskVsCore.headline}
+                </h2>
+                <p style={{ fontSize: '0.96rem', color: 'var(--ivory-muted)', lineHeight: 1.66 }}>
+                  {personalDossier.maskVsCore.body}
+                </p>
+                <p style={{ fontSize: '0.88rem', fontStyle: 'italic', color: 'var(--gold-bright)' }}>
+                  Mirror question: {personalDossier.maskVsCore.prompt}
+                </p>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                {personalDossier.repeatingArcana.length > 0 && (
+                  <div className="ap-v3-inlay">
+                    <strong style={{ fontSize: '0.82rem', color: 'var(--gold-bright)', display: 'block', marginBottom: '0.45rem' }}>
+                      Repeating Arcana Signatures Detected
+                    </strong>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+                      {personalDossier.repeatingArcana.slice(0, 4).map((rep) => {
+                        const arc = getArcana(rep.arcana);
+                        return (
+                          <button
+                            key={rep.arcana}
+                            type="button"
+                            className={rep.tier === 'dominant-signature' ? 'ap-repeat-pill is-dominant' : 'ap-repeat-pill'}
+                            onClick={() => onNavigate(`/arcana/${rep.arcana}`)}
+                          >
+                            <span className="tabular">{arc.roman} {arc.title}</span>
+                            <strong className="tabular">{rep.count}x</strong>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <div className="ap-v3-inlay is-emerald">
+                  <strong style={{ fontSize: '0.82rem', color: 'var(--emerald-glow)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <Sparkles size={13} strokeWidth={1.8} />
+                    Try This in the Next 7 Days
+                  </strong>
+                  <p style={{ fontSize: '0.89rem', color: 'var(--ivory)', marginTop: '0.26rem', lineHeight: 1.56 }}>
+                    {personalDossier.weeklyMicroPractice}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <hr className="ap-horizon-rule" />
+
+      {/* ================================================================
           ACT II — YOUR COLLECTIBLE ARCANA SPREAD (3 Fanned Foil Cards + Vault)
           ================================================================ */}
       <section
@@ -1316,7 +1554,6 @@ export function HomePage({
       >
         <div className="ap-editorial-shell">
           <div className="ap-spread-grid">
-            {/* Left Editorial Column */}
             <div className="ap-spread-editorial">
               <div>
                 <span className="ap-act-eyebrow">Your collectible Arcana spread</span>
@@ -1369,13 +1606,9 @@ export function HomePage({
                   type="button"
                   className="ap-hairline-link"
                   style={{ color: 'var(--ivory-muted)', borderBottomColor: 'rgba(217, 179, 114, 0.3)' }}
-                  onClick={() => {
-                    playSwitchDetent();
-                    handleZoneChange(spreadData.zone);
-                    document.getElementById('calculator-top')?.scrollIntoView({ behavior: 'smooth' });
-                  }}
+                  onClick={() => onNavigate('/karmic-tail')}
                 >
-                  Spotlight on Orrery
+                  Browse all 26 Karmic Tails
                 </button>
 
                 <button
@@ -1392,7 +1625,6 @@ export function HomePage({
               </div>
             </div>
 
-            {/* Right 3-Card Fanned 3D Gold-Foil Showcase */}
             <div
               className={spreadInView ? 'ap-fanned-trio is-in-view' : 'ap-fanned-trio'}
               aria-label="Interactive three-card gold-foil spread"
@@ -1446,7 +1678,7 @@ export function HomePage({
       <hr className="ap-horizon-rule" />
 
       {/* ================================================================
-          ACT III — HARMONIC PAIR FUSION & COUPLE CONVERSATION DECK
+          ACT III — HARMONIC PAIR FUSION & COUPLE CONVERSATION DECK (LAZY)
           ================================================================ */}
       <section
         id="act-fusion"
@@ -1465,8 +1697,8 @@ export function HomePage({
               </h2>
               <p style={{ marginTop: '0.45rem', color: 'var(--ivory-muted)', maxWidth: '58ch', fontSize: '0.98rem' }}>
                 {isLivePairFusion
-                  ? `Showing merged Rule v1.0 orbits for ${fusionData.labelA} & ${fusionData.labelB}. Select either ring or the shared center, or draw from your conversation deck.`
-                  : `Previewing editorial specimen ${SAMPLE_PERSONAS.partnerA.name} & ${SAMPLE_PERSONAS.partnerB.name}. Click either ring to shift perspective, or load your own pair dates.`}
+                  ? `Showing merged Rule v1.1 orbits for ${fusionData.labelA} & ${fusionData.labelB}. Select either ring or the shared center, or draw from your conversation deck.`
+                  : `Previewing editorial specimen ${SAMPLE_PERSONAS.partnerA.name} & ${SAMPLE_PERSONAS.partnerB.name}. Click either ring to shift perspective, or open the full Compatibility Atelier.`}
               </p>
             </div>
 
@@ -1483,6 +1715,14 @@ export function HomePage({
               )}
               <button
                 type="button"
+                className="ap-btn ap-btn-sm ap-btn-brass"
+                onClick={() => onNavigate('/compatibility')}
+              >
+                Full Pair Atelier
+                <ArrowUpRight size={14} />
+              </button>
+              <button
+                type="button"
                 className="ap-btn ap-btn-sm ap-btn-wax"
                 onClick={() => onOpenInvite(soloChartA)}
               >
@@ -1492,34 +1732,35 @@ export function HomePage({
             </div>
           </div>
 
-          <div className={fusionInView ? 'ap-fusion-grid is-in-view' : 'ap-fusion-grid'}>
-            <div className="ap-fusion-viz-slot">
-              <HarmonicFusionViz
-                partnerAChart={fusionData.partnerA}
-                partnerBChart={fusionData.partnerB}
-                compatChart={fusionData.compat}
-                activeLens={pairLens}
-                onSelectPartner={(lens) => {
-                  playSwitchDetent();
-                  setPairLens(lens);
-                }}
-                onInspectCenter={() => onInspectNode(fusionData.compat, 'E')}
-              />
-            </div>
+          <LazyActBoundary minHeight={480} label="Loading Harmonic Pair Fusion & Conversation Deck...">
+            <div className={fusionInView ? 'ap-fusion-grid is-in-view' : 'ap-fusion-grid'}>
+              <div className="ap-fusion-viz-slot">
+                <HarmonicFusionViz
+                  partnerAChart={fusionData.partnerA}
+                  partnerBChart={fusionData.partnerB}
+                  compatChart={fusionData.compat}
+                  activeLens={pairLens}
+                  onSelectPartner={(lens) => {
+                    playSwitchDetent();
+                    setPairLens(lens);
+                  }}
+                  onInspectCenter={() => onInspectNode(fusionData.compat, 'E')}
+                />
+              </div>
 
-            <div className="ap-fusion-deck-slot">
-              <CoupleConversationDeck
-                compatChart={fusionData.compat}
-                partnerAChart={fusionData.partnerA}
-                partnerBChart={fusionData.partnerB}
-                partnerALabel={fusionData.labelA}
-                partnerBLabel={fusionData.labelB}
-                onOpenInvite={() => onOpenInvite(soloChartA)}
-              />
+              <div className="ap-fusion-deck-slot">
+                <CoupleConversationDeck
+                  compatChart={fusionData.compat}
+                  partnerAChart={fusionData.partnerA}
+                  partnerBChart={fusionData.partnerB}
+                  partnerALabel={fusionData.labelA}
+                  partnerBLabel={fusionData.labelB}
+                  onOpenInvite={() => onOpenInvite(soloChartA)}
+                />
+              </div>
             </div>
-          </div>
+          </LazyActBoundary>
 
-          {/* Interactive Synastry Spotlight Strip synced with HarmonicFusionViz rings */}
           <div className="ap-synastry-lens-card" aria-live="polite">
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.26rem', maxWidth: '64ch' }}>
               <strong
@@ -1530,7 +1771,7 @@ export function HomePage({
               </strong>
               <p style={{ fontSize: '0.92rem', color: 'var(--ivory)' }}>{synastryFocusCopy.summary}</p>
               <p style={{ fontSize: '0.84rem', color: 'var(--ivory-muted)', fontStyle: 'italic' }}>
-                Practice cue: {synastryFocusCopy.cue}
+                {synastryFocusCopy.cue}
               </p>
             </div>
 
@@ -1564,61 +1805,73 @@ export function HomePage({
       <hr className="ap-horizon-rule" />
 
       {/* ================================================================
-          ACT IV — CURVED CELESTIAL HORIZON ARC & 7-CENTER MERIDIAN
+          ACT IV — 64-POINT CELESTIAL HORIZON, PERSONAL YEAR & 7 CENTERS (LAZY)
           ================================================================ */}
       <section id="act-horizon" className="ap-act-section" aria-labelledby="horizon-act-heading">
         <div className="ap-editorial-shell">
           <div style={{ maxWidth: '64ch', marginBottom: '1.8rem' }}>
-            <span className="ap-act-eyebrow">Orbital cycles &amp; reflection meridian</span>
+            <span className="ap-act-eyebrow">64-point 1.25-year precision ring &amp; annual cadence</span>
             <h2 id="horizon-act-heading" style={{ color: 'var(--ivory)' }}>
               Celestial Horizon (0–80 Years)
             </h2>
             <p style={{ marginTop: '0.48rem', color: 'var(--ivory-muted)', fontSize: '0.98rem' }}>
-              Each decade bridges two adjacent outer vertices of your octagram under Rule v1.0. Sweep the curved astronomical horizon to read each season.
+              Every decade subdivides into eight exact 1.25-year binary midpoints under Rule v1.1. Scrub the Vernier arc to inspect any milestone and see where your current age rests.
             </p>
           </div>
 
-          <CelestialHorizonArc
-            chart={displayedChart}
-            selectedIndex={activeCycleIdx}
-            onSelectIndex={(idx) => {
-              playDialTick();
-              setActiveCycleIdx(idx);
-            }}
-            currentAge={currentAge}
-            onInspectVertex={(nid) => onInspectNode(displayedChart, nid)}
-          />
+          <LazyActBoundary minHeight={680} label="Calibrating 64-Point Vernier Horizon & Personal Year...">
+            <CelestialHorizonArc
+              chart={displayedChart}
+              selectedIndex={activeCycleIdx}
+              onSelectIndex={(idx) => {
+                playDialTick();
+                setActiveCycleIdx(idx);
+              }}
+              currentAge={currentAge}
+              exactAge={exactAge ?? null}
+              onInspectVertex={(nid) => onInspectNode(displayedChart, nid)}
+            />
 
-          <div className="ap-act4-meridian-wrap">
-            <div style={{ maxWidth: '64ch', marginBottom: '1.45rem' }}>
-              <h3 style={{ fontSize: '1.78rem', color: 'var(--ivory)' }}>
-                Seven luminous reflection centers
-              </h3>
-              <p style={{ marginTop: '0.32rem', fontSize: '0.92rem', color: 'var(--ivory-muted)' }}>
-                Cultural symbolism for personal journaling only — never medical or physical claims.
-              </p>
+            <div id="act-personal-year" style={{ marginTop: '2.4rem', scrollMarginTop: '84px' }}>
+              <PersonalYearCard
+                chart={displayedChart}
+                birthDate={activeBirthDate}
+                defaultYear={CURRENT_REFERENCE_YEAR}
+                onInspectNode={(nid) => onInspectNode(displayedChart, nid)}
+              />
             </div>
 
-            <ReflectionMeridian
-              chart={displayedChart}
-              selectedIndex={selectedMeridianIdx}
-              onSelectIndex={(idx) => {
-                playSwitchDetent();
-                setSelectedMeridianIdx(idx);
-              }}
-              onInspectNode={(nid) => onInspectNode(displayedChart, nid)}
-            />
-          </div>
+            <div className="ap-act4-meridian-wrap">
+              <div style={{ maxWidth: '64ch', marginBottom: '1.45rem' }}>
+                <h3 style={{ fontSize: '1.78rem', color: 'var(--ivory)' }}>
+                  Seven luminous reflection centers
+                </h3>
+                <p style={{ marginTop: '0.32rem', fontSize: '0.92rem', color: 'var(--ivory-muted)' }}>
+                  Cultural symbolism for personal journaling only — never medical or physical claims.
+                </p>
+              </div>
 
-          {/* Transparent 5-Vertex Rule v1.0 Proof Strip */}
-          <aside className="ap-proof-strip" aria-label="Live Rule v1.0 derivation ledger">
+              <ReflectionMeridian
+                chart={displayedChart}
+                selectedIndex={selectedMeridianIdx}
+                onSelectIndex={(idx) => {
+                  playSwitchDetent();
+                  setSelectedMeridianIdx(idx);
+                }}
+                onInspectNode={(nid) => onInspectNode(displayedChart, nid)}
+              />
+            </div>
+          </LazyActBoundary>
+
+          {/* Transparent 5-Vertex Rule v1.1 Proof Strip */}
+          <aside className="ap-proof-strip" aria-label="Live Rule v1.1 derivation ledger">
             <div className="ap-proof-strip-head">
               <div>
                 <span className="ap-act-eyebrow" style={{ marginBottom: '0.2rem' }}>
                   Transparent arithmetic
                 </span>
                 <h3 style={{ fontSize: '1.45rem', color: 'var(--ivory)' }}>
-                  Every number traceable to the birth date
+                  All 39 nodes traceable to the birth date
                 </h3>
               </div>
 
@@ -1630,7 +1883,7 @@ export function HomePage({
                   onNavigate('/methodology');
                 }}
               >
-                Read complete Rule v1.0 methodology
+                Read complete Rule v1.1 methodology
                 <ArrowUpRight size={15} strokeWidth={1.7} />
               </a>
             </div>
@@ -1676,179 +1929,28 @@ export function HomePage({
       <hr className="ap-horizon-rule" />
 
       {/* ================================================================
-          ACT V — OPENABLE 3D HARDCOVER MONOGRAPH & COLLECTOR EDITIONS
+          ACT V — LIVE 12-CHAPTER MONOGRAPH VITRINE & COLLECTOR EDITIONS (LAZY)
           ================================================================ */}
-      <section id="act-editions" className="ap-act-section no-print" aria-labelledby="editions-act-heading">
-        <div className="ap-editorial-shell">
-          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: '1rem 2rem' }}>
-            <div style={{ maxWidth: '62ch' }}>
-              <span className="ap-act-eyebrow">Archival monograph vitrine</span>
-              <h2 id="editions-act-heading" style={{ color: 'var(--ivory)' }}>
-                Collector Printed Monograph Editions
-              </h2>
-              <p style={{ marginTop: '0.48rem', color: 'var(--ivory-muted)', fontSize: '0.98rem' }}>
-                Every free Orrery calculation and 9:16 poster stays open. Click the cloth-bound specimen below to swing open your live 2-page monograph preview, or inspect the complete 8-page A4 sample.
-              </p>
-            </div>
-
-            <a
-              href="/sample-report"
-              className="ap-hairline-link"
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate('/sample-report');
-              }}
-            >
-              Inspect complete 8-page sample monograph
-              <ArrowUpRight size={15} strokeWidth={1.7} />
-            </a>
-          </div>
-
-          {/* Spacious Pedestal for the Openable 3D Hardcover Monograph */}
-          <div className="ap-book-vitrine-grid">
-            <InteractiveBookPreview
-              chart={displayedChart}
-              onOpenSample={() => onNavigate('/sample-report')}
-            />
-          </div>
-
-          {/* Balanced 2-Column Collector Edition Slabs */}
-          <div className="ap-editions-pair-grid">
-            {/* Personal Folio ($9.99) — Harmonized Aged Museum Cotton Parchment */}
-            <article className="ap-edition-slab ap-edition-ivory">
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.85rem' }}>
-                  <div>
-                    <span
-                      className="font-display"
-                      style={{ fontStyle: 'italic', fontSize: '0.98rem', color: 'var(--gold-deep)' }}
-                    >
-                      Edition I — Solo Monograph
-                    </span>
-                    <h3 style={{ fontSize: '1.82rem', color: 'var(--etch-ink)', marginTop: '0.1rem' }}>
-                      {SKU_CATALOG.personal.title}
-                    </h3>
-                  </div>
-                  <div className="ap-sigil-cartouche" style={{ width: 52, height: 52 }} aria-hidden="true">
-                    <ArcanaSigil number={coreEntry.number} size={32} tone="copper" decorative />
-                  </div>
-                </div>
-
-                <div className="ap-edition-price-stack">
-                  <strong className="ap-edition-price" style={{ color: 'var(--etch-ink)' }}>
-                    {SKU_CATALOG.personal.formattedPrice}
-                  </strong>
-                  <span style={{ fontSize: '0.84rem', color: 'var(--etch-muted)' }}>
-                    {SKU_CATALOG.personal.billingNote}
-                  </span>
-                </div>
-
-                <p style={{ fontSize: '0.92rem', color: 'var(--etch-muted)' }}>
-                  {SKU_CATALOG.personal.summary}
-                </p>
-
-                <ul className="ap-edition-list" style={{ color: 'var(--etch-ink)' }}>
-                  {SKU_CATALOG.personal.includes.map((line) => (
-                    <li key={line}>
-                      <Check size={16} strokeWidth={2} color="#204A3F" style={{ flexShrink: 0, marginTop: '0.18rem' }} />
-                      <span>{line}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <button
-                type="button"
-                className="ap-btn ap-btn-ink"
-                style={{ width: '100%' }}
-                onClick={() => onOpenCheckout('personal', soloChartA.label)}
-              >
-                {isPersonalUnlocked ? 'View unlocked Personal Folio' : 'Unlock Personal Folio ($9.99)'}
-              </button>
-            </article>
-
-            {/* Couples Edition ($19.99) — Deep Obsidian & Crimson Wax */}
-            <article className="ap-edition-slab ap-edition-obsidian">
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.85rem' }}>
-                  <div>
-                    <span
-                      className="font-display"
-                      style={{ fontStyle: 'italic', fontSize: '0.98rem', color: 'var(--gold)' }}
-                    >
-                      Edition II — Combined Folio
-                    </span>
-                    <h3 style={{ fontSize: '1.82rem', color: 'var(--ivory)', marginTop: '0.1rem' }}>
-                      {SKU_CATALOG.couples.title}
-                    </h3>
-                  </div>
-                  <WaxSealSvg size={50} variant="crimson" monogram="II" />
-                </div>
-
-                <div className="ap-edition-price-stack">
-                  <strong className="ap-edition-price" style={{ color: 'var(--gold-bright)' }}>
-                    {SKU_CATALOG.couples.formattedPrice}
-                  </strong>
-                  <span style={{ fontSize: '0.84rem', color: 'var(--ivory-muted)' }}>
-                    {SKU_CATALOG.couples.billingNote}
-                  </span>
-                </div>
-
-                <p style={{ fontSize: '0.92rem', color: 'var(--ivory-muted)' }}>
-                  {SKU_CATALOG.couples.summary}
-                </p>
-
-                <ul className="ap-edition-list" style={{ color: 'var(--ivory)' }}>
-                  {SKU_CATALOG.couples.includes.map((line) => (
-                    <li key={line}>
-                      <Check size={16} strokeWidth={2} color="#6AC2A8" style={{ flexShrink: 0, marginTop: '0.18rem' }} />
-                      <span>{line}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <button
-                type="button"
-                className="ap-btn ap-btn-wax"
-                style={{ width: '100%' }}
-                onClick={() =>
-                  onOpenCheckout('couples', (activeCompatChart ?? fusionData.compat).label)
-                }
-              >
-                {isCouplesUnlocked ? 'View unlocked Couples Edition' : 'Unlock Couples Edition ($19.99)'}
-              </button>
-            </article>
-          </div>
-
-          <div
-            style={{
-              marginTop: '1.85rem',
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.6rem 1.8rem',
-              fontSize: '0.86rem',
-              color: 'var(--ivory-muted)',
-            }}
-          >
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-              <ShieldCheck size={16} strokeWidth={1.8} color="#6AC2A8" />
-              One-time purchase with a 7-day refund policy
-            </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-              <Lock size={15} strokeWidth={1.8} color="#D9B372" />
-              100% browser-local calculation — zero birth date storage
-            </span>
-          </div>
-        </div>
-      </section>
+      <div id="act-editions" style={{ scrollMarginTop: '78px' }}>
+        <LazyActBoundary minHeight={820} label="Opening 12-Chapter Monograph Vitrine...">
+          <MonographVitrine
+            displayedChart={displayedChart}
+            soloChartA={soloChartA}
+            compatLabel={(activeCompatChart ?? fusionData.compat).label}
+            dossier={personalDossier}
+            isPersonalUnlocked={isPersonalUnlocked}
+            isCouplesUnlocked={isCouplesUnlocked}
+            isFamilyUnlocked={isFamilyUnlocked}
+            onOpenSample={() => onNavigate('/sample-report')}
+            onOpenCheckout={onOpenCheckout}
+          />
+        </LazyActBoundary>
+      </div>
 
       {/* ================================================================
-          LOCALLY UNLOCKED ARCHIVAL MONOGRAPH VIEW (AFTER CHECKOUT UNLOCK)
+          LOCALLY UNLOCKED ARCHIVAL MONOGRAPH VIEW (LAZY)
           ================================================================ */}
-      {(isPersonalUnlocked || isCouplesUnlocked) && (
+      {(isPersonalUnlocked || isCouplesUnlocked || isFamilyUnlocked) && (
         <section id="unlocked-report" className="ap-act-section" style={{ paddingTop: '1rem' }}>
           <div className="ap-editorial-shell">
             <div
@@ -1863,7 +1965,11 @@ export function HomePage({
               }}
             >
               <strong className="font-display" style={{ fontSize: '1.35rem', color: 'var(--gold-bright)' }}>
-                {isCouplesUnlocked ? 'Unlocked Couples Edition Monograph' : 'Unlocked Personal Folio Monograph'}
+                {isFamilyUnlocked
+                  ? 'Unlocked Family & Circle 5-Chart Pass Monograph'
+                  : isCouplesUnlocked
+                    ? 'Unlocked Couples Edition Monograph'
+                    : 'Unlocked Personal Folio Monograph'}
               </strong>
               <button
                 type="button"
@@ -1876,35 +1982,55 @@ export function HomePage({
 
             {showUnlockedReport && (
               <div className="ap-monograph-sheet">
-                <ReportView
-                  soloChartA={soloChartA}
-                  soloChartB={isCouplesUnlocked ? soloChartB ?? fusionData.partnerB : null}
-                  compatibilityChart={isCouplesUnlocked ? activeCompatChart ?? fusionData.compat : null}
-                  editionLabel={
-                    isCouplesUnlocked
-                      ? 'Couples Edition monograph (unlocked locally)'
-                      : 'Personal Folio monograph (unlocked locally)'
+                <Suspense
+                  fallback={
+                    <div className="ap-lazy-skeleton" style={{ minHeight: '420px' }}>
+                      <span>Typesetting archival A4 monograph...</span>
+                    </div>
                   }
-                  selectedNodeId={selectedNodeId}
-                  onSelectNode={onInspectNode}
-                  onOpenPoster={(c) => onOpenPoster(c, defaultPosterEdition)}
-                />
+                >
+                  <ReportView
+                    soloChartA={soloChartA}
+                    soloChartB={isCouplesUnlocked || isFamilyUnlocked ? soloChartB ?? fusionData.partnerB : null}
+                    compatibilityChart={
+                      isCouplesUnlocked || isFamilyUnlocked ? activeCompatChart ?? fusionData.compat : null
+                    }
+                    editionLabel={
+                      isFamilyUnlocked
+                        ? 'Family & Circle Pass monograph (unlocked locally)'
+                        : isCouplesUnlocked
+                          ? 'Couples Edition monograph (unlocked locally)'
+                          : 'Personal Folio monograph (unlocked locally)'
+                    }
+                    selectedNodeId={selectedNodeId}
+                    onSelectNode={onInspectNode}
+                    onOpenPoster={(c) => onOpenPoster(c, defaultPosterEdition)}
+                  />
+                </Suspense>
               </div>
             )}
           </div>
         </section>
       )}
 
-      {/* Full 22-Arcana Collector Gallery Cabinet Modal */}
-      <ArcanaVaultModal
-        open={vaultOpen}
-        onClose={() => setVaultOpen(false)}
-        chart={displayedChart}
-        onInspectArcana={(num) => {
-          setVaultOpen(false);
-          onInspectNode(displayedChart, findChartNodeByArcana(displayedChart, num));
-        }}
-      />
+      {/* Lazy Full 22-Arcana Collector Gallery Cabinet Modal */}
+      {vaultOpen && (
+        <Suspense fallback={null}>
+          <ArcanaVaultModal
+            open={vaultOpen}
+            onClose={() => setVaultOpen(false)}
+            chart={displayedChart}
+            onNavigate={(path) => {
+              setVaultOpen(false);
+              onNavigate(path as AppRoute);
+            }}
+            onInspectArcana={(num) => {
+              setVaultOpen(false);
+              onInspectNode(displayedChart, findChartNodeByArcana(displayedChart, num));
+            }}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

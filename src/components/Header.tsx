@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Download, Menu, Stamp, X } from 'lucide-react';
+import { Archive, Download, Menu, Stamp, X } from 'lucide-react';
 import {
   isAcousticsEnabled,
   subscribeAcoustics,
@@ -7,17 +7,36 @@ import {
 } from '../lib/atelierAudio';
 import { WaxSealSvg } from './WaxSealSvg';
 
-export type AppRoute = '/' | '/sample-report' | '/methodology' | '/legal';
+export type StaticAppRoute =
+  | '/'
+  | '/compatibility'
+  | '/karmic-tail'
+  | '/child-matrix'
+  | '/arcana'
+  | '/sample-report'
+  | '/methodology'
+  | '/legal';
+
+export type AppRoute = StaticAppRoute | `/arcana/${number}`;
 
 export interface HeaderProps {
   currentPath: AppRoute;
   onNavigate: (path: AppRoute) => void;
   onQuickExport?: () => void;
   onQuickInvite?: () => void;
+  onOpenVault?: () => void;
+  vaultCount?: number;
 }
 
-const NAV_ITEMS: Array<{ path: AppRoute; label: string }> = [
+const PRIMARY_NAV_ITEMS: Array<{ path: StaticAppRoute; label: string }> = [
   { path: '/', label: 'Orrery' },
+  { path: '/compatibility', label: 'Compatibility' },
+  { path: '/karmic-tail', label: 'Karmic Tail' },
+  { path: '/child-matrix', label: 'Child Matrix' },
+  { path: '/arcana', label: '22 Arcana' },
+];
+
+const SECONDARY_MOBILE_ITEMS: Array<{ path: StaticAppRoute; label: string }> = [
   { path: '/sample-report', label: 'Sample Folio' },
   { path: '/methodology', label: 'Methodology' },
   { path: '/legal', label: 'Policies' },
@@ -63,73 +82,16 @@ export function BrandMark({ size = 28 }: { size?: number }) {
   );
 }
 
-/**
- * Refined brass acoustic equalizer glyph matching the hero benchmark header.
- */
 function AcousticWaveIcon({ active }: { active: boolean }) {
   return (
     <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-      <line
-        x1="2.5"
-        y1="7"
-        x2="2.5"
-        y2="11"
-        stroke="currentColor"
-        strokeWidth="1.35"
-        strokeLinecap="round"
-        opacity={active ? 1 : 0.52}
-      />
-      <line
-        x1="5.75"
-        y1="4.5"
-        x2="5.75"
-        y2="13.5"
-        stroke="currentColor"
-        strokeWidth="1.35"
-        strokeLinecap="round"
-        opacity={active ? 1 : 0.62}
-      />
-      <line
-        x1="9"
-        y1="2.8"
-        x2="9"
-        y2="15.2"
-        stroke="currentColor"
-        strokeWidth="1.45"
-        strokeLinecap="round"
-        opacity={active ? 1 : 0.72}
-      />
-      <line
-        x1="12.25"
-        y1="5.2"
-        x2="12.25"
-        y2="12.8"
-        stroke="currentColor"
-        strokeWidth="1.35"
-        strokeLinecap="round"
-        opacity={active ? 1 : 0.62}
-      />
-      <line
-        x1="15.5"
-        y1="7.5"
-        x2="15.5"
-        y2="10.5"
-        stroke="currentColor"
-        strokeWidth="1.35"
-        strokeLinecap="round"
-        opacity={active ? 1 : 0.52}
-      />
+      <line x1="2.5" y1="7" x2="2.5" y2="11" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" opacity={active ? 1 : 0.52} />
+      <line x1="5.75" y1="4.5" x2="5.75" y2="13.5" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" opacity={active ? 1 : 0.62} />
+      <line x1="9" y1="2.8" x2="9" y2="15.2" stroke="currentColor" strokeWidth="1.45" strokeLinecap="round" opacity={active ? 1 : 0.72} />
+      <line x1="12.25" y1="5.2" x2="12.25" y2="12.8" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" opacity={active ? 1 : 0.62} />
+      <line x1="15.5" y1="7.5" x2="15.5" y2="10.5" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" opacity={active ? 1 : 0.52} />
       {!active && (
-        <line
-          x1="2.5"
-          y1="15.2"
-          x2="15.5"
-          y2="2.8"
-          stroke="currentColor"
-          strokeWidth="1.15"
-          strokeLinecap="round"
-          opacity="0.72"
-        />
+        <line x1="2.5" y1="15.2" x2="15.5" y2="2.8" stroke="currentColor" strokeWidth="1.15" strokeLinecap="round" opacity="0.72" />
       )}
     </svg>
   );
@@ -140,6 +102,8 @@ export function Header({
   onNavigate,
   onQuickExport,
   onQuickInvite,
+  onOpenVault,
+  vaultCount = 0,
 }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -166,6 +130,13 @@ export function Header({
     setAcousticsOn(toggleAcoustics());
   };
 
+  const isNavActive = (itemPath: StaticAppRoute) => {
+    if (itemPath === '/arcana') {
+      return currentPath === '/arcana' || currentPath.startsWith('/arcana/');
+    }
+    return currentPath === itemPath;
+  };
+
   const acousticsTitle = acousticsOn ? 'Atelier acoustics (on)' : 'Atelier acoustics (off)';
 
   return (
@@ -182,8 +153,8 @@ export function Header({
         </a>
 
         <nav className="ap-nav" aria-label="Primary navigation">
-          {NAV_ITEMS.map((item) => {
-            const active = currentPath === item.path;
+          {PRIMARY_NAV_ITEMS.map((item) => {
+            const active = isNavActive(item.path);
             return (
               <a
                 key={item.path}
@@ -210,6 +181,18 @@ export function Header({
             <AcousticWaveIcon active={acousticsOn} />
           </button>
 
+          {onOpenVault && (
+            <button
+              type="button"
+              className="ap-header-vault-pill"
+              onClick={onOpenVault}
+              aria-label={`Open Saved Charts Vault, ${vaultCount} saved`}
+            >
+              <Archive size={14} strokeWidth={1.7} />
+              <span className="tabular">Vault ({vaultCount})</span>
+            </button>
+          )}
+
           {onQuickInvite && (
             <>
               <button
@@ -233,6 +216,18 @@ export function Header({
         </div>
 
         <div className="ap-mobile-header-controls">
+          {onOpenVault && (
+            <button
+              type="button"
+              className="ap-mobile-vault-btn"
+              onClick={onOpenVault}
+              aria-label={`Open Saved Charts Vault, ${vaultCount} saved`}
+            >
+              <Archive size={15} strokeWidth={1.7} />
+              <span className="tabular">{vaultCount}</span>
+            </button>
+          )}
+
           <button
             type="button"
             className={acousticsOn ? 'ap-acoustic-toggle is-on' : 'ap-acoustic-toggle'}
@@ -262,8 +257,8 @@ export function Header({
         className={menuOpen ? 'ap-mobile-nav is-open' : 'ap-mobile-nav'}
         aria-label="Mobile navigation"
       >
-        {NAV_ITEMS.map((item) => {
-          const active = currentPath === item.path;
+        {[...PRIMARY_NAV_ITEMS, ...SECONDARY_MOBILE_ITEMS].map((item) => {
+          const active = isNavActive(item.path);
           return (
             <a
               key={item.path}
@@ -277,32 +272,46 @@ export function Header({
           );
         })}
 
-        {(onQuickExport || onQuickInvite) && (
+        {(onQuickExport || onQuickInvite || onOpenVault) && (
           <div className="ap-mobile-nav-actions">
-            {onQuickExport && (
+            {onOpenVault && (
               <button
                 type="button"
-                className="ap-btn ap-btn-sm ap-btn-brass"
+                className="ap-btn ap-btn-brass"
                 onClick={() => {
                   setMenuOpen(false);
-                  onQuickExport();
+                  onOpenVault();
                 }}
               >
-                <Download size={14} strokeWidth={1.7} />
-                Export 9:16
+                <Archive size={15} strokeWidth={1.7} />
+                Vault ({vaultCount})
               </button>
             )}
             {onQuickInvite && (
               <button
                 type="button"
-                className="ap-btn ap-btn-sm ap-btn-wax"
+                className="ap-btn ap-btn-wax"
                 onClick={() => {
                   setMenuOpen(false);
                   onQuickInvite();
                 }}
               >
-                <Stamp size={14} strokeWidth={1.7} />
+                <Stamp size={15} strokeWidth={1.7} />
                 Invite Partner
+              </button>
+            )}
+            {onQuickExport && (
+              <button
+                type="button"
+                className="ap-btn ap-btn-brass"
+                style={{ gridColumn: onOpenVault && onQuickInvite ? '1 / -1' : undefined }}
+                onClick={() => {
+                  setMenuOpen(false);
+                  onQuickExport();
+                }}
+              >
+                <Download size={15} strokeWidth={1.7} />
+                Export Atelier
               </button>
             )}
           </div>

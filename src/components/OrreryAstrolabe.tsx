@@ -3,8 +3,16 @@ import type { KeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
 import type { MatrixChart, NodeId } from '../types/matrix';
 import { ROMAN_NUMERALS } from '../lib/matrix';
 import { getArcana } from '../data/arcana';
+import '../styles/orrery.css';
 
-export type OrreryZone = 'all' | 'core' | 'karmic' | 'love_money' | 'talents' | 'purposes';
+export type OrreryZone =
+  | 'all'
+  | 'core'
+  | 'karmic'
+  | 'love_money'
+  | 'talents'
+  | 'purposes'
+  | 'ancestral';
 export type OrreryVariant = 'orrery' | 'linen';
 
 export interface OrreryAstrolabeProps {
@@ -23,7 +31,7 @@ interface OrreryNodeCoord {
   x: number;
   y: number;
   radius: number;
-  tier: 'center' | 'primary' | 'corner' | 'inner' | 'heart' | 'bridge';
+  tier: 'center' | 'primary' | 'corner' | 'inner' | 'heart' | 'bridge' | 'ancestral_inner';
 }
 
 const VIEW_SIZE = 680;
@@ -36,11 +44,15 @@ const INNER_2_R = 109;
 const HEART_R = 71;
 const SQ_OFFSET = OUTER_R * Math.SQRT1_2; // 138.59
 
+// Rule v1.1 Ancestral Inner Seed Jewels along the 4 ancestral diagonals (zero overlap with M at r=77.1 or corners at r=196)
+const ANCESTRAL_1_OFF = 154 * Math.SQRT1_2; // 108.89 (radial r=154)
+const ANCESTRAL_2_OFF = 118 * Math.SQRT1_2; // 83.44  (radial r=118)
+
 const D2_Y = CY + INNER_2_R; // 449
 const C2_X = CX + INNER_2_R; // 449
 
 const ORRERY_COORDS: Partial<Record<NodeId, OrreryNodeCoord>> = {
-  // Core & Primary Personal Diamond vertices (Rule v1.0: A left, B top, C right, D bottom, E center)
+  // Core & Primary Personal Diamond vertices (Rule v1.1: A left, B top, C right, D bottom, E center)
   E: { x: CX, y: CY, radius: 29, tier: 'center' },
   A: { x: CX - OUTER_R, y: CY, radius: 21.5, tier: 'primary' },
   B: { x: CX, y: CY - OUTER_R, radius: 21.5, tier: 'primary' },
@@ -52,6 +64,16 @@ const ORRERY_COORDS: Partial<Record<NodeId, OrreryNodeCoord>> = {
   G: { x: CX + SQ_OFFSET, y: CY - SQ_OFFSET, radius: 15.8, tier: 'corner' },
   H: { x: CX + SQ_OFFSET, y: CY + SQ_OFFSET, radius: 15.8, tier: 'corner' },
   I: { x: CX - SQ_OFFSET, y: CY + SQ_OFFSET, radius: 15.8, tier: 'corner' },
+
+  // Rule v1.1 Ancestral Inner Seed Jewels (F1..I2, r = 8.4)
+  F1: { x: CX - ANCESTRAL_1_OFF, y: CY - ANCESTRAL_1_OFF, radius: 8.4, tier: 'ancestral_inner' },
+  F2: { x: CX - ANCESTRAL_2_OFF, y: CY - ANCESTRAL_2_OFF, radius: 8.4, tier: 'ancestral_inner' },
+  G1: { x: CX + ANCESTRAL_1_OFF, y: CY - ANCESTRAL_1_OFF, radius: 8.4, tier: 'ancestral_inner' },
+  G2: { x: CX + ANCESTRAL_2_OFF, y: CY - ANCESTRAL_2_OFF, radius: 8.4, tier: 'ancestral_inner' },
+  H1: { x: CX + ANCESTRAL_1_OFF, y: CY + ANCESTRAL_1_OFF, radius: 8.4, tier: 'ancestral_inner' },
+  H2: { x: CX + ANCESTRAL_2_OFF, y: CY + ANCESTRAL_2_OFF, radius: 8.4, tier: 'ancestral_inner' },
+  I1: { x: CX - ANCESTRAL_1_OFF, y: CY + ANCESTRAL_1_OFF, radius: 8.4, tier: 'ancestral_inner' },
+  I2: { x: CX - ANCESTRAL_2_OFF, y: CY + ANCESTRAL_2_OFF, radius: 8.4, tier: 'ancestral_inner' },
 
   // Inner Axis Ring 1
   A1: { x: CX - INNER_1_R, y: CY, radius: 12.2, tier: 'inner' },
@@ -76,6 +98,7 @@ const ORRERY_COORDS: Partial<Record<NodeId, OrreryNodeCoord>> = {
 };
 
 const RENDERED_NODE_IDS: NodeId[] = [
+  'F1', 'F2', 'G1', 'G2', 'H1', 'H2', 'I1', 'I2',
   'A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'D1', 'D2',
   'leftHeart', 'topHeart',
   'L', 'M', 'K',
@@ -89,6 +112,11 @@ const BRIDGE_IDS = new Set<NodeId>(['D2', 'L', 'M', 'K', 'C2']);
 const TALENT_IDS = new Set<NodeId>(['B', 'B1', 'B2']);
 const CORE_IDS = new Set<NodeId>(['E', 'A', 'B', 'C', 'D']);
 const PURPOSE_IDS = new Set<NodeId>(['A', 'B', 'C', 'D', 'F', 'G', 'H', 'I']);
+const ANCESTRAL_ZONE_IDS = new Set<NodeId>([
+  'F', 'G', 'H', 'I',
+  'F1', 'F2', 'G1', 'G2', 'H1', 'H2', 'I1', 'I2',
+  'S',
+]);
 
 function buildGearPath(
   cx: number,
@@ -238,6 +266,9 @@ function getHighlightSet(targetId: NodeId | null, chart: MatrixChart): {
       if (ORRERY_COORDS[parent]) {
         nodes.add(parent);
         edges.push([parent, targetId]);
+      } else if (parent === 'S') {
+        nodes.add('E');
+        edges.push(['E', targetId]);
       }
     }
     return { nodes, edges };
@@ -298,6 +329,8 @@ function isNodeInZone(nodeId: NodeId, zone: OrreryZone): boolean {
       return TALENT_IDS.has(nodeId);
     case 'purposes':
       return PURPOSE_IDS.has(nodeId);
+    case 'ancestral':
+      return ANCESTRAL_ZONE_IDS.has(nodeId);
   }
 }
 
@@ -313,6 +346,8 @@ function getZoneCameraTransform(zone: OrreryZone): string {
       return 'translate(-7px, -7px) scale(1.035)';
     case 'purposes':
       return 'translate(0px, 0px) scale(1.025)';
+    case 'ancestral':
+      return 'translate(0px, 0px) scale(1.035)';
     case 'all':
     default:
       return 'translate(0px, 0px) scale(1)';
@@ -342,34 +377,110 @@ export function OrreryAstrolabe({
   const [revealPhase, setRevealPhase] = useState<0 | 1 | 2>(0);
   const [spinLock, setSpinLock] = useState<{ outer: number; inner: number }>({ outer: 0, inner: 0 });
   const [unsealActive, setUnsealActive] = useState<boolean>(false);
-  const [tilt, setTilt] = useState<{
-    rx: number;
-    ry: number;
-    mx: number;
-    my: number;
-    sheenX: number;
-    sheenY: number;
-    specularDeg: number;
-  }>({
-    rx: 0,
-    ry: 0,
-    mx: 0,
-    my: 0,
-    sheenX: 32,
-    sheenY: 22,
-    specularDeg: 0,
-  });
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const prevRevealKeyRef = useRef<string | number | undefined>(revealKey);
   const revealCountRef = useRef<number>(0);
 
+  // rAF-damped watchmaker inertia physics (0 React re-renders during pointermove!)
+  const physicsRef = useRef({
+    curRx: 0,
+    curRy: 0,
+    curPx: 0,
+    curPy: 0,
+    curSheenX: 32,
+    curSheenY: 22,
+    curSheenOp: 0.42,
+    targetRx: 0,
+    targetRy: 0,
+    targetPx: 0,
+    targetPy: 0,
+    targetSheenX: 32,
+    targetSheenY: 22,
+    targetSheenOp: 0.42,
+    rafId: 0,
+  });
+
   const uid = useId().replace(/:/g, '');
   const c = ORRERY_COORDS;
   const isCompat = chart.kind === 'compatibility';
   const isLinen = variant === 'linen';
   const zoneActive = activeZone !== 'all';
+
+  useEffect(() => {
+    const physics = physicsRef.current;
+    return () => {
+      if (physics.rafId) {
+        window.cancelAnimationFrame(physics.rafId);
+        physics.rafId = 0;
+      }
+    };
+  }, []);
+
+  const schedulePhysics = () => {
+    const p = physicsRef.current;
+    if (p.rafId || typeof window === 'undefined' || typeof window.requestAnimationFrame !== 'function') {
+      return;
+    }
+
+    const step = () => {
+      const el = stageRef.current;
+      if (!el) {
+        p.rafId = 0;
+        return;
+      }
+
+      const ease = 0.14;
+      p.curRx += (p.targetRx - p.curRx) * ease;
+      p.curRy += (p.targetRy - p.curRy) * ease;
+      p.curPx += (p.targetPx - p.curPx) * ease;
+      p.curPy += (p.targetPy - p.curPy) * ease;
+      p.curSheenX += (p.targetSheenX - p.curSheenX) * ease;
+      p.curSheenY += (p.targetSheenY - p.curSheenY) * ease;
+      p.curSheenOp += (p.targetSheenOp - p.curSheenOp) * ease;
+
+      el.style.setProperty('--orrery-rx', `${p.curRx.toFixed(3)}deg`);
+      el.style.setProperty('--orrery-ry', `${p.curRy.toFixed(3)}deg`);
+      el.style.setProperty('--orrery-px', p.curPx.toFixed(4));
+      el.style.setProperty('--orrery-py', p.curPy.toFixed(4));
+      el.style.setProperty('--orrery-sheen-x', `${p.curSheenX.toFixed(1)}%`);
+      el.style.setProperty('--orrery-sheen-y', `${p.curSheenY.toFixed(1)}%`);
+      el.style.setProperty('--orrery-sheen-opacity', p.curSheenOp.toFixed(3));
+
+      const settled =
+        Math.abs(p.targetRx - p.curRx) < 0.008 &&
+        Math.abs(p.targetRy - p.curRy) < 0.008 &&
+        Math.abs(p.targetPx - p.curPx) < 0.002 &&
+        Math.abs(p.targetPy - p.curPy) < 0.002 &&
+        Math.abs(p.targetSheenX - p.curSheenX) < 0.08 &&
+        Math.abs(p.targetSheenY - p.curSheenY) < 0.08 &&
+        Math.abs(p.targetSheenOp - p.curSheenOp) < 0.005;
+
+      if (settled) {
+        p.curRx = p.targetRx;
+        p.curRy = p.targetRy;
+        p.curPx = p.targetPx;
+        p.curPy = p.targetPy;
+        p.curSheenX = p.targetSheenX;
+        p.curSheenY = p.targetSheenY;
+        p.curSheenOp = p.targetSheenOp;
+        el.style.setProperty('--orrery-rx', `${p.curRx.toFixed(3)}deg`);
+        el.style.setProperty('--orrery-ry', `${p.curRy.toFixed(3)}deg`);
+        el.style.setProperty('--orrery-px', p.curPx.toFixed(4));
+        el.style.setProperty('--orrery-py', p.curPy.toFixed(4));
+        el.style.setProperty('--orrery-sheen-x', `${p.curSheenX.toFixed(1)}%`);
+        el.style.setProperty('--orrery-sheen-y', `${p.curSheenY.toFixed(1)}%`);
+        el.style.setProperty('--orrery-sheen-opacity', p.curSheenOp.toFixed(3));
+        p.rafId = 0;
+        return;
+      }
+
+      p.rafId = window.requestAnimationFrame(step);
+    };
+
+    p.rafId = window.requestAnimationFrame(step);
+  };
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
@@ -447,20 +558,27 @@ export function OrreryAstrolabe({
 
     const nx = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width - 0.5) * 2));
     const ny = Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height - 0.5) * 2));
-    const angleDeg = (Math.atan2(ny, nx) * 180) / Math.PI;
-    setTilt({
-      rx: Number((-ny * 4.3).toFixed(2)),
-      ry: Number((nx * 4.3).toFixed(2)),
-      mx: Number(nx.toFixed(3)),
-      my: Number(ny.toFixed(3)),
-      sheenX: Math.round(50 + nx * 36),
-      sheenY: Math.round(50 + ny * 36),
-      specularDeg: Number((angleDeg * 0.42).toFixed(1)),
-    });
+    const p = physicsRef.current;
+    p.targetRx = -ny * 4.3;
+    p.targetRy = nx * 4.3;
+    p.targetPx = nx;
+    p.targetPy = ny;
+    p.targetSheenX = 50 + nx * 36;
+    p.targetSheenY = 50 + ny * 36;
+    p.targetSheenOp = 0.85;
+    schedulePhysics();
   };
 
   const handlePointerLeave = () => {
-    setTilt({ rx: 0, ry: 0, mx: 0, my: 0, sheenX: 32, sheenY: 22, specularDeg: 0 });
+    const p = physicsRef.current;
+    p.targetRx = 0;
+    p.targetRy = 0;
+    p.targetPx = 0;
+    p.targetPy = 0;
+    p.targetSheenX = 32;
+    p.targetSheenY = 22;
+    p.targetSheenOp = 0.42;
+    schedulePhysics();
   };
 
   const handleNodeEnter = (nodeId: NodeId) => {
@@ -491,23 +609,23 @@ export function OrreryAstrolabe({
     fontFeatureSettings: '"lnum" 1, "tnum" 1',
   } as const;
 
+  const ancestralSpotlight =
+    activeZone === 'ancestral' ||
+    (activeTraceId !== null && ANCESTRAL_ZONE_IDS.has(activeTraceId));
+
   const baseGeomOpacity = zoneActive ? 0.24 : 1;
   const axisOpacity = !zoneActive ? 0.85 : activeZone === 'core' || activeZone === 'purposes' ? 1 : 0.22;
-  const ancestralOpacity = !zoneActive ? 0.9 : activeZone === 'purposes' ? 1 : 0.24;
+  const ancestralOpacity = !zoneActive
+    ? 0.9
+    : activeZone === 'purposes' || activeZone === 'ancestral'
+      ? 1
+      : 0.24;
   const diamondOpacity = !zoneActive ? 1 : activeZone === 'core' || activeZone === 'purposes' ? 1 : 0.28;
   const karmicOpacity = !zoneActive ? 1 : activeZone === 'karmic' ? 1 : 0.24;
   const bridgeOpacity = !zoneActive ? 1 : activeZone === 'love_money' ? 1 : 0.24;
   const talentOpacity = !zoneActive ? 0.92 : activeZone === 'talents' ? 1 : 0.24;
 
   const cameraTransform = reducedMotion ? 'none' : getZoneCameraTransform(activeZone);
-
-  // 3 physical depth planes inside the glass chamber
-  const deepPlaneTransform = reducedMotion
-    ? undefined
-    : `translate(${(-tilt.mx * 2.5).toFixed(2)}px, ${(-tilt.my * 2.5).toFixed(2)}px)`;
-  const fgPlaneTransform = reducedMotion
-    ? undefined
-    : `translate(${(tilt.mx * 4.5).toFixed(2)}px, ${(tilt.my * 4.5).toFixed(2)}px)`;
 
   const copperSweepD = `M ${c.B!.x + 12},${c.B!.y + 36} Q ${CX + 126},${CY - 36} ${c.C2!.x + 10},${c.C2!.y + 5} Q ${CX + 86},${CY + 80} ${c.D2!.x + 10},${c.D2!.y + 6}`;
   const karmicAxisD = `M ${c.D2!.x},${c.D2!.y} L ${c.D!.x},${c.D!.y}`;
@@ -524,41 +642,16 @@ export function OrreryAstrolabe({
   return (
     <div
       ref={stageRef}
-      className={className}
+      className={['ap-orrery-stage', className ?? ''].filter(Boolean).join(' ')}
       data-orrery-variant={variant}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      style={{
-        position: 'relative',
-        width: '100%',
-        maxWidth: '640px',
-        aspectRatio: '1 / 1',
-        margin: '0 auto',
-        perspective: '1150px',
-      }}
     >
-      {/* 3D Tilt Specular Horological Body — ZERO square card box */}
-      <div
-        style={{
-          width: '100%',
-          height: '100%',
-          transform: reducedMotion
-            ? 'none'
-            : `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
-          transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)',
-          transformStyle: 'preserve-3d',
-          willChange: reducedMotion ? 'auto' : 'transform',
-        }}
-      >
+      {/* 3D Tilt Specular Horological Body — ZERO square card box, rAF CSS vars */}
+      <div className="ap-orrery-tilt-body">
         <svg
           viewBox={`0 0 ${VIEW_SIZE} ${VIEW_SIZE}`}
           className={svgClasses}
-          style={{
-            width: '100%',
-            height: '100%',
-            display: 'block',
-            overflow: 'visible',
-          }}
           role="img"
           aria-label={
             isCompat
@@ -567,136 +660,13 @@ export function OrreryAstrolabe({
           }
         >
           <defs>
-            <style>{`
-              .ap-orrery-camera {
-                transform-origin: 340px 340px;
-                transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
-              }
-              .ap-orrery-plane {
-                transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
-              }
-              .ap-orrery-layer {
-                transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
-              }
-              .ap-orrery-node {
-                cursor: pointer;
-                outline: none;
-              }
-              .ap-orrery-node:focus-visible .ap-orrery-focus-ring {
-                opacity: 1;
-              }
-              .ap-orrery-living .ap-gear-outer {
-                transform-origin: 340px 340px;
-                animation: apGearCw 160s linear infinite;
-              }
-              .ap-orrery-living .ap-gear-inner {
-                transform-origin: 340px 340px;
-                animation: apGearCcw 110s linear infinite;
-              }
-              .ap-gear-spinlock {
-                transform-origin: 340px 340px;
-                transition: transform 950ms cubic-bezier(0.16, 1, 0.3, 1);
-              }
-              .ap-orrery-living .ap-energy-flow {
-                stroke-dasharray: 6 9;
-                animation: apEnergyFlow 2.1s linear infinite;
-              }
-              .ap-orrery-living .ap-ember-pulse {
-                animation: apEmberPulse 3.4s ease-in-out infinite;
-              }
-              .ap-orrery-living .ap-karmic-glow-breath {
-                animation: apAuraBreath 6.5s ease-in-out infinite;
-              }
-              .ap-orrery-reveal-a .ap-etch-line {
-                stroke-dasharray: 100;
-                animation: apOrreryEtchA 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
-              }
-              .ap-orrery-reveal-b .ap-etch-line {
-                stroke-dasharray: 100;
-                animation: apOrreryEtchB 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
-              }
-              .ap-orrery-unseal .ap-orbit-a {
-                transform-origin: 340px 340px;
-                animation: apOrreryOrbitA 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
-              }
-              .ap-orrery-unseal .ap-orbit-b {
-                transform-origin: 340px 340px;
-                animation: apOrreryOrbitB 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
-              }
-              .ap-orrery-unseal .ap-unseal-ring {
-                transform-origin: 340px 340px;
-                animation: apOrreryUnsealRing 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
-              }
-              @keyframes apGearCw {
-                from { transform: rotate(0deg); }
-                to { transform: rotate(360deg); }
-              }
-              @keyframes apGearCcw {
-                from { transform: rotate(0deg); }
-                to { transform: rotate(-360deg); }
-              }
-              @keyframes apEnergyFlow {
-                from { stroke-dashoffset: 30; }
-                to { stroke-dashoffset: 0; }
-              }
-              @keyframes apEmberPulse {
-                0%, 100% { opacity: 0.68; }
-                50% { opacity: 1; }
-              }
-              @keyframes apAuraBreath {
-                0%, 100% { opacity: 0.72; }
-                50% { opacity: 1; }
-              }
-              @keyframes apOrreryEtchA {
-                0% { stroke-dashoffset: 100; opacity: 0.25; }
-                100% { stroke-dashoffset: 0; opacity: 1; }
-              }
-              @keyframes apOrreryEtchB {
-                0% { stroke-dashoffset: 100; opacity: 0.25; }
-                100% { stroke-dashoffset: 0; opacity: 1; }
-              }
-              @keyframes apOrreryOrbitA {
-                0% { transform: rotate(-20deg) scale(1.08); opacity: 0.2; }
-                100% { transform: rotate(0deg) scale(1); opacity: 1; }
-              }
-              @keyframes apOrreryOrbitB {
-                0% { transform: rotate(20deg) scale(1.08); opacity: 0.2; }
-                100% { transform: rotate(0deg) scale(1); opacity: 1; }
-              }
-              @keyframes apOrreryUnsealRing {
-                0% { transform: scale(0.72); opacity: 0; }
-                36% { transform: scale(1.16); opacity: 0.92; }
-                100% { transform: scale(1.04); opacity: 0; }
-              }
-              @media (prefers-reduced-motion: reduce) {
-                .ap-orrery-camera,
-                .ap-orrery-plane,
-                .ap-orrery-layer,
-                .ap-gear-spinlock {
-                  transition: none !important;
-                }
-                .ap-gear-outer,
-                .ap-gear-inner,
-                .ap-energy-flow,
-                .ap-ember-pulse,
-                .ap-karmic-glow-breath,
-                .ap-etch-line,
-                .ap-orbit-a,
-                .ap-orbit-b,
-                .ap-unseal-ring {
-                  animation: none !important;
-                }
-              }
-            `}</style>
-
-            {/* Live Cursor-Rotated 3D Antique Brushed Brass Bezel Gradient */}
+            {/* 3D Antique Brushed Brass Bezel Gradient */}
             <linearGradient
               id={ids.bezelBrass}
               x1="12%"
               y1="6%"
               x2="88%"
               y2="94%"
-              gradientTransform={reducedMotion ? undefined : `rotate(${tilt.specularDeg} 0.5 0.5)`}
             >
               <stop offset="0%" stopColor={isLinen ? '#CFAF70' : '#B18845'} />
               <stop offset="18%" stopColor={isLinen ? '#EED7A7' : '#ECD090'} />
@@ -707,14 +677,13 @@ export function OrreryAstrolabe({
               <stop offset="100%" stopColor={isLinen ? '#967239' : '#8F6A2F'} />
             </linearGradient>
 
-            {/* Live Cursor-Rotated Outer Chamfer Metallic Rim Light */}
+            {/* Outer Chamfer Metallic Rim Light */}
             <linearGradient
               id={ids.bezelRim}
               x1="8%"
               y1="8%"
               x2="92%"
               y2="92%"
-              gradientTransform={reducedMotion ? undefined : `rotate(${tilt.specularDeg} 0.5 0.5)`}
             >
               <stop offset="0%" stopColor="#FFF6D8" />
               <stop offset="30%" stopColor="#E6C37D" />
@@ -722,15 +691,15 @@ export function OrreryAstrolabe({
               <stop offset="100%" stopColor="#5C4018" />
             </linearGradient>
 
-            {/* Pointer-Driven Live Metallic Specular Sheen */}
+            {/* Ambient Metallic Specular Sheen */}
             <radialGradient
               id={ids.bezelSheen}
-              cx={`${tilt.sheenX}%`}
-              cy={`${tilt.sheenY}%`}
+              cx="32%"
+              cy="22%"
               r="52%"
             >
-              <stop offset="0%" stopColor="#FFF7DC" stopOpacity={isLinen ? '0.28' : '0.4'} />
-              <stop offset="42%" stopColor="#F1D08A" stopOpacity={isLinen ? '0.1' : '0.14'} />
+              <stop offset="0%" stopColor="#FFF7DC" stopOpacity={isLinen ? '0.22' : '0.32'} />
+              <stop offset="42%" stopColor="#F1D08A" stopOpacity={isLinen ? '0.08' : '0.1'} />
               <stop offset="100%" stopColor="#000000" stopOpacity="0" />
             </radialGradient>
 
@@ -1005,9 +974,9 @@ export function OrreryAstrolabe({
 
           <g clipPath={`url(#${ids.chamberClip})`}>
             <g className="ap-orrery-camera" style={{ transform: cameraTransform }}>
-              {/* -------- DEPTH PLANE 1 (DEEP BACKGROUND: -2.5px parallax) -------- */}
-              <g className="ap-orrery-plane" style={{ transform: deepPlaneTransform }}>
-                <g className="ap-orrery-layer" opacity={zoneActive && activeZone !== 'purposes' ? 0.35 : 0.85}>
+              {/* -------- DEPTH PLANE 1 (DEEP BACKGROUND: -2.5px rAF CSS var parallax) -------- */}
+              <g className="ap-orrery-plane-deep">
+                <g className="ap-orrery-layer" opacity={zoneActive && activeZone !== 'purposes' && activeZone !== 'ancestral' ? 0.35 : 0.85}>
                   <circle
                     cx={CX}
                     cy={CY}
@@ -1069,16 +1038,73 @@ export function OrreryAstrolabe({
                   />
                 </g>
 
-                {/* Ancestral diagonal sightlines (deep layer) */}
+                {/* Ancestral diagonal sightlines + brushed-gold lineage filigree when spotlighted */}
                 <g
                   className="ap-orrery-layer"
-                  opacity={zoneActive && activeZone !== 'purposes' ? 0.2 : 0.72}
-                  stroke={activeZone === 'purposes' ? `url(#${ids.medBezel})` : isLinen ? '#A69376' : '#655739'}
-                  strokeWidth={activeZone === 'purposes' ? 1.7 : 0.95}
-                  strokeDasharray="4 4"
+                  opacity={
+                    ancestralSpotlight
+                      ? 1
+                      : zoneActive && activeZone !== 'purposes'
+                        ? 0.2
+                        : 0.72
+                  }
                 >
-                  <line x1={c.F!.x} y1={c.F!.y} x2={c.H!.x} y2={c.H!.y} />
-                  <line x1={c.G!.x} y1={c.G!.y} x2={c.I!.x} y2={c.I!.y} />
+                  <line
+                    x1={c.F!.x}
+                    y1={c.F!.y}
+                    x2={c.H!.x}
+                    y2={c.H!.y}
+                    stroke={
+                      ancestralSpotlight || activeZone === 'purposes'
+                        ? `url(#${ids.medBezel})`
+                        : isLinen
+                          ? '#A69376'
+                          : '#655739'
+                    }
+                    strokeWidth={ancestralSpotlight ? 2.4 : activeZone === 'purposes' ? 1.7 : 0.95}
+                    strokeDasharray={ancestralSpotlight ? undefined : '4 4'}
+                    filter={ancestralSpotlight ? `url(#${ids.glowSoft})` : undefined}
+                  />
+                  <line
+                    x1={c.G!.x}
+                    y1={c.G!.y}
+                    x2={c.I!.x}
+                    y2={c.I!.y}
+                    stroke={
+                      ancestralSpotlight || activeZone === 'purposes'
+                        ? `url(#${ids.medBezel})`
+                        : isLinen
+                          ? '#A69376'
+                          : '#655739'
+                    }
+                    strokeWidth={ancestralSpotlight ? 2.4 : activeZone === 'purposes' ? 1.7 : 0.95}
+                    strokeDasharray={ancestralSpotlight ? undefined : '4 4'}
+                    filter={ancestralSpotlight ? `url(#${ids.glowSoft})` : undefined}
+                  />
+                  {ancestralSpotlight && (
+                    <>
+                      <line
+                        x1={c.F!.x}
+                        y1={c.F!.y}
+                        x2={c.H!.x}
+                        y2={c.H!.y}
+                        stroke="#FFF4D2"
+                        strokeWidth="1.05"
+                        className="ap-energy-flow"
+                        opacity="0.9"
+                      />
+                      <line
+                        x1={c.G!.x}
+                        y1={c.G!.y}
+                        x2={c.I!.x}
+                        y2={c.I!.y}
+                        stroke="#FFF4D2"
+                        strokeWidth="1.05"
+                        className="ap-energy-flow"
+                        opacity="0.9"
+                      />
+                    </>
+                  )}
                 </g>
 
                 {/* Emerald-Jade Karmic Foundation Aura */}
@@ -1477,8 +1503,8 @@ export function OrreryAstrolabe({
                 )}
               </g>
 
-              {/* -------- DEPTH PLANE 3 (FOREGROUND JEWELS & COMPASS STAR: +4.5px parallax) -------- */}
-              <g className="ap-orrery-plane" style={{ transform: fgPlaneTransform }}>
+              {/* -------- DEPTH PLANE 3 (FOREGROUND JEWELS & COMPASS STAR: +4.5px rAF CSS var parallax) -------- */}
+              <g className="ap-orrery-plane-fg">
                 {/* Sculpted Two-Tone Faceted 8-Point Gilded Compass Rose */}
                 <g
                   className="ap-orrery-layer"
@@ -1509,7 +1535,7 @@ export function OrreryAstrolabe({
                   ))}
                 </g>
 
-                {/* 3D Jewel-Like Obsidian-Enamel Medallions (22 Interactive Vertices) */}
+                {/* 3D Jewel-Like Obsidian-Enamel Medallions (30 Interactive Vertices incl. 8 Rule v1.1 Ancestral Inner Seed Jewels) */}
                 {RENDERED_NODE_IDS.map((nodeId) => {
                   const coord = c[nodeId];
                   const node = chart.nodes[nodeId];
@@ -1518,6 +1544,7 @@ export function OrreryAstrolabe({
                   const isCenter = coord.tier === 'center';
                   const isPrimary = coord.tier === 'primary' || isCenter;
                   const isCorner = coord.tier === 'corner';
+                  const isAncestralInner = coord.tier === 'ancestral_inner';
                   const isSelected = selectedNodeId === nodeId;
                   const isHovered = hoveredNodeId === nodeId;
                   const isParent = highlight.nodes.has(nodeId) && !isSelected && !isHovered;
@@ -1527,10 +1554,28 @@ export function OrreryAstrolabe({
                   const inZone = isNodeInZone(nodeId, activeZone);
                   const isDimmed = zoneActive && !inZone && !isSelected && !isHovered && !isParent;
 
+                  const ancestralGroupOpacity = isAncestralInner
+                    ? isSelected || isHovered || isParent || ancestralSpotlight
+                      ? 1
+                      : isDimmed
+                        ? 0.28
+                        : 0.72
+                    : 1;
+
                   const rimOpacity = isDimmed ? 0.34 : 1;
                   const textOpacity = isDimmed ? 0.42 : 1;
 
-                  const bezelOuterR = coord.radius + (isCenter ? 6.2 : isPrimary ? 3.8 : isCorner ? 3.0 : 2.2);
+                  const bezelOuterR =
+                    coord.radius +
+                    (isCenter
+                      ? 6.2
+                      : isPrimary
+                        ? 3.8
+                        : isCorner
+                          ? 3.0
+                          : isAncestralInner
+                            ? 1.7
+                            : 2.2);
                   const domeFill = isSelected
                     ? `url(#${ids.medDomeSelected})`
                     : isPrimary
@@ -1543,11 +1588,13 @@ export function OrreryAstrolabe({
                       ? '#FCE9B8'
                       : isParent
                         ? '#F29A63'
-                        : isKarmic && !isPrimary
-                          ? '#67D4B0'
-                          : isBridge
-                            ? '#F0945A'
-                            : `url(#${ids.medBezel})`;
+                        : isAncestralInner && ancestralSpotlight
+                          ? '#F6DFAA'
+                          : isKarmic && !isPrimary
+                            ? '#67D4B0'
+                            : isBridge
+                              ? '#F0945A'
+                              : `url(#${ids.medBezel})`;
 
                   const numFill = isSelected
                     ? '#120C04'
@@ -1557,7 +1604,9 @@ export function OrreryAstrolabe({
                         ? '#FFF3CE'
                         : isPrimary
                           ? '#F8E5B8'
-                          : '#EAD4A0';
+                          : isAncestralInner && ancestralSpotlight
+                            ? '#FFF1C8'
+                            : '#EAD4A0';
 
                   const fontSize = isCenter
                     ? 25
@@ -1565,13 +1614,18 @@ export function OrreryAstrolabe({
                       ? 18.5
                       : isCorner
                         ? 13.5
-                        : 11.4;
+                        : isAncestralInner
+                          ? 8.8
+                          : 11.4;
+
+                  const hitRadius = isAncestralInner ? 15.5 : Math.max(22, bezelOuterR + 6);
 
                   return (
                     <g
                       key={nodeId}
-                      className="ap-orrery-node"
+                      className={isAncestralInner ? 'ap-orrery-ancestral-node' : 'ap-orrery-node'}
                       transform={`translate(${coord.x}, ${coord.y})`}
+                      opacity={ancestralGroupOpacity}
                       role="button"
                       tabIndex={0}
                       aria-label={`${node.label}, arcana ${node.value}. Activate to inspect derivation.`}
@@ -1583,29 +1637,29 @@ export function OrreryAstrolabe({
                       onFocus={() => handleNodeEnter(nodeId)}
                       onBlur={handleNodeLeave}
                     >
-                      <circle cx="0" cy="0" r={Math.max(22, bezelOuterR + 6)} fill="transparent" />
+                      <circle cx="0" cy="0" r={hitRadius} fill="transparent" />
 
                       <circle
                         className="ap-orrery-focus-ring"
                         cx="0"
                         cy="0"
-                        r={bezelOuterR + 5}
+                        r={bezelOuterR + 4.2}
                         fill="none"
                         stroke="#FCE7B2"
-                        strokeWidth="1.6"
+                        strokeWidth="1.5"
                         strokeDasharray="3 3"
                         opacity="0"
                       />
 
-                      {(isSelected || isHovered || isParent) && (
+                      {(isSelected || isHovered || isParent || (isAncestralInner && ancestralSpotlight)) && (
                         <circle
                           cx="0"
                           cy="0"
-                          r={bezelOuterR + 4.5}
+                          r={bezelOuterR + (isAncestralInner ? 3.2 : 4.5)}
                           fill="none"
                           stroke={isParent ? '#F29A63' : '#F8E1A6'}
-                          strokeWidth={isSelected || isHovered ? 2.1 : 1.35}
-                          opacity="0.92"
+                          strokeWidth={isSelected || isHovered ? 2.1 : isAncestralInner ? 1.15 : 1.35}
+                          opacity={isAncestralInner && !isSelected && !isHovered ? '0.68' : '0.92'}
                           filter={`url(#${ids.glowSoft})`}
                         />
                       )}
@@ -1691,6 +1745,7 @@ export function OrreryAstrolabe({
             pointerEvents="none"
           />
         </svg>
+        <div className="ap-orrery-bezel-specular" aria-hidden="true" />
       </div>
 
       {/* Hover Floating Smoked-Obsidian & Brushed-Gold Arithmetic Proof Pill (positioned cleanly outside bezel!) */}
@@ -1698,30 +1753,7 @@ export function OrreryAstrolabe({
         <div
           role="status"
           aria-live="polite"
-          style={{
-            position: 'absolute',
-            left: '50%',
-            top: proofOnTop ? '-18px' : 'auto',
-            bottom: proofOnTop ? 'auto' : '-18px',
-            transform: 'translateX(-50%)',
-            zIndex: 14,
-            pointerEvents: 'none',
-            maxWidth: 'calc(100% - 1rem)',
-            padding: '0.34rem 0.82rem',
-            borderRadius: '999px',
-            background: 'rgba(7, 13, 11, 0.94)',
-            backdropFilter: 'blur(10px)',
-            border: '1px solid rgba(217, 179, 114, 0.54)',
-            boxShadow: '0 14px 30px -6px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 244, 212, 0.16)',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.52rem',
-            whiteSpace: 'nowrap',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            fontSize: '0.79rem',
-            color: '#F5EFE2',
-          }}
+          className={proofOnTop ? 'ap-orrery-proof-pill is-top' : 'ap-orrery-proof-pill is-bottom'}
         >
           <span
             style={{

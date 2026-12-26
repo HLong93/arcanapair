@@ -1,6 +1,10 @@
 import { useMemo } from 'react';
 import { ArrowRight, Compass, Lock, ShieldCheck } from 'lucide-react';
-import { computeCompatibilityFromCharts, computeSoloMatrix } from '../lib/matrix';
+import {
+  computeCompatibilityFromCharts,
+  computePersonalYear,
+  computeSoloMatrix,
+} from '../lib/matrix';
 import { SAMPLE_PERSONAS } from '../data/compatibility';
 import { getArcana } from '../data/arcana';
 import { ArcanaSigil } from '../components/ArcanaSigils';
@@ -11,7 +15,7 @@ export interface MethodologyPageProps {
 }
 
 export function MethodologyPage({ onInspectNode }: MethodologyPageProps) {
-  const { sampleA, sampleB, sampleCompat } = useMemo(() => {
+  const { sampleA, sampleB, sampleCompat, samplePy2026, samplePy2027, decade30to40 } = useMemo(() => {
     const a = computeSoloMatrix({
       year: SAMPLE_PERSONAS.partnerA.year,
       month: SAMPLE_PERSONAS.partnerA.month,
@@ -24,14 +28,19 @@ export function MethodologyPage({ onInspectNode }: MethodologyPageProps) {
       day: SAMPLE_PERSONAS.partnerB.day,
       label: SAMPLE_PERSONAS.partnerB.name,
     });
+    const ref1990 = computeSoloMatrix({ year: 1990, month: 7, day: 14, label: '1990-07-14' });
     return {
       sampleA: a,
       sampleB: b,
       sampleCompat: computeCompatibilityFromCharts(a, b),
+      samplePy2026: computePersonalYear(a, 2026),
+      samplePy2027: computePersonalYear(a, 2027),
+      decade30to40: ref1990.ageTimeline.slice(24, 32),
     };
   }, []);
 
   const altCenter = sampleCompat.alternateCenterNote;
+  const ancNote = sampleA.ancestralTriads.alternateAncestralNote;
 
   return (
     <div className="ap-page-stage">
@@ -44,11 +53,11 @@ export function MethodologyPage({ onInspectNode }: MethodologyPageProps) {
               </div>
               <div>
                 <span className="ap-act-eyebrow" style={{ marginBottom: '0.24rem' }}>
-                  Open arithmetic specification
+                  Open arithmetic specification — 39 nodes &amp; 64 precision ages
                 </span>
-                <h1 style={{ color: 'var(--ivory)' }}>Rule v1.0 methodology</h1>
+                <h1 style={{ color: 'var(--ivory)' }}>Rule v1.1 methodology</h1>
                 <p style={{ marginTop: '0.45rem', fontSize: '0.98rem', color: 'var(--ivory-muted)', maxWidth: '60ch' }}>
-                  Transparent 22 Arcana arithmetic documentation so any reader can reproduce every vertex with pencil and paper and understand why calculators sometimes differ on compatibility centers.
+                  Transparent 22 Arcana arithmetic documentation so any reader can reproduce all 39 octagon vertices, 64 binary-midpoint age points, Personal Year cycles, and compatibility proofs with pencil and paper.
                 </p>
               </div>
             </div>
@@ -58,7 +67,7 @@ export function MethodologyPage({ onInspectNode }: MethodologyPageProps) {
           <section className="ap-v3-folio-section ap-reading-block">
             <h2 style={{ color: 'var(--ivory)', fontSize: '1.72rem' }}>Digit reduction to 1–22</h2>
             <p style={{ marginTop: '0.6rem', color: 'var(--ivory-muted)' }}>
-              Every position on the octagram holds an integer from 1 through 22 corresponding to the continental Major Arcana sequence (placing VIII as Justice and XI as Strength).
+              Every position on the octagram holds an integer from 1 through 22 corresponding to the continental Major Arcana sequence (placing VIII as Justice and XI as Strength). Rule v1.1 is a strict superset of Rule v1.0: all 31 original nodes remain bit-for-bit identical for every birth date from 1900 to 2100.
             </p>
             <p style={{ marginTop: '0.6rem', color: 'var(--ivory-muted)' }}>
               Whenever an input or sum exceeds 22, we sum its decimal digits repeatedly until the value lands at or below 22. Values between 1 and 22 remain untouched. For example, birth year{' '}
@@ -68,18 +77,18 @@ export function MethodologyPage({ onInspectNode }: MethodologyPageProps) {
             </p>
           </section>
 
-          {/* Outer Vertices & Inner Lines */}
+          {/* Outer Vertices & 39-Node Architecture */}
           <section className="ap-v3-folio-section ap-reading-block">
-            <h2 style={{ color: 'var(--ivory)', fontSize: '1.72rem' }}>Personal diamond and inner lines</h2>
+            <h2 style={{ color: 'var(--ivory)', fontSize: '1.72rem' }}>39-node octagram &amp; ancestral inner triads</h2>
             <p style={{ marginTop: '0.6rem', color: 'var(--ivory-muted)' }}>
-              From any Gregorian birth date (1900 to 2100), the four outer personal vertices and center derive cleanly:
+              From any Gregorian birth date (1900 to 2100), the four outer personal vertices, core center <span className="tabular">E</span>, and ancestral square center <span className="tabular">S</span> derive cleanly:
             </p>
             <div className="ap-table-wrap" style={{ marginTop: '1rem' }}>
               <table className="ap-v3-table">
                 <thead>
                   <tr>
                     <th>Vertex</th>
-                    <th>Rule v1.0 formula</th>
+                    <th>Rule v1.1 formula</th>
                     <th className="num">Sample ({SAMPLE_PERSONAS.partnerA.name})</th>
                   </tr>
                 </thead>
@@ -111,26 +120,47 @@ export function MethodologyPage({ onInspectNode }: MethodologyPageProps) {
                       {sampleA.nodes.E.value}
                     </td>
                   </tr>
+                  <tr>
+                    <td style={{ color: 'var(--ivory)' }}>S (ancestral square center)</td>
+                    <td className="tabular">reduce22(F + G + H + I)</td>
+                    <td className="num" style={{ fontWeight: 600, color: 'var(--emerald-glow)' }}>
+                      {sampleA.nodes.S.value}
+                    </td>
+                  </tr>
                 </tbody>
               </table>
             </div>
-            <p style={{ marginTop: '0.9rem', color: 'var(--ivory-muted)' }}>
-              Ancestral square corners derive from adjacent vertex pairs (
-              <span className="tabular" style={{ color: 'var(--ivory)' }}>F = A + B, G = B + C, H = C + D, I = D + A</span>
-              ), inward ray nodes halve toward center (
-              <span className="tabular" style={{ color: 'var(--ivory)' }}>X2 = X + E, X1 = X + X2</span>
-              ), the Karmic Tail triad reads{' '}
-              <span className="tabular" style={{ color: 'var(--emerald-glow)' }}>D2–D1–D</span>, and the Love &amp; Money bridge spans{' '}
-              <span className="tabular" style={{ color: 'var(--copper-glow)' }}>D2 → L → M → K → C2</span>.
-            </p>
+
+            <div className="ap-v3-inlay is-emerald" style={{ marginTop: '1rem' }}>
+              <strong style={{ fontSize: '0.88rem', color: 'var(--emerald-glow)', display: 'block', marginBottom: '0.28rem' }}>
+                Ancestral Inner Triads (F1–I2) &amp; S vs. E Algebraic Identity (S ≡ 2E mod 9)
+              </strong>
+              <p style={{ fontSize: '0.88rem', color: 'var(--ivory-muted)', lineHeight: 1.58 }}>
+                Rule v1.1 anchors the 8 ancestral inner nodes canonically to lineage center <span className="tabular">S</span>:{' '}
+                <span className="tabular" style={{ color: 'var(--ivory)' }}>
+                  X2 = reduce22(X + S)
+                </span>{' '}
+                and{' '}
+                <span className="tabular" style={{ color: 'var(--ivory)' }}>
+                  X1 = reduce22(X + X2)
+                </span>{' '}
+                for each ancestral corner <span className="tabular">X ∈ &#123;F, G, H, I&#125;</span>. Heart nodes use codes{' '}
+                <span className="tabular">HW</span> and <span className="tabular">HN</span> in the appendix so{' '}
+                <span className="tabular">H1 / H2</span> belong exclusively to the Paternal Material diagonal.
+              </p>
+              <p style={{ fontSize: '0.85rem', color: 'var(--ivory-muted)', marginTop: '0.45rem' }}>
+                {ancNote.explanation}
+              </p>
+            </div>
+
             <div style={{ marginTop: '1rem', display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
               <button
                 type="button"
                 className="ap-btn ap-btn-sm ap-btn-gold"
-                onClick={() => onInspectNode(sampleA, 'M')}
+                onClick={() => onInspectNode(sampleA, 'F2')}
               >
                 <Compass size={14} strokeWidth={1.8} />
-                Inspect sample bridge node M
+                Inspect ancestral inner node F2
               </button>
               <button
                 type="button"
@@ -139,6 +169,67 @@ export function MethodologyPage({ onInspectNode }: MethodologyPageProps) {
               >
                 Inspect compatibility center E
               </button>
+            </div>
+          </section>
+
+          {/* 64-Point 1.25-Year Binary Midpoint Table */}
+          <section className="ap-v3-folio-section">
+            <h2 style={{ color: 'var(--ivory)', fontSize: '1.72rem' }}>
+              64-point 1.25-year precision age ring
+            </h2>
+            <p style={{ marginTop: '0.55rem', color: 'var(--ivory-muted)', maxWidth: '72ch' }}>
+              Each of the eight 10-year sides around the octagon (<span className="tabular">A→F, F→B, B→G, G→C, C→H, H→D, D→I, I→A</span>) is binary-subdivided three times into eight <span className="tabular">1.25</span>-year windows: corner <span className="tabular">p0</span>, 5-year midpoint <span className="tabular">p4 = reduce22(v0 + v8)</span>, quarter-decade points <span className="tabular">p2, p6</span>, and eighth-decade points <span className="tabular">p1, p3, p5, p7</span>. Exact decimal age uses the tropical year (<span className="tabular">365.2425</span> days) and wraps cleanly into a second octave at age 80.
+            </p>
+            <div className="ap-table-wrap" style={{ marginTop: '0.9rem' }}>
+              <table className="ap-v3-table">
+                <thead>
+                  <tr>
+                    <th>Window (1990-07-14 ref)</th>
+                    <th className="num">Arcana</th>
+                    <th>Archetype</th>
+                    <th>Binary Midpoint Formula</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {decade30to40.map((pt) => (
+                    <tr key={pt.index}>
+                      <td className="tabular" style={{ color: 'var(--ivory)' }}>
+                        {pt.startAge}–{pt.endAge}
+                      </td>
+                      <td className="num" style={{ color: 'var(--gold-bright)', fontWeight: 600 }}>
+                        {pt.arcana}
+                      </td>
+                      <td>{getArcana(pt.arcana).title}</td>
+                      <td className="tabular" style={{ fontSize: '0.84rem' }}>{pt.formula}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          {/* Dual-Lens Personal Year */}
+          <section className="ap-v3-folio-section ap-reading-block">
+            <h2 style={{ color: 'var(--ivory)', fontSize: '1.72rem' }}>
+              Dual-lens Personal Year formula
+            </h2>
+            <p style={{ marginTop: '0.55rem', color: 'var(--ivory-muted)' }}>
+              ArcanaPair displays both calendar-year resonance and exact birthday age-ring crossings side by side. Calendar resonance computes{' '}
+              <span className="tabular" style={{ color: 'var(--ivory)' }}>
+                YearEnergy = reduce22(targetYear)
+              </span>{' '}
+              (<span className="tabular">2026 → 10</span>, <span className="tabular">2027 → 11</span>) and{' '}
+              <span className="tabular" style={{ color: 'var(--gold-bright)' }}>
+                PersonalYear = reduce22(A + B + YearEnergy)
+              </span>. Whenever pre-reducing <span className="tabular">A + B</span> first shifts the result by 9, our Personal Year card discloses both transparently.
+            </p>
+            <div className="ap-v3-inlay" style={{ marginTop: '0.85rem', fontSize: '0.88rem' }}>
+              <div className="tabular" style={{ color: 'var(--ivory)' }}>
+                {SAMPLE_PERSONAS.partnerA.name} — 2026: <strong>{samplePy2026.formula}</strong> ({getArcana(samplePy2026.personalYearArcana).title})
+              </div>
+              <div className="tabular" style={{ color: 'var(--ivory-muted)', marginTop: '0.25rem' }}>
+                {SAMPLE_PERSONAS.partnerA.name} — 2027: <strong>{samplePy2027.formula}</strong> ({getArcana(samplePy2027.personalYearArcana).title})
+              </div>
             </div>
           </section>
 
@@ -151,16 +242,14 @@ export function MethodologyPage({ onInspectNode }: MethodologyPageProps) {
               Across Destiny Matrix websites, compatibility centers frequently differ for the exact same pair of dates. Here is the exact mathematical reason using{' '}
               <strong style={{ color: 'var(--ivory)' }}>
                 {SAMPLE_PERSONAS.partnerA.name} &amp; {SAMPLE_PERSONAS.partnerB.name}
-              </strong>
-              :
+              </strong>:
             </p>
 
             <div className="ap-split-2" style={{ marginTop: '1.15rem', gap: '1.15rem' }}>
-              {/* Rule v1.0 Merged Vertices Box */}
               <div className="ap-v3-inlay is-copper" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
                   <strong className="font-display" style={{ fontSize: '1.26rem', color: 'var(--gold-bright)' }}>
-                    Rule v1.0: Merged Outer Vertices
+                    Rule v1.1: Merged Outer Vertices
                   </strong>
                   <span className="ap-vertex-chip">Standard</span>
                 </div>
@@ -215,7 +304,6 @@ export function MethodologyPage({ onInspectNode }: MethodologyPageProps) {
                 </div>
               </div>
 
-              {/* Alternate Direct Center Sum Box */}
               <div className="ap-v3-inlay" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
                   <strong className="font-display" style={{ fontSize: '1.26rem', color: 'var(--ivory)' }}>
@@ -290,19 +378,11 @@ export function MethodologyPage({ onInspectNode }: MethodologyPageProps) {
                 )}
               </div>
             </div>
-
-            <p style={{ marginTop: '0.9rem', fontSize: '0.92rem', color: 'var(--ivory-muted)', maxWidth: '72ch' }}>
-              Whenever a couple&apos;s direct center sum differs from Rule v1.0&apos;s merged-vertices center, our Formula Drawer discloses both values transparently side by side.
-            </p>
           </section>
 
-          {/* Privacy Architecture Diagram */}
+          {/* Privacy Architecture */}
           <section className="ap-v3-folio-section">
             <h2 style={{ color: 'var(--ivory)', fontSize: '1.72rem' }}>Privacy-first local architecture</h2>
-            <p style={{ marginTop: '0.55rem', color: 'var(--ivory-muted)', maxWidth: '70ch' }}>
-              Every chart calculation and 9:16 PNG render executes locally inside your browser. There is no user account database and no server endpoint storing birth dates.
-            </p>
-
             <div
               className="ap-v3-inlay is-emerald"
               style={{
@@ -318,7 +398,7 @@ export function MethodologyPage({ onInspectNode }: MethodologyPageProps) {
                   Stays strictly on device
                 </strong>
                 <p style={{ fontSize: '0.85rem', color: 'var(--ivory-muted)', marginTop: '0.24rem' }}>
-                  Raw birth year, month, and day never leave browser memory and are excluded from invite links and poster defaults.
+                  Raw birth dates, Saved Charts Vault records, and 21-day workbook checkmarks live strictly in browser memory and localStorage — never uploaded.
                 </p>
               </div>
               <div>
@@ -327,7 +407,7 @@ export function MethodologyPage({ onInspectNode }: MethodologyPageProps) {
                   Inside #invite=ap1... fragment
                 </strong>
                 <p style={{ fontSize: '0.85rem', color: 'var(--ivory-muted)', marginTop: '0.24rem' }}>
-                  Only four derived integers (<span className="tabular">A, B, C, D</span>), optional nickname, and expiration timestamp. By HTTP specification, URL fragments after <code>#</code> are never transmitted to servers.
+                  Only four derived integers (<span className="tabular">A, B, C, D</span>), optional nickname, and expiration timestamp. URL fragments after <code>#</code> are never transmitted to servers.
                 </p>
               </div>
             </div>

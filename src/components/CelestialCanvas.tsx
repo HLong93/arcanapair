@@ -244,11 +244,12 @@ interface WebGLState {
 function initWebGL2(canvas: HTMLCanvasElement): WebGLState | null {
   try {
     const gl = canvas.getContext('webgl2', {
-      alpha: false,
+      alpha: true,
       antialias: false,
       depth: false,
       stencil: false,
-      powerPreference: 'high-performance',
+      powerPreference: 'low-power',
+      failIfMajorPerformanceCaveat: true,
       preserveDrawingBuffer: false,
     });
     if (!gl) return null;
@@ -320,6 +321,7 @@ export function CelestialCanvas({
   const focusRef = useRef<{ x: number; y: number } | undefined>(focusPoint);
   const shockwavesRef = useRef<Shockwave[]>([]);
   const latestPulseRef = useRef<{ startedAt: number; ux: number; uy: number } | null>(null);
+  const boostUntilRef = useRef<number>(0);
   const prevPulseRef = useRef<number>(pulseNonce);
   const sizeRef = useRef<{ width: number; height: number; dpr: number }>({
     width: 1440,
@@ -351,6 +353,7 @@ export function CelestialCanvas({
     const { width, height } = sizeRef.current;
     const { ux, uy } = getFocalNormalized(width);
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    boostUntilRef.current = now + 1200;
     latestPulseRef.current = { startedAt: now, ux, uy };
     shockwavesRef.current.push({
       startedAt: now,
@@ -369,7 +372,12 @@ export function CelestialCanvas({
     const overlayCanvas = overlayCanvasRef.current;
     if (!host || !glCanvas || !overlayCanvas) return;
 
-    let glState = initWebGL2(glCanvas);
+    const isMobileOrCoarse =
+      typeof window !== 'undefined' &&
+      (window.innerWidth < 768 ||
+        Boolean(window.matchMedia?.('(pointer: coarse)')?.matches));
+
+    let glState = isMobileOrCoarse ? null : initWebGL2(glCanvas);
     if (!glState) {
       glCanvas.style.display = 'none';
     } else {
@@ -383,7 +391,7 @@ export function CelestialCanvas({
       ctx = null;
     }
 
-    const moteCount = typeof window !== 'undefined' && window.innerWidth < 768 ? 52 : 96;
+    const moteCount = isMobileOrCoarse ? 44 : 96;
     const motes = buildMotes(moteCount);
 
     const createGlowSprite = (r: number, g: number, b: number): HTMLCanvasElement | null => {
@@ -807,11 +815,19 @@ export function CelestialCanvas({
         rafId = 0;
         return;
       }
-      const dt = Math.max(0, Math.min(64, now - lastTime));
-      lastTime = now;
-      if (typeof document === 'undefined' || document.visibilityState !== 'hidden') {
-        drawFrame(now, dt);
+
+      const isBoosted = now < boostUntilRef.current;
+      const minIntervalMs = isBoosted ? 15 : 33.33;
+      const elapsed = now - lastTime;
+
+      if (elapsed >= minIntervalMs) {
+        const dt = Math.max(0, Math.min(64, elapsed));
+        lastTime = now;
+        if (typeof document === 'undefined' || document.visibilityState !== 'hidden') {
+          drawFrame(now, dt);
+        }
       }
+
       if (!reducedMotion && isInView) {
         rafId = window.requestAnimationFrame(tick);
       } else {
@@ -844,7 +860,7 @@ export function CelestialCanvas({
     };
 
     const onPointerMove = (event: PointerEvent) => {
-      if (reducedMotion || !isInView) return;
+      if (reducedMotion || !isInView || event.pointerType === 'touch') return;
       const rect = host.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
       const lx = event.clientX - rect.left;
@@ -858,6 +874,8 @@ export function CelestialCanvas({
       pointer.targetX = (u - 0.5) * 2;
       pointer.targetY = (v - 0.5) * 2;
       pointer.active = true;
+      boostUntilRef.current =
+        (typeof performance !== 'undefined' ? performance.now() : Date.now()) + 1200;
     };
 
     const onPointerLeave = () => {

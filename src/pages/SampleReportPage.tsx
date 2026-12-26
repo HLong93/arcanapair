@@ -48,8 +48,8 @@ export function SampleReportPage({
     <div className="ap-page-stage">
       <div className="ap-editorial-shell">
         <div className="no-print ap-specimen-banner">
-          Unedited Couples Edition specimen (<strong style={{ color: 'var(--ivory)' }}>{SAMPLE_PERSONAS.partnerA.name}</strong> &amp;{' '}
-          <strong style={{ color: 'var(--ivory)' }}>{SAMPLE_PERSONAS.partnerB.name}</strong>). Tap any numeral to trace Rule v1.0 math, or print to inspect the spotless 8-page light-paper A4 monograph.
+          Unedited Rule v1.1 Couples Edition specimen (<strong style={{ color: 'var(--ivory)' }}>{SAMPLE_PERSONAS.partnerA.name}</strong> &amp;{' '}
+          <strong style={{ color: 'var(--ivory)' }}>{SAMPLE_PERSONAS.partnerB.name}</strong>). Inspect 39-node proofs, cross-synthesized Mask vs. Core essays, ancestral triads, 2026 / 2027 Personal Years, and the checkable 21-Day Reflection Checklist — or print to preview the light-paper A4 monograph.
         </div>
 
         <div className="ap-monograph-sheet">
@@ -57,7 +57,7 @@ export function SampleReportPage({
             soloChartA={chartA}
             soloChartB={chartB}
             compatibilityChart={compat}
-            editionLabel="Sample Couples Edition monograph"
+            editionLabel="Sample Couples Edition monograph — Rule v1.1"
             selectedNodeId={selectedNodeId}
             onSelectNode={onInspectNode}
             onOpenPoster={(c) => onOpenPoster(c, 'midnight')}

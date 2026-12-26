@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import '../styles/wax-seal.css';
 
 export type WaxSealState = 'intact' | 'stamping' | 'breaking' | 'broken';
 
@@ -6,7 +7,7 @@ export interface WaxSealSvgProps {
   size?: number;
   className?: string;
   monogram?: string;
-  variant?: 'crimson' | 'copper';
+  variant?: 'crimson' | 'copper' | 'gold';
   state?: WaxSealState;
   label?: string;
 }
@@ -66,29 +67,41 @@ export function WaxSealSvg({
   const clipRightId = `ap-wax-right-${uid}`;
 
   const colors =
-    variant === 'copper'
+    variant === 'gold'
       ? {
-          hi: '#DF7F5B',
-          mid: '#A8462A',
-          deep: '#7A2A15',
-          edge: '#4D180B',
-          wellTop: '#6A2210',
-          wellBot: '#B44F31',
-          spec: '#F1AF93',
-          brassHi: '#F6DFB5',
-          brassLo: '#C58A52',
+          hi: '#F0D395',
+          mid: '#C19244',
+          deep: '#8C6223',
+          edge: '#4D320E',
+          wellTop: '#7B541B',
+          wellBot: '#CCA053',
+          spec: '#FFF0C6',
+          brassHi: '#FFF7DF',
+          brassLo: '#DFB66A',
         }
-      : {
-          hi: '#D4664E',
-          mid: '#9E3422',
-          deep: '#782215',
-          edge: '#4D120A',
-          wellTop: '#651B10',
-          wellBot: '#A83A26',
-          spec: '#E6917B',
-          brassHi: '#F3D9AA',
-          brassLo: '#C48358',
-        };
+      : variant === 'copper'
+        ? {
+            hi: '#DF7F5B',
+            mid: '#A8462A',
+            deep: '#7A2A15',
+            edge: '#4D180B',
+            wellTop: '#6A2210',
+            wellBot: '#B44F31',
+            spec: '#F1AF93',
+            brassHi: '#F6DFB5',
+            brassLo: '#C58A52',
+          }
+        : {
+            hi: '#D4664E',
+            mid: '#9E3422',
+            deep: '#782215',
+            edge: '#4D120A',
+            wellTop: '#651B10',
+            wellBot: '#A83A26',
+            spec: '#E6917B',
+            brassHi: '#F3D9AA',
+            brassLo: '#C48358',
+          };
 
   const isBroken = state === 'broken';
   const isBreaking = state === 'breaking';
@@ -239,66 +252,6 @@ export function WaxSealSvg({
       aria-label={label}
     >
       <defs>
-        <style>{`
-          .ap-wax-stamping-body {
-            transform-origin: 50px 50px;
-            animation: apWaxDiePress 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
-          }
-          .ap-wax-stamping-ring {
-            transform-origin: 50px 50px;
-            animation: apWaxStampRing 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
-          }
-          .ap-wax-half-left {
-            transform-origin: 50px 50px;
-            animation: apWaxShearLeft 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-          }
-          .ap-wax-half-right {
-            transform-origin: 50px 50px;
-            animation: apWaxShearRight 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-          }
-          .ap-wax-crack-flash {
-            animation: apWaxCrackFlash 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-          }
-
-          @keyframes apWaxDiePress {
-            0% { transform: scale(1.12); opacity: 0.86; }
-            55% { transform: scale(0.955); opacity: 1; }
-            100% { transform: scale(1); opacity: 1; }
-          }
-          @keyframes apWaxStampRing {
-            0% { transform: scale(0.84); opacity: 0.72; }
-            100% { transform: scale(1.18); opacity: 0; }
-          }
-          @keyframes apWaxShearLeft {
-            0% { transform: translate(0px, 0px) rotate(0deg); opacity: 1; }
-            16% { transform: translate(-0.8px, -0.4px) rotate(-0.6deg); opacity: 1; }
-            72% { transform: translate(-6.5px, -3.5px) rotate(-5.5deg); opacity: 0.82; }
-            100% { transform: translate(-7.5px, -4.2px) rotate(-6.2deg); opacity: 0; }
-          }
-          @keyframes apWaxShearRight {
-            0% { transform: translate(0px, 0px) rotate(0deg); opacity: 1; }
-            16% { transform: translate(0.8px, 0.4px) rotate(0.6deg); opacity: 1; }
-            72% { transform: translate(6.5px, 3.5px) rotate(5.5deg); opacity: 0.82; }
-            100% { transform: translate(7.5px, 4.2px) rotate(6.2deg); opacity: 0; }
-          }
-          @keyframes apWaxCrackFlash {
-            0% { opacity: 0; stroke-dashoffset: 100; }
-            16% { opacity: 0.96; stroke-dashoffset: 0; }
-            44% { opacity: 0.72; stroke-dashoffset: 0; }
-            100% { opacity: 0; stroke-dashoffset: 0; }
-          }
-
-          @media (prefers-reduced-motion: reduce), print {
-            .ap-wax-stamping-body,
-            .ap-wax-stamping-ring,
-            .ap-wax-half-left,
-            .ap-wax-half-right,
-            .ap-wax-crack-flash {
-              animation: none !important;
-            }
-          }
-        `}</style>
-
         <filter id={shadowId} x="-18%" y="-14%" width="136%" height="140%">
           <feDropShadow dx="0" dy="3.2" stdDeviation="2.8" floodColor="#180704" floodOpacity="0.48" />
         </filter>

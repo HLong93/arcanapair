@@ -1,26 +1,32 @@
-import { useId } from 'react';
-import type { KeyboardEvent } from 'react';
-import type { MatrixChart, NodeId } from '../types/matrix';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import type { KeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import type { AgeTimelinePoint, MatrixChart, NodeId } from '../types/matrix';
+import { findActiveAgePoint } from '../lib/matrix';
 import { getArcana } from '../data/arcana';
 import { ArcanaSigil } from './ArcanaSigils';
+import '../styles/interactive-acts.css';
 
 export interface CelestialHorizonArcProps {
   chart: MatrixChart;
   selectedIndex: number;
   onSelectIndex: (idx: number) => void;
   currentAge?: number | null;
+  exactAge?: number | null;
+  selectedPointIndex?: number;
+  onSelectPointIndex?: (pointIdx: number) => void;
   onInspectVertex?: (nodeId: NodeId) => void;
   className?: string;
 }
 
 const VIEW_W = 780;
-const VIEW_H = 292;
+const VIEW_H = 304;
 const PIVOT_X = 390;
 const PIVOT_Y = 432;
-const ARC_R = 330;
-const OUTER_TICK_R = 360;
-const LABEL_R = 383;
-const INNER_TRACK_R = 300;
+const ARC_R = 326;
+const OUTER_TICK_R = 362;
+const LABEL_R = 385;
+const INNER_TRACK_R = 294;
 
 function arcPoint(angleDeg: number, radius: number): { x: number; y: number } {
   const rad = (angleDeg * Math.PI) / 180;
@@ -38,25 +44,49 @@ function describeArcPath(startDeg: number, endDeg: number, radius: number): stri
   return `M ${start.x},${start.y} A ${radius},${radius} 0 ${largeArc},${sweep} ${end.x},${end.y}`;
 }
 
-// 8 decade angles spanning 112 deg inside the 120 deg celestial horizon arch (-56 deg to +56 deg, step 16 deg)
-const DECADE_ANGLES = [-56, -40, -24, -8, 8, 24, 40, 56] as const;
+function ageToAngle(age: number): number {
+  const clamped = Math.max(0, Math.min(80, age));
+  return -60 + (clamped / 80) * 120;
+}
 
-// 61 graduated astronomical degree ticks across the 120-deg arch (-60 deg to +60 deg)
-const HORIZON_TICKS = Array.from({ length: 61 }, (_, i) => {
-  const deg = -60 + i * 2;
-  const isDecade = (deg + 56) % 16 === 0 && deg >= -56 && deg <= 56;
-  const isMajor = deg % 10 === 0;
-  const innerR = isDecade ? OUTER_TICK_R - 13 : isMajor ? OUTER_TICK_R - 9 : OUTER_TICK_R - 5.5;
-  const p1 = arcPoint(deg, innerR);
+function formatAgeNumber(age: number): string {
+  if (Number.isInteger(age)) return String(age);
+  const s = age.toFixed(2).replace(/0$/, '');
+  return s;
+}
+
+function formatReadableFormula(formula: string): string {
+  return formula.replace(/→/g, '->');
+}
+
+// 8 decade medallion center angles spanning -52.5 deg (Age 5) to +52.5 deg (Age 75)
+const DECADE_MID_ANGLES = [-52.5, -37.5, -22.5, -7.5, 7.5, 22.5, 37.5, 52.5] as const;
+
+// 65 Cartier Vernier ticks across 0..80 in exact 1.25-year increments (-60 deg to +60 deg)
+const VERNIER_TICKS_65 = Array.from({ length: 65 }, (_, i) => {
+  const age = i * 1.25;
+  const deg = ageToAngle(age);
+  const isCorner = i % 8 === 0; // 0, 10, 20, ..., 80
+  const isMid5 = !isCorner && i % 4 === 0; // 5, 15, 25, ..., 75
+  const isQuarter = !isCorner && !isMid5 && i % 2 === 0; // 2.5, 7.5, ...
+  const length = isCorner ? 16 : isMid5 ? 11.5 : isQuarter ? 8 : 5.2;
+  const p1 = arcPoint(deg, OUTER_TICK_R - length);
   const p2 = arcPoint(deg, OUTER_TICK_R);
+  const labelPos = isCorner ? arcPoint(deg, LABEL_R) : null;
   return {
+    i,
+    age,
     deg,
+    isCorner,
+    isMid5,
+    isQuarter,
     x1: p1.x,
     y1: p1.y,
     x2: p2.x,
     y2: p2.y,
-    width: isDecade ? 1.45 : isMajor ? 0.95 : 0.6,
-    opacity: isDecade ? 0.9 : isMajor ? 0.56 : 0.3,
+    width: isCorner ? 1.65 : isMid5 ? 1.15 : isQuarter ? 0.8 : 0.55,
+    opacity: isCorner ? 0.94 : isMid5 ? 0.72 : isQuarter ? 0.48 : 0.3,
+    labelPos,
   };
 });
 
@@ -65,24 +95,202 @@ export function CelestialHorizonArc({
   selectedIndex,
   onSelectIndex,
   currentAge = null,
+  exactAge = null,
+  selectedPointIndex,
+  onSelectPointIndex,
   onInspectVertex,
   className,
 }: CelestialHorizonArcProps) {
   const uid = useId().replace(/:/g, '');
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const isDraggingRef = useRef(false);
+  const [isDragging, setIsDragging] = useState(false);
+
   const cycles = chart.ageCycles;
-  const safeIndex = Math.max(0, Math.min(cycles.length - 1, selectedIndex));
-  const activeCycle = cycles[safeIndex];
-  const activeArcana = getArcana(activeCycle.arcana);
-  const fromNode = chart.nodes[activeCycle.fromNode];
-  const toNode = chart.nodes[activeCycle.toNode];
+  const timeline: readonly AgeTimelinePoint[] = chart.ageTimeline;
+  const has64 = timeline.length === 64;
 
-  const validCurrentAge =
-    typeof currentAge === 'number' && Number.isFinite(currentAge) && currentAge >= 0 && currentAge <= 80
-      ? Math.floor(currentAge)
-      : null;
-  const currentDecadeIdx = validCurrentAge !== null ? Math.min(7, Math.floor(validCurrentAge / 10)) : null;
+  const resolvedAge =
+    typeof exactAge === 'number' && Number.isFinite(exactAge) && exactAge >= 0
+      ? exactAge
+      : typeof currentAge === 'number' && Number.isFinite(currentAge) && currentAge >= 0
+        ? currentAge
+        : null;
 
-  const selectedAngle = DECADE_ANGLES[safeIndex] ?? 0;
+  const activeAgePoint =
+    resolvedAge !== null && has64 ? findActiveAgePoint(timeline, resolvedAge) : null;
+  const wrappedExactAge = resolvedAge !== null ? resolvedAge % 80 : null;
+  const isSecondOctave = resolvedAge !== null && resolvedAge >= 80;
+  const currentDecadeIdx =
+    wrappedExactAge !== null ? Math.min(7, Math.floor(wrappedExactAge / 10)) : null;
+
+  const computeDefaultPointForDecade = useCallback(
+    (decadeIdx: number): number => {
+      const safeDec = Math.max(0, Math.min(7, decadeIdx));
+      if (activeAgePoint && activeAgePoint.decadeIndex === safeDec) {
+        return activeAgePoint.index;
+      }
+      return safeDec * 8 + 4; // 5-year midpoint matching ageCycles[decadeIdx].arcana
+    },
+    [activeAgePoint]
+  );
+
+  const [internalPointIdx, setInternalPointIdx] = useState<number>(() =>
+    computeDefaultPointForDecade(selectedIndex)
+  );
+
+  // Sync internal 64-point cursor whenever parent explicitly switches decade
+  useEffect(() => {
+    if (selectedPointIndex !== undefined) return;
+    const safeDec = Math.max(0, Math.min(7, selectedIndex));
+    setInternalPointIdx((prev) =>
+      Math.floor(prev / 8) === safeDec ? prev : computeDefaultPointForDecade(safeDec)
+    );
+  }, [selectedIndex, selectedPointIndex, computeDefaultPointForDecade]);
+
+  // Snap to exact age point when resolvedAge first updates or shifts significantly
+  const prevAgeBucketRef = useRef<number | null>(activeAgePoint?.index ?? null);
+  useEffect(() => {
+    const nextIdx = activeAgePoint?.index ?? null;
+    if (nextIdx !== null && nextIdx !== prevAgeBucketRef.current) {
+      prevAgeBucketRef.current = nextIdx;
+      if (selectedPointIndex === undefined) {
+        setInternalPointIdx(nextIdx);
+      }
+    }
+  }, [activeAgePoint, selectedPointIndex]);
+
+  const safePointIdx = has64
+    ? Math.max(
+        0,
+        Math.min(63, selectedPointIndex !== undefined ? selectedPointIndex : internalPointIdx)
+      )
+    : Math.max(0, Math.min(cycles.length - 1, selectedIndex));
+
+  const activePoint: AgeTimelinePoint | null = has64 ? timeline[safePointIdx] : null;
+  const activeDecadeIdx = activePoint
+    ? activePoint.decadeIndex
+    : Math.max(0, Math.min(cycles.length - 1, selectedIndex));
+  const activeCycle = cycles[activeDecadeIdx];
+  const displayArcanaNum = activePoint ? activePoint.arcana : activeCycle.arcana;
+  const activeArcana = getArcana(displayArcanaNum);
+
+  const fromNodeId = activePoint ? activePoint.fromNode : activeCycle.fromNode;
+  const toNodeId = activePoint ? activePoint.toNode : activeCycle.toNode;
+  const fromNode = chart.nodes[fromNodeId];
+  const toNode = chart.nodes[toNodeId];
+
+  const selectPoint = useCallback(
+    (nextPointIdx: number) => {
+      if (!has64) {
+        const clampedDec = Math.max(0, Math.min(cycles.length - 1, nextPointIdx));
+        onSelectIndex(clampedDec);
+        return;
+      }
+      const clamped = Math.max(0, Math.min(63, nextPointIdx));
+      if (selectedPointIndex === undefined) {
+        setInternalPointIdx(clamped);
+      }
+      onSelectPointIndex?.(clamped);
+      const nextDecade = Math.floor(clamped / 8);
+      if (nextDecade !== selectedIndex) {
+        onSelectIndex(nextDecade);
+      }
+    },
+    [has64, cycles.length, selectedPointIndex, onSelectPointIndex, selectedIndex, onSelectIndex]
+  );
+
+  const selectDecade = useCallback(
+    (decadeIdx: number) => {
+      const safeDec = Math.max(0, Math.min(7, decadeIdx));
+      const targetPoint = computeDefaultPointForDecade(safeDec);
+      if (selectedPointIndex === undefined) {
+        setInternalPointIdx(targetPoint);
+      }
+      onSelectPointIndex?.(targetPoint);
+      onSelectIndex(safeDec);
+    },
+    [computeDefaultPointForDecade, selectedPointIndex, onSelectPointIndex, onSelectIndex]
+  );
+
+  const pointerEventToPointIndex = useCallback((clientX: number, clientY: number): number | null => {
+    const svg = svgRef.current;
+    if (!svg) return null;
+    const rect = svg.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    const sx = ((clientX - rect.left) / rect.width) * VIEW_W;
+    const sy = ((clientY - rect.top) / rect.height) * VIEW_H;
+    const dx = sx - PIVOT_X;
+    const dy = PIVOT_Y - sy;
+    if (dy <= 10) return null;
+    const angleDeg = (Math.atan2(dx, dy) * 180) / Math.PI;
+    const clampedDeg = Math.max(-60, Math.min(60, angleDeg));
+    const idx = Math.min(63, Math.max(0, Math.floor(((clampedDeg + 60) / 120) * 64)));
+    return idx;
+  }, []);
+
+  const handleScrubPointerDown = (e: ReactPointerEvent<SVGSVGElement>) => {
+    if (!has64) return;
+    // Let direct clicks on decade medallion buttons handle themselves cleanly
+    if ((e.target as Element)?.closest?.('.ap-cha-node')) return;
+    const idx = pointerEventToPointIndex(e.clientX, e.clientY);
+    if (idx === null) return;
+    isDraggingRef.current = true;
+    setIsDragging(true);
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    selectPoint(idx);
+  };
+
+  const handleScrubPointerMove = (e: ReactPointerEvent<SVGSVGElement>) => {
+    if (!isDraggingRef.current || !has64) return;
+    const idx = pointerEventToPointIndex(e.clientX, e.clientY);
+    if (idx !== null && idx !== safePointIdx) {
+      selectPoint(idx);
+    }
+  };
+
+  const handleScrubPointerUp = (e: ReactPointerEvent<SVGSVGElement>) => {
+    if (!isDraggingRef.current) return;
+    isDraggingRef.current = false;
+    setIsDragging(false);
+    e.currentTarget.releasePointerCapture?.(e.pointerId);
+  };
+
+  const handleKeyNavigation = (event: KeyboardEvent) => {
+    if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      selectPoint(safePointIdx + 1);
+    } else if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      selectPoint(safePointIdx - 1);
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      selectPoint(0);
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      selectPoint(has64 ? 63 : cycles.length - 1);
+    }
+  };
+
+  const handleDecadeKeyDown = (event: KeyboardEvent, decadeIdx: number) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      selectDecade(decadeIdx);
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      selectPoint(safePointIdx + 1);
+    } else if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      selectPoint(safePointIdx - 1);
+    }
+  };
+
+  const selectedAngle = activePoint
+    ? ageToAngle(activePoint.startAge + 0.625)
+    : DECADE_MID_ANGLES[activeDecadeIdx] ?? 0;
+
+  const exactAgeAngle = wrappedExactAge !== null ? ageToAngle(wrappedExactAge) : null;
+  const exactAgeJewelPos = exactAgeAngle !== null ? arcPoint(exactAgeAngle, OUTER_TICK_R - 18) : null;
 
   const ids = {
     brassGrad: `ap-cha-brs-${uid}`,
@@ -91,19 +299,6 @@ export function CelestialHorizonArc({
     selDomeGrad: `ap-cha-sdom-${uid}`,
     glow: `ap-cha-glw-${uid}`,
     needleClip: `ap-cha-clp-${uid}`,
-  };
-
-  const handleKeyDown = (event: KeyboardEvent, idx: number) => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      onSelectIndex(idx);
-    } else if (event.key === 'ArrowRight') {
-      event.preventDefault();
-      onSelectIndex(Math.min(cycles.length - 1, idx + 1));
-    } else if (event.key === 'ArrowLeft') {
-      event.preventDefault();
-      onSelectIndex(Math.max(0, idx - 1));
-    }
   };
 
   const numeralStyle = {
@@ -115,96 +310,67 @@ export function CelestialHorizonArc({
   const outerRimD = describeArcPath(-61, 61, OUTER_TICK_R);
   const innerRimD = describeArcPath(-58, 58, INNER_TRACK_R);
   const illuminatedArcD =
-    safeIndex > 0 ? describeArcPath(DECADE_ANGLES[0], selectedAngle, ARC_R) : '';
+    selectedAngle > -59.5 ? describeArcPath(-60, selectedAngle, ARC_R) : '';
+
+  const activeDecadeSubpoints = has64
+    ? timeline.slice(activeDecadeIdx * 8, activeDecadeIdx * 8 + 8)
+    : [];
+
+  const formattedExactAge =
+    resolvedAge !== null
+      ? Number.isInteger(resolvedAge)
+        ? String(resolvedAge)
+        : resolvedAge.toFixed(1)
+      : null;
 
   return (
-    <div
-      className={className}
-      style={{
-        width: '100%',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '1.15rem',
-      }}
-    >
-      {/* Pulsing "You are here — Age X" antique-gold indicator pill when active solo age is within 0..80 */}
-      {validCurrentAge !== null && currentDecadeIdx !== null && (
-        <div style={{ display: 'flex', justifyContent: 'center' }}>
+    <div className={['ap-cha-root', className ?? ''].filter(Boolean).join(' ')}>
+      {/* Luminous emerald-gold "You are here — Age X.Y" indicator pill */}
+      {resolvedAge !== null && activeAgePoint && formattedExactAge && (
+        <div className="ap-cha-top-bar">
           <button
             type="button"
-            onClick={() => onSelectIndex(currentDecadeIdx)}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              minHeight: '36px',
-              padding: '0.35rem 0.9rem',
-              borderRadius: '999px',
-              background:
-                safeIndex === currentDecadeIdx
-                  ? 'rgba(217, 179, 114, 0.16)'
-                  : 'rgba(11, 20, 17, 0.84)',
-              border: '1px solid rgba(217, 179, 114, 0.5)',
-              color: '#F6E2B0',
-              fontSize: '0.82rem',
-              fontWeight: 500,
-              cursor: 'pointer',
-              ...numeralStyle,
-            }}
+            className={
+              safePointIdx === activeAgePoint.index
+                ? 'ap-cha-here-btn is-active'
+                : 'ap-cha-here-btn'
+            }
+            onClick={() => selectPoint(activeAgePoint.index)}
           >
-            <span
-              aria-hidden="true"
-              style={{
-                width: '7px',
-                height: '7px',
-                borderRadius: '50%',
-                background: '#5EE0B6',
-                boxShadow: '0 0 8px rgba(94, 224, 182, 0.85)',
-              }}
-            />
-            <span>{`You are here — Age ${validCurrentAge} (Decade ${cycles[currentDecadeIdx].startAge}–${cycles[currentDecadeIdx].endAge})`}</span>
+            <span className="ap-cha-here-dot" aria-hidden="true" />
+            <span>
+              {isSecondOctave
+                ? `You are here — Age ${formattedExactAge} (2nd Octave | Ages ${formatAgeNumber(activeAgePoint.startAge)}–${formatAgeNumber(activeAgePoint.endAge)})`
+                : `You are here — Age ${formattedExactAge} (Window ${formatAgeNumber(activeAgePoint.startAge)}–${formatAgeNumber(activeAgePoint.endAge)} | Arcana ${activeAgePoint.arcana})`}
+            </span>
           </button>
         </div>
       )}
 
-      {/* Sweeping 120-Degree Luminous Golden Astronomical Horizon Dial */}
-      <div style={{ width: '100%', maxWidth: '820px', margin: '0 auto' }}>
+      {/* Sweeping 120-Degree 64-Point Cartier Vernier Horizon Dial */}
+      <div className="ap-cha-dial-wrap">
         <svg
+          ref={svgRef}
           viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
-          style={{ width: '100%', height: 'auto', display: 'block', overflow: 'visible' }}
-          role="group"
-          aria-label="0 to 80 year Celestial Horizon Arc"
+          className={isDragging ? 'ap-cha-svg ap-cha-scrub-zone is-dragging' : 'ap-cha-svg ap-cha-scrub-zone'}
+          role="slider"
+          tabIndex={0}
+          aria-label="0 to 80 year 64-point precision Celestial Horizon Vernier"
+          aria-valuemin={0}
+          aria-valuemax={has64 ? 63 : cycles.length - 1}
+          aria-valuenow={safePointIdx}
+          aria-valuetext={
+            activePoint
+              ? `Ages ${formatAgeNumber(activePoint.startAge)} to ${formatAgeNumber(activePoint.endAge)}, Arcana ${activePoint.arcana} ${activeArcana.title}`
+              : `Ages ${activeCycle.startAge} to ${activeCycle.endAge}, Arcana ${activeCycle.arcana}`
+          }
+          onKeyDown={handleKeyNavigation}
+          onPointerDown={handleScrubPointerDown}
+          onPointerMove={handleScrubPointerMove}
+          onPointerUp={handleScrubPointerUp}
+          onPointerCancel={handleScrubPointerUp}
         >
           <defs>
-            <style>{`
-              .ap-cha-needle {
-                transform-origin: ${PIVOT_X}px ${PIVOT_Y}px;
-                transition: transform 540ms cubic-bezier(0.22, 1, 0.36, 1);
-              }
-              .ap-cha-node {
-                cursor: pointer;
-                outline: none;
-              }
-              .ap-cha-node:focus-visible .ap-cha-focus {
-                opacity: 1;
-              }
-              .ap-cha-here-pulse {
-                animation: apChaPulse 2.8s ease-in-out infinite;
-              }
-              @keyframes apChaPulse {
-                0%, 100% { opacity: 0.48; }
-                50% { opacity: 1; }
-              }
-              @media (prefers-reduced-motion: reduce) {
-                .ap-cha-needle {
-                  transition: none !important;
-                }
-                .ap-cha-here-pulse {
-                  animation: none !important;
-                }
-              }
-            `}</style>
-
             <linearGradient id={ids.brassGrad} x1="0%" y1="0%" x2="100%" y2="0%">
               <stop offset="0%" stopColor="#9A7435" />
               <stop offset="28%" stopColor="#E6C57E" />
@@ -244,27 +410,51 @@ export function CelestialHorizonArc({
             </clipPath>
           </defs>
 
-          {/* Outer graduated astronomical brass arch & ticks */}
-          <path d={outerRimD} fill="none" stroke={`url(#${ids.brassGrad})`} strokeWidth="1.25" opacity="0.68" />
+          {/* Outer graduated Cartier Vernier brass arch & 64 precision 1.25-yr ticks */}
+          <path d={outerRimD} fill="none" stroke={`url(#${ids.brassGrad})`} strokeWidth="1.25" opacity="0.72" />
           <path d={innerRimD} fill="none" stroke="rgba(217, 179, 114, 0.24)" strokeWidth="0.85" strokeDasharray="3 5" />
 
-          {HORIZON_TICKS.map((t) => (
-            <line
-              key={t.deg}
-              x1={t.x1}
-              y1={t.y1}
-              x2={t.x2}
-              y2={t.y2}
-              stroke="#E6C784"
-              strokeWidth={t.width}
-              opacity={t.opacity}
-            />
-          ))}
+          {VERNIER_TICKS_65.map((t) => {
+            const isSelectedTick = activePoint && t.i === activePoint.index;
+            return (
+              <g key={t.i}>
+                <line
+                  x1={t.x1}
+                  y1={t.y1}
+                  x2={t.x2}
+                  y2={t.y2}
+                  stroke={isSelectedTick ? '#FFF4D0' : t.isCorner ? '#F6E0A8' : '#E6C784'}
+                  strokeWidth={isSelectedTick ? 2.2 : t.width}
+                  opacity={isSelectedTick ? 1 : t.opacity}
+                />
+                {t.labelPos && (
+                  <text
+                    x={t.labelPos.x}
+                    y={t.labelPos.y}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    fill={
+                      activePoint &&
+                      (t.age === activeCycle.startAge || t.age === activeCycle.endAge)
+                        ? '#F8E6B8'
+                        : '#AFA694'
+                    }
+                    fontFamily="Source Sans 3, system-ui, sans-serif"
+                    fontWeight={t.age % 20 === 0 ? '600' : '500'}
+                    fontSize="11.5"
+                    style={numeralStyle}
+                  >
+                    {String(t.age)}
+                  </text>
+                )}
+              </g>
+            );
+          })}
 
           {/* Main horizon orbital rail */}
           <path d={baseArcD} fill="none" stroke="rgba(217, 179, 114, 0.34)" strokeWidth="2.2" />
 
-          {/* Illuminated golden progress trail from 0 yrs up to selected decade */}
+          {/* Illuminated golden progress trail from Age 0 up to active 1.25-yr cursor */}
           {illuminatedArcD && (
             <path
               d={illuminatedArcD}
@@ -276,10 +466,33 @@ export function CelestialHorizonArc({
             />
           )}
 
-          {/* Smoothly Rotating Brushed-Brass Vernier Sightline & Arrowhead anchored to the Inner Track (zero text piercing, zero mismatched pivot dot!) */}
+          {/* Luminous Emerald-Gold "You are here" jewel anchored at EXACT decimal degree */}
+          {exactAgeJewelPos && exactAgeAngle !== null && (
+            <g pointerEvents="none">
+              <circle
+                className="ap-cha-here-pulse"
+                cx={exactAgeJewelPos.x}
+                cy={exactAgeJewelPos.y}
+                r="8.5"
+                fill="rgba(94, 224, 182, 0.24)"
+                stroke="#5EE0B6"
+                strokeWidth="1.25"
+                filter={`url(#${ids.glow})`}
+              />
+              <circle
+                cx={exactAgeJewelPos.x}
+                cy={exactAgeJewelPos.y}
+                r="3.8"
+                fill="#A8FFE1"
+                stroke="#0B1914"
+                strokeWidth="0.9"
+              />
+            </g>
+          )}
+
+          {/* Rotating Brushed-Brass Vernier Sightline & Arrowhead tracking all 64 precision points */}
           <g clipPath={`url(#${ids.needleClip})`} pointerEvents="none">
             <g className="ap-cha-needle" style={{ transform: `rotate(${selectedAngle}deg)` }}>
-              {/* Short tapered radial sightline anchored cleanly below the inner track */}
               <polygon
                 points={`${PIVOT_X},${PIVOT_Y - ARC_R + 24} ${PIVOT_X - 4.2},${PIVOT_Y - INNER_TRACK_R + 2} ${PIVOT_X},${PIVOT_Y - INNER_TRACK_R + 42} ${PIVOT_X + 4.2},${PIVOT_Y - INNER_TRACK_R + 2}`}
                 fill={`url(#${ids.brassGrad})`}
@@ -287,7 +500,6 @@ export function CelestialHorizonArc({
                 strokeWidth="0.6"
                 filter={`url(#${ids.glow})`}
               />
-              {/* Crisp bright center ridge along the pointer needle */}
               <line
                 x1={PIVOT_X}
                 y1={PIVOT_Y - ARC_R + 25}
@@ -297,7 +509,6 @@ export function CelestialHorizonArc({
                 strokeWidth="0.85"
                 opacity="0.85"
               />
-              {/* Sculpted vernier index jewel riding directly on the inner track */}
               <circle
                 cx={PIVOT_X}
                 cy={PIVOT_Y - INNER_TRACK_R}
@@ -312,38 +523,36 @@ export function CelestialHorizonArc({
                 r="1.5"
                 fill="#FFF5D4"
               />
-              {/* Short outer vernier tick needle pointing up to the graduated rim (stops cleanly before outer labels) */}
               <line
                 x1={PIVOT_X}
-                y1={PIVOT_Y - ARC_R - 25}
+                y1={PIVOT_Y - ARC_R - 23}
                 x2={PIVOT_X}
-                y2={PIVOT_Y - OUTER_TICK_R - 2}
+                y2={PIVOT_Y - OUTER_TICK_R - 3}
                 stroke="#FFF3CE"
-                strokeWidth="1.7"
+                strokeWidth="1.75"
                 strokeLinecap="round"
                 filter={`url(#${ids.glow})`}
               />
             </g>
           </g>
 
-          {/* Subtle clean horizon baseline closing the lower sextant frame */}
+          {/* Subtle closing horizon hairline */}
           <line
             x1="128"
             y1={VIEW_H - 12}
             x2={VIEW_W - 128}
             y2={VIEW_H - 12}
-            stroke="rgba(217, 179, 114, 0.2)"
+            stroke="rgba(217, 179, 114, 0.22)"
             strokeWidth="0.9"
           />
 
-          {/* 8 Sculpted Obsidian-Gold Decade Medallions along the 120-deg Curve (decade labels cleanly OUTSIDE outer tick rim!) */}
+          {/* 8 Sculpted Obsidian-Gold Decade Medallions centered cleanly inside each 10-yr sector */}
           {cycles.map((cycle, idx) => {
-            const angle = DECADE_ANGLES[idx] ?? 0;
+            const angle = DECADE_MID_ANGLES[idx] ?? 0;
             const pos = arcPoint(angle, ARC_R);
-            const labelPos = arcPoint(angle, LABEL_R);
-            const isSelected = idx === safeIndex;
+            const isSelectedDecade = idx === activeDecadeIdx;
             const isCurrentHere = idx === currentDecadeIdx;
-            const r = isSelected ? 21.5 : 18;
+            const r = isSelectedDecade ? 20.5 : 17;
 
             return (
               <g
@@ -351,19 +560,18 @@ export function CelestialHorizonArc({
                 className="ap-cha-node"
                 role="button"
                 tabIndex={0}
-                aria-label={`Ages ${cycle.startAge} to ${cycle.endAge}, Arcana ${cycle.arcana}, ${getArcana(cycle.arcana).title}`}
-                aria-pressed={isSelected}
-                onClick={() => onSelectIndex(idx)}
-                onKeyDown={(e) => handleKeyDown(e, idx)}
+                aria-label={`Ages ${cycle.startAge} to ${cycle.endAge}, Decade Midpoint Arcana ${cycle.arcana}, ${getArcana(cycle.arcana).title}`}
+                aria-pressed={isSelectedDecade}
+                onClick={() => selectDecade(idx)}
+                onKeyDown={(e) => handleDecadeKeyDown(e, idx)}
               >
-                {/* Generous >= 44px touch target */}
-                <circle cx={pos.x} cy={pos.y} r="28" fill="transparent" />
+                <circle cx={pos.x} cy={pos.y} r="26" fill="transparent" />
 
                 <circle
                   className="ap-cha-focus"
                   cx={pos.x}
                   cy={pos.y}
-                  r={r + 8}
+                  r={r + 7.5}
                   fill="none"
                   stroke="#FCE7B2"
                   strokeWidth="1.6"
@@ -371,80 +579,61 @@ export function CelestialHorizonArc({
                   opacity="0"
                 />
 
-                {/* Pulsing emerald-gold ring marking the user's current age decade */}
                 {isCurrentHere && (
                   <circle
                     className="ap-cha-here-pulse"
                     cx={pos.x}
                     cy={pos.y}
-                    r={r + 6.5}
+                    r={r + 6}
                     fill="none"
                     stroke="#5EE0B6"
-                    strokeWidth="1.6"
+                    strokeWidth="1.5"
                     filter={`url(#${ids.glow})`}
                   />
                 )}
 
-                {isSelected && (
+                {isSelectedDecade && (
                   <circle
                     cx={pos.x}
                     cy={pos.y}
-                    r={r + 5}
+                    r={r + 4.5}
                     fill="none"
                     stroke="#F8E2A8"
-                    strokeWidth="1.4"
+                    strokeWidth="1.35"
                     filter={`url(#${ids.glow})`}
                   />
                 )}
 
-                {/* Outer brushed brass medallion bezel */}
                 <circle
                   cx={pos.x}
                   cy={pos.y}
-                  r={r + 2.6}
+                  r={r + 2.4}
                   fill={`url(#${ids.brassGrad})`}
                   stroke="#2B1C08"
                   strokeWidth="0.9"
                 />
 
-                {/* Inner obsidian or selected gold enamel dome */}
                 <circle
                   cx={pos.x}
                   cy={pos.y}
                   r={r}
-                  fill={isSelected ? `url(#${ids.selDomeGrad})` : `url(#${ids.domeGrad})`}
-                  stroke={isSelected ? '#FFF4D0' : '#D4AF72'}
-                  strokeWidth={isSelected ? 1.4 : 1.0}
+                  fill={isSelectedDecade ? `url(#${ids.selDomeGrad})` : `url(#${ids.domeGrad})`}
+                  stroke={isSelectedDecade ? '#FFF4D0' : '#D4AF72'}
+                  strokeWidth={isSelectedDecade ? 1.4 : 1.0}
                 />
 
-                {/* Crisp Cinzel Arcana numeral */}
                 <text
                   x={pos.x}
                   y={pos.y + 0.6}
                   textAnchor="middle"
                   dominantBaseline="central"
-                  fill={isSelected ? '#120C04' : '#F6E5BD'}
+                  fill={isSelectedDecade ? '#120C04' : '#F6E5BD'}
                   fontFamily="Cinzel, Cormorant Garamond, Georgia, serif"
                   fontWeight="600"
-                  fontSize={isSelected ? 16 : 14}
+                  fontSize={isSelectedDecade ? 15.2 : 13.4}
                   style={numeralStyle}
                 >
                   {cycle.arcana}
-                </text>
-
-                {/* Decade age range label cleanly outside the graduated outer brass arch */}
-                <text
-                  x={labelPos.x}
-                  y={labelPos.y}
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  fill={isSelected ? '#F7E3B1' : '#B2A895'}
-                  fontFamily="Source Sans 3, system-ui, sans-serif"
-                  fontWeight={isSelected ? '600' : '500'}
-                  fontSize="12"
-                  style={numeralStyle}
-                >
-                  {`${cycle.startAge}–${cycle.endAge}`}
                 </text>
               </g>
             );
@@ -452,30 +641,40 @@ export function CelestialHorizonArc({
         </svg>
       </div>
 
-      {/* Refined Dark-Velvet & Gold Decade Reading Spread */}
-      <div
-        style={{
-          padding: 'clamp(1.15rem, 2.2vw, 1.6rem)',
-          borderRadius: '10px',
-          background: 'linear-gradient(180deg, rgba(16, 27, 23, 0.86) 0%, rgba(9, 16, 14, 0.92) 100%)',
-          border: '1px solid rgba(217, 179, 114, 0.34)',
-          boxShadow: '0 18px 42px -14px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 245, 214, 0.06)',
-          display: 'grid',
-          gridTemplateColumns: 'minmax(0, 1fr)',
-          gap: '0.9rem',
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '0.85rem',
-            paddingBottom: '0.8rem',
-            borderBottom: '1px solid rgba(217, 179, 114, 0.18)',
-          }}
-        >
+      {/* Precision 1.25-Year Vernier Stepper Bar */}
+      {has64 && (
+        <div className="ap-cha-vernier-controls">
+          <div className="ap-cha-step-group">
+            <button
+              type="button"
+              className="ap-cha-step-btn"
+              disabled={safePointIdx <= 0}
+              onClick={() => selectPoint(safePointIdx - 1)}
+              aria-label="Previous 1.25-year milestone"
+            >
+              <ChevronLeft size={15} strokeWidth={1.8} />
+              <span>-1.25 yr</span>
+            </button>
+            <button
+              type="button"
+              className="ap-cha-step-btn"
+              disabled={safePointIdx >= 63}
+              onClick={() => selectPoint(safePointIdx + 1)}
+              aria-label="Next 1.25-year milestone"
+            >
+              <span>+1.25 yr</span>
+              <ChevronRight size={15} strokeWidth={1.8} />
+            </button>
+          </div>
+          <span className="ap-cha-scrub-hint">
+            Drag along the arc or use Left / Right arrows across all 64 precision windows
+          </span>
+        </div>
+      )}
+
+      {/* De-Boxified Warm Hairline & Radial Obsidian Reading Pedestal */}
+      <div className="ap-cha-readout">
+        <div className="ap-cha-readout-head">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
             <span
               style={{
@@ -490,19 +689,21 @@ export function CelestialHorizonArc({
                 justifyContent: 'center',
               }}
             >
-              <ArcanaSigil number={activeCycle.arcana} size={32} tone="brass" decorative />
+              <ArcanaSigil number={displayArcanaNum} size={32} tone="brass" decorative />
             </span>
             <div>
               <div
                 style={{
-                  fontSize: '0.82rem',
+                  fontSize: '0.84rem',
                   fontStyle: 'italic',
                   fontFamily: 'Cormorant Garamond, Georgia, serif',
                   color: '#D9B372',
                   ...numeralStyle,
                 }}
               >
-                {`Ages ${activeCycle.startAge}–${activeCycle.endAge} Horizon Cycle`}
+                {activePoint
+                  ? `Ages ${formatAgeNumber(activePoint.startAge)}–${formatAgeNumber(activePoint.endAge)} Precision Window | Decade ${activeCycle.startAge}–${activeCycle.endAge}`
+                  : `Ages ${activeCycle.startAge}–${activeCycle.endAge} Horizon Cycle`}
               </div>
               <h3
                 style={{
@@ -519,24 +720,52 @@ export function CelestialHorizonArc({
             </div>
           </div>
 
-          {/* Transparent Origin Vertex Formula Badge */}
-          <div
-            style={{
-              padding: '0.38rem 0.78rem',
-              borderRadius: '999px',
-              background: 'rgba(6, 12, 10, 0.8)',
-              border: '1px solid rgba(217, 179, 114, 0.32)',
-              fontSize: '0.82rem',
-              color: '#EAD29B',
-              ...numeralStyle,
-            }}
-          >
-            {`${activeCycle.fromNode} (${fromNode.value}) + ${activeCycle.toNode} (${toNode.value}) \u2192 ${activeCycle.arcana}`}
+          {/* Transparent Exact Parent Formula Readout */}
+          <div className="ap-cha-formula-pill">
+            {activePoint
+              ? formatReadableFormula(activePoint.formula)
+              : `${activeCycle.fromNode} (${fromNode.value}) + ${activeCycle.toNode} (${toNode.value}) -> ${activeCycle.arcana}`}
           </div>
         </div>
 
+        {/* Clickable 8-step 1.25-year precision strip for the active decade */}
+        {activeDecadeSubpoints.length === 8 && (
+          <div
+            className="ap-cha-subpoint-strip"
+            role="tablist"
+            aria-label={`Eight 1.25-year intervals inside ages ${activeCycle.startAge} to ${activeCycle.endAge}`}
+          >
+            {activeDecadeSubpoints.map((pt) => {
+              const isSelectedPt = pt.index === safePointIdx;
+              const isHerePt = activeAgePoint?.index === pt.index;
+              return (
+                <button
+                  key={pt.index}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelectedPt}
+                  className={[
+                    'ap-cha-subpoint-chip',
+                    isSelectedPt ? 'is-active' : '',
+                    isHerePt ? 'is-here' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  onClick={() => selectPoint(pt.index)}
+                >
+                  <span>{formatAgeNumber(pt.startAge)}</span>
+                  <span aria-hidden="true" style={{ opacity: 0.45 }}>|</span>
+                  <strong style={{ color: isSelectedPt ? '#FFF3CE' : '#E6C682' }}>
+                    {pt.arcana}
+                  </strong>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         <p style={{ margin: 0, fontSize: '0.98rem', lineHeight: 1.6, color: '#ECE5D6' }}>
-          {activeCycle.theme}
+          {activeCycle.theme} {activeArcana.annualTheme}
         </p>
 
         <p
@@ -544,48 +773,28 @@ export function CelestialHorizonArc({
             margin: 0,
             fontSize: '0.9rem',
             lineHeight: 1.55,
-            color: '#BEB6A6',
+            color: '#C7BEA9',
             fontStyle: 'italic',
           }}
         >
-          {`Grounded practice: ${activeArcana.firstAction}`}
+          {`7-Day Micro-Practice: ${activeArcana.weeklyMicroPractice}`}
         </p>
 
         {onInspectVertex && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem', paddingTop: '0.15rem' }}>
             <button
               type="button"
-              onClick={() => onInspectVertex(activeCycle.fromNode)}
-              style={{
-                minHeight: '36px',
-                padding: '0.3rem 0.72rem',
-                borderRadius: '5px',
-                background: 'rgba(10, 18, 15, 0.8)',
-                border: '1px solid rgba(217, 179, 114, 0.32)',
-                color: '#EAD29B',
-                fontSize: '0.82rem',
-                cursor: 'pointer',
-                ...numeralStyle,
-              }}
+              className="ap-cha-vertex-btn"
+              onClick={() => onInspectVertex(fromNodeId)}
             >
-              {`Inspect origin vertex ${activeCycle.fromNode} (${fromNode.value})`}
+              {`Inspect origin vertex ${fromNodeId} (${fromNode.value})`}
             </button>
             <button
               type="button"
-              onClick={() => onInspectVertex(activeCycle.toNode)}
-              style={{
-                minHeight: '36px',
-                padding: '0.3rem 0.72rem',
-                borderRadius: '5px',
-                background: 'rgba(10, 18, 15, 0.8)',
-                border: '1px solid rgba(217, 179, 114, 0.32)',
-                color: '#EAD29B',
-                fontSize: '0.82rem',
-                cursor: 'pointer',
-                ...numeralStyle,
-              }}
+              className="ap-cha-vertex-btn"
+              onClick={() => onInspectVertex(toNodeId)}
             >
-              {`Inspect destination vertex ${activeCycle.toNode} (${toNode.value})`}
+              {`Inspect destination vertex ${toNodeId} (${toNode.value})`}
             </button>
           </div>
         )}
