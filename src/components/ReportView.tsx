@@ -1,0 +1,663 @@
+import { Download, Printer } from 'lucide-react';
+import type { MatrixChart, NodeId } from '../types/matrix';
+import { ALL_NODE_IDS } from '../lib/matrix';
+import { getArcana } from '../data/arcana';
+import { describeKarmicTail } from '../data/karmicTails';
+import { COMPATIBILITY_DATA, describeBalanceBridge } from '../data/compatibility';
+import { OctagramSvg } from './OctagramSvg';
+import { ArcanaSigil } from './ArcanaSigils';
+import { WaxSealSvg } from './WaxSealSvg';
+
+export interface ReportViewProps {
+  soloChartA: MatrixChart;
+  soloChartB?: MatrixChart | null;
+  compatibilityChart?: MatrixChart | null;
+  editionLabel: string;
+  selectedNodeId?: NodeId | null;
+  onSelectNode?: (chart: MatrixChart, nodeId: NodeId) => void;
+  onOpenPoster?: (chart: MatrixChart) => void;
+  supportEmail?: string;
+}
+
+const APPENDIX_NODE_CODES: Record<NodeId, string> = {
+  A: 'A',
+  B: 'B',
+  C: 'C',
+  D: 'D',
+  E: 'E',
+  F: 'F',
+  G: 'G',
+  H: 'H',
+  I: 'I',
+  S: 'S',
+  A1: 'A1',
+  A2: 'A2',
+  B1: 'B1',
+  B2: 'B2',
+  C1: 'C1',
+  C2: 'C2',
+  D1: 'D1',
+  D2: 'D2',
+  leftHeart: 'H1',
+  topHeart: 'H2',
+  L: 'L',
+  M: 'M',
+  K: 'K',
+  sky: 'Sky',
+  earth: 'Earth',
+  personalPurpose: 'P1',
+  maleLine: 'M-Line',
+  femaleLine: 'F-Line',
+  socialPurpose: 'P2',
+  spiritualPurpose: 'P3',
+  planetaryPurpose: 'P4',
+};
+
+function formatAppendixFormula(formula: string): string {
+  return formula
+    .replace(/\bplanetaryPurpose\b/g, 'P4')
+    .replace(/\bspiritualPurpose\b/g, 'P3')
+    .replace(/\bsocialPurpose\b/g, 'P2')
+    .replace(/\bpersonalPurpose\b/g, 'P1')
+    .replace(/\bfemaleLine\b/g, 'F-Line')
+    .replace(/\bmaleLine\b/g, 'M-Line')
+    .replace(/\bleftHeart\b/g, 'H1')
+    .replace(/\btopHeart\b/g, 'H2')
+    .replace(/\bsky\b/g, 'Sky')
+    .replace(/\bearth\b/g, 'Earth');
+}
+
+function ChapterCrest({
+  number,
+  tone = 'copper',
+  title,
+  subtitle,
+}: {
+  number: number;
+  tone?: 'ink' | 'copper' | 'brass' | 'sage';
+  title: string;
+  subtitle?: string;
+}) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+      <div
+        style={{
+          width: 48,
+          height: 48,
+          borderRadius: '50%',
+          border: '1px solid var(--etch-rule-strong)',
+          background: 'var(--linen-elevated)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexShrink: 0,
+        }}
+        aria-hidden="true"
+      >
+        <ArcanaSigil number={number} size={30} tone={tone} decorative />
+      </div>
+      <div>
+        <h3 style={{ color: 'var(--etch-ink)' }}>{title}</h3>
+        {subtitle && (
+          <span
+            className="tabular"
+            style={{ fontSize: '0.84rem', color: 'var(--etch-muted)', display: 'block', marginTop: '0.08rem' }}
+          >
+            {subtitle}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function SoloMonographChapters({
+  chart,
+  headingPrefix,
+  onSelectNode,
+}: {
+  chart: MatrixChart;
+  headingPrefix?: string;
+  onSelectNode?: (chart: MatrixChart, nodeId: NodeId) => void;
+}) {
+  const core = getArcana(chart.nodes.E.value);
+  const personality = getArcana(chart.nodes.A.value);
+  const talent = getArcana(chart.nodes.B.value);
+  const material = getArcana(chart.nodes.C.value);
+  const tail = describeKarmicTail(
+    chart.karmicTail.inner,
+    chart.karmicTail.middle,
+    chart.karmicTail.outer
+  );
+  const bridge = describeBalanceBridge(
+    chart.nodes.L.value,
+    chart.nodes.K.value,
+    chart.nodes.M.value
+  );
+  const loveArcana = getArcana(chart.nodes.L.value);
+  const moneyArcana = getArcana(chart.nodes.K.value);
+  const personalPurpose = getArcana(chart.nodes.personalPurpose.value);
+  const socialPurpose = getArcana(chart.nodes.socialPurpose.value);
+  const spiritualPurpose = getArcana(chart.nodes.spiritualPurpose.value);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+      {/* Solo Opening Plate & Core Arcana */}
+      <div className="ap-monograph-section">
+        <div className="ap-split-2" style={{ alignItems: 'center' }}>
+          <div className="ap-reading-block">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem', marginBottom: '0.85rem' }}>
+              <div className="ap-sigil-cartouche" aria-hidden="true">
+                <ArcanaSigil number={core.number} size={42} tone="copper" decorative />
+              </div>
+              <div>
+                <span
+                  className="font-display"
+                  style={{ fontStyle: 'italic', color: 'var(--brass-deep)', fontSize: '1rem', display: 'block' }}
+                >
+                  {headingPrefix ? `${headingPrefix} folio` : 'Personal folio'}
+                </span>
+                <h2 style={{ color: 'var(--etch-ink)', marginTop: '0.1rem' }}>{chart.label}</h2>
+                {chart.birthDateSummary && (
+                  <p className="tabular" style={{ fontSize: '0.88rem', marginTop: '0.12rem' }}>
+                    Reference date: {chart.birthDateSummary}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <p>
+              <strong style={{ color: 'var(--etch-ink)' }}>
+                Core center {core.roman} ({core.number}), {core.title}:
+              </strong>{' '}
+              {core.essence}
+            </p>
+            <p style={{ marginTop: '0.6rem' }}>{core.upright}</p>
+
+            <div className="ap-inlay is-copper" style={{ marginTop: '0.95rem' }}>
+              <strong style={{ fontSize: '0.86rem', color: 'var(--copper)' }}>Reflection prompt</strong>
+              <p style={{ fontStyle: 'italic', marginTop: '0.18rem', fontSize: '0.94rem' }}>
+                {core.reflectionPrompt}
+              </p>
+            </div>
+          </div>
+
+          <div className="ap-plate-wrap" style={{ maxWidth: '410px' }}>
+            <div className="ap-plate-frame" style={{ boxShadow: '0 14px 32px -12px rgba(24, 22, 20, 0.22)' }}>
+              <OctagramSvg
+                chart={chart}
+                plateTheme="linen"
+                compact
+                selectedNodeId={null}
+                interactive={Boolean(onSelectNode)}
+                onSelectNode={(nodeId) => onSelectNode?.(chart, nodeId)}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Outer Vertices Summary */}
+      <div className="ap-monograph-section">
+        <ChapterCrest
+          number={personality.number}
+          tone="ink"
+          title="Three foundational vertices"
+          subtitle={`Day A ${personality.number} | Month B ${talent.number} | Year C ${material.number}`}
+        />
+        <div className="ap-split-2" style={{ marginTop: '1.15rem', gap: '1.5rem 2.25rem' }}>
+          <div className="ap-reading-block">
+            <strong className="font-display" style={{ fontSize: '1.22rem', color: 'var(--etch-ink)' }}>
+              Day vertex A — {personality.number} {personality.title}
+            </strong>
+            <p style={{ marginTop: '0.28rem', fontSize: '0.93rem' }}>{personality.essence}</p>
+            <p style={{ marginTop: '0.32rem', fontSize: '0.89rem' }}>
+              Shadow pattern to notice: {personality.shadow}
+            </p>
+          </div>
+          <div className="ap-reading-block">
+            <strong className="font-display" style={{ fontSize: '1.22rem', color: 'var(--etch-ink)' }}>
+              Month vertex B — {talent.number} {talent.title}
+            </strong>
+            <p style={{ marginTop: '0.28rem', fontSize: '0.93rem' }}>{talent.essence}</p>
+            <p style={{ marginTop: '0.32rem', fontSize: '0.89rem' }}>
+              Talent triad (<span className="tabular">{chart.talents.join('-')}</span>): {talent.firstAction}
+            </p>
+          </div>
+          <div className="ap-reading-block">
+            <strong className="font-display" style={{ fontSize: '1.22rem', color: 'var(--etch-ink)' }}>
+              Year vertex C — {material.number} {material.title}
+            </strong>
+            <p style={{ marginTop: '0.28rem', fontSize: '0.93rem' }}>{material.moneyTheme}</p>
+          </div>
+          <div className="ap-reading-block">
+            <strong className="font-display" style={{ fontSize: '1.22rem', color: 'var(--sage)' }}>
+              Karmic tail ({chart.karmicTail.key}) — {tail.title}
+            </strong>
+            <p style={{ marginTop: '0.28rem', fontSize: '0.93rem' }}>{tail.corePattern}</p>
+            <p style={{ marginTop: '0.32rem', fontSize: '0.89rem' }}>
+              Growth invitation: {tail.growthInvitation}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Karmic Tail Deep Dive */}
+      <div className="ap-monograph-section ap-reading-block">
+        <ChapterCrest
+          number={chart.karmicTail.middle}
+          tone="sage"
+          title={`Karmic tail in depth: ${tail.title}`}
+          subtitle={`Triad ${chart.karmicTail.key}`}
+        />
+        <p style={{ marginTop: '0.85rem' }}>{tail.shadowLoop}</p>
+        <p style={{ marginTop: '0.55rem' }}>
+          <strong style={{ color: 'var(--etch-ink)' }}>In close relationships:</strong> {tail.relationalEcho}
+        </p>
+        <p style={{ marginTop: '0.55rem' }}>
+          <strong style={{ color: 'var(--etch-ink)' }}>Grounded practice:</strong> {tail.firstPractice}
+        </p>
+        <div className="ap-inlay is-sage" style={{ marginTop: '0.9rem' }}>
+          <strong style={{ fontSize: '0.86rem', color: 'var(--sage)' }}>Journal question</strong>
+          <p style={{ fontStyle: 'italic', marginTop: '0.18rem', fontSize: '0.93rem' }}>
+            {tail.reflectionQuestion}
+          </p>
+        </div>
+      </div>
+
+      {/* Love & Money Bridge */}
+      <div className="ap-monograph-section">
+        <ChapterCrest
+          number={chart.nodes.M.value}
+          tone="copper"
+          title="Love, money, and the connecting bridge"
+          subtitle={`Love ${chart.loveLine.join('-')} | Money ${chart.moneyLine.join('-')}`}
+        />
+        <p style={{ marginTop: '0.75rem', maxWidth: '72ch' }}>
+          <strong style={{ color: 'var(--etch-ink)' }}>{bridge.headline}:</strong> {bridge.tensionNote}{' '}
+          {bridge.integrationCue}
+        </p>
+        <div className="ap-split-2" style={{ marginTop: '1.1rem' }}>
+          <div className="ap-reading-block">
+            <strong className="font-display" style={{ fontSize: '1.18rem', color: 'var(--copper)' }}>
+              Love line ({chart.loveLine.join('-')}) — {loveArcana.title}
+            </strong>
+            <p style={{ marginTop: '0.3rem', fontSize: '0.93rem' }}>{loveArcana.loveTheme}</p>
+          </div>
+          <div className="ap-reading-block">
+            <strong className="font-display" style={{ fontSize: '1.18rem', color: 'var(--etch-ink)' }}>
+              Money line ({chart.moneyLine.join('-')}) — {moneyArcana.title}
+            </strong>
+            <p style={{ marginTop: '0.3rem', fontSize: '0.93rem' }}>{moneyArcana.moneyTheme}</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Three Purposes Synthesis */}
+      <div className="ap-monograph-section">
+        <ChapterCrest
+          number={personalPurpose.number}
+          tone="brass"
+          title="Three purposes synthesis"
+          subtitle={`Personal ${personalPurpose.number} | Social ${socialPurpose.number} | Spiritual ${spiritualPurpose.number}`}
+        />
+        <div className="ap-table-wrap" style={{ marginTop: '0.9rem' }}>
+          <table className="ap-table">
+            <thead>
+              <tr>
+                <th>Horizon</th>
+                <th className="num">Arcana</th>
+                <th>Archetype</th>
+                <th>Reflective direction</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Personal (Sky + Earth)</td>
+                <td className="num">{personalPurpose.number}</td>
+                <td>{personalPurpose.title}</td>
+                <td>{personalPurpose.purposeTheme}</td>
+              </tr>
+              <tr>
+                <td>Social (Ancestral lines)</td>
+                <td className="num">{socialPurpose.number}</td>
+                <td>{socialPurpose.title}</td>
+                <td>{socialPurpose.purposeTheme}</td>
+              </tr>
+              <tr>
+                <td>Spiritual synthesis</td>
+                <td className="num">{spiritualPurpose.number}</td>
+                <td>{spiritualPurpose.title}</td>
+                <td>{spiritualPurpose.purposeTheme}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Age Cycles */}
+      <div className="ap-monograph-section ap-print-keep-together">
+        <h3 style={{ color: 'var(--etch-ink)' }}>Age cycles from 0 to 80 years</h3>
+        <div className="ap-table-wrap" style={{ marginTop: '0.75rem' }}>
+          <table className="ap-table">
+            <thead>
+              <tr>
+                <th>Span</th>
+                <th className="num">Arcana</th>
+                <th>Archetype</th>
+                <th>Theme for reflection</th>
+              </tr>
+            </thead>
+            <tbody>
+              {chart.ageCycles.map((cycle) => {
+                const entry = getArcana(cycle.arcana);
+                return (
+                  <tr key={`${cycle.startAge}-${cycle.endAge}`}>
+                    <td className="tabular" style={{ whiteSpace: 'nowrap' }}>
+                      {cycle.startAge}–{cycle.endAge}
+                    </td>
+                    <td className="num">{cycle.arcana}</td>
+                    <td style={{ whiteSpace: 'nowrap' }}>{entry.title}</td>
+                    <td>{cycle.theme}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* 7 Symbolic Reflection Centers */}
+      <div className="ap-monograph-section ap-print-keep-together">
+        <h3 style={{ color: 'var(--etch-ink)' }}>Seven symbolic reflection centers</h3>
+        <p style={{ fontSize: '0.88rem', marginTop: '0.25rem' }}>
+          Cultural imagery only — these centers describe reflective themes rather than bodily or medical conditions.
+        </p>
+        <div className="ap-table-wrap" style={{ marginTop: '0.75rem' }}>
+          <table className="ap-table">
+            <thead>
+              <tr>
+                <th>Center</th>
+                <th className="num">Physical</th>
+                <th className="num">Emotional</th>
+                <th className="num">Synthesis</th>
+                <th>Reflection lens</th>
+              </tr>
+            </thead>
+            <tbody>
+              {chart.chakras.map((row) => (
+                <tr key={row.index}>
+                  <td style={{ whiteSpace: 'nowrap' }}>
+                    <strong style={{ color: 'var(--etch-ink)' }}>{row.sanskrit}</strong>
+                    <span style={{ display: 'block', fontSize: '0.82rem', color: 'var(--etch-muted)' }}>
+                      {row.reflectionArea}
+                    </span>
+                  </td>
+                  <td className="num">{row.physicalArcana}</td>
+                  <td className="num">{row.emotionalArcana}</td>
+                  <td className="num" style={{ fontWeight: 600, color: 'var(--copper)' }}>
+                    {row.synthesisArcana}
+                  </td>
+                  <td>{row.reflectionNote}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function ReportView({
+  soloChartA,
+  soloChartB,
+  compatibilityChart,
+  editionLabel,
+  selectedNodeId = null,
+  onSelectNode,
+  onOpenPoster,
+  supportEmail = 'hello@arcanapair.com',
+}: ReportViewProps) {
+  const compatEntry = compatibilityChart
+    ? COMPATIBILITY_DATA[compatibilityChart.nodes.E.value]
+    : null;
+  const compatTail = compatibilityChart
+    ? describeKarmicTail(
+        compatibilityChart.karmicTail.inner,
+        compatibilityChart.karmicTail.middle,
+        compatibilityChart.karmicTail.outer
+      )
+    : null;
+  const compatBridge = compatibilityChart
+    ? describeBalanceBridge(
+        compatibilityChart.nodes.L.value,
+        compatibilityChart.nodes.K.value,
+        compatibilityChart.nodes.M.value
+      )
+    : null;
+
+  const appendixChart = compatibilityChart ?? soloChartA;
+
+  return (
+    <article className="ap-report">
+      {/* Masthead */}
+      <div
+        style={{
+          borderBottom: '2px solid var(--etch-ink)',
+          paddingBottom: '1.35rem',
+          display: 'flex',
+          flexWrap: 'wrap',
+          justifyContent: 'space-between',
+          alignItems: 'flex-end',
+          gap: '1rem',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+          <div className="no-print" aria-hidden="true">
+            <WaxSealSvg
+              size={58}
+              variant="crimson"
+              monogram={getArcana((compatibilityChart ?? soloChartA).nodes.E.value).roman}
+            />
+          </div>
+          <div>
+            <span
+              className="font-display"
+              style={{ fontStyle: 'italic', color: 'var(--copper)', fontSize: '1.1rem', display: 'block' }}
+            >
+              {editionLabel}
+            </span>
+            <h1 style={{ marginTop: '0.15rem', color: 'var(--etch-ink)' }}>
+              {compatibilityChart ? compatibilityChart.label : soloChartA.label}
+            </h1>
+            <p style={{ marginTop: '0.35rem', fontSize: '0.94rem' }}>
+              22 Arcana cultural numerology monograph calculated deterministically under Rule v1.0.
+            </p>
+          </div>
+        </div>
+
+        <div className="no-print" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem' }}>
+          <button
+            type="button"
+            className="ap-btn ap-btn-ink"
+            onClick={() => window.print()}
+          >
+            <Printer size={16} strokeWidth={1.6} />
+            Print / Save as PDF
+          </button>
+          {onOpenPoster && (
+            <button
+              type="button"
+              className="ap-btn ap-btn-linen"
+              onClick={() => onOpenPoster(compatibilityChart ?? soloChartA)}
+            >
+              <Download size={16} strokeWidth={1.6} />
+              Export 9:16 Poster PNG
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Compatibility Chapter first when present */}
+      {compatibilityChart && compatEntry && compatTail && compatBridge && (
+        <section className="ap-monograph-section">
+          <div className="ap-split-2" style={{ alignItems: 'center' }}>
+            <div className="ap-reading-block">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem', marginBottom: '0.85rem' }}>
+                <div className="ap-sigil-cartouche" aria-hidden="true">
+                  <ArcanaSigil number={compatibilityChart.nodes.E.value} size={42} tone="copper" decorative />
+                </div>
+                <div>
+                  <span className="ap-tag ap-tag-copper">Merged-vertices compatibility</span>
+                  <h2 style={{ marginTop: '0.32rem', color: 'var(--etch-ink)' }}>
+                    {compatEntry.unionTitle}
+                  </h2>
+                </div>
+              </div>
+
+              <p>
+                <strong style={{ color: 'var(--etch-ink)' }}>
+                  Shared core {compatibilityChart.nodes.E.value} ({getArcana(compatibilityChart.nodes.E.value).title}):
+                </strong>{' '}
+                {compatEntry.gift}
+              </p>
+              <p style={{ marginTop: '0.6rem' }}>
+                <strong style={{ color: 'var(--etch-ink)' }}>Recurring friction:</strong> {compatEntry.friction}
+              </p>
+              <div className="ap-inlay is-copper" style={{ marginTop: '0.85rem' }}>
+                <strong style={{ fontSize: '0.88rem', color: 'var(--copper)' }}>Communication cue</strong>
+                <p style={{ marginTop: '0.18rem', fontSize: '0.94rem' }}>{compatEntry.communicationCue}</p>
+              </div>
+              <p style={{ marginTop: '0.7rem' }}>
+                <strong style={{ color: 'var(--etch-ink)' }}>Shared money style:</strong> {compatEntry.sharedMoneyStyle}
+              </p>
+              <p style={{ marginTop: '0.5rem' }}>
+                <strong style={{ color: 'var(--etch-ink)' }}>Date-night prompt:</strong> {compatEntry.dateNightPrompt}
+              </p>
+              {compatibilityChart.alternateCenterNote && (
+                <div className="ap-inlay is-sage" style={{ marginTop: '0.9rem' }}>
+                  <strong style={{ fontSize: '0.85rem', color: 'var(--sage)' }}>
+                    Why calculators sometimes differ
+                  </strong>
+                  <p style={{ fontSize: '0.87rem', marginTop: '0.18rem' }}>
+                    {compatibilityChart.alternateCenterNote.explanation}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="ap-plate-wrap" style={{ maxWidth: '430px' }}>
+              <div className="ap-plate-frame" style={{ boxShadow: '0 14px 32px -12px rgba(24, 22, 20, 0.22)' }}>
+                <OctagramSvg
+                  chart={compatibilityChart}
+                  plateTheme="linen"
+                  compact
+                  selectedNodeId={selectedNodeId}
+                  interactive={Boolean(onSelectNode)}
+                  onSelectNode={(nodeId) => onSelectNode?.(compatibilityChart, nodeId)}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="ap-split-2" style={{ marginTop: '1.6rem' }}>
+            <div className="ap-reading-block">
+              <strong className="font-display" style={{ fontSize: '1.18rem', color: 'var(--sage)' }}>
+                Shared karmic tail ({compatibilityChart.karmicTail.key}) — {compatTail.title}
+              </strong>
+              <p style={{ marginTop: '0.28rem', fontSize: '0.93rem' }}>{compatTail.relationalEcho}</p>
+            </div>
+            <div className="ap-reading-block">
+              <strong className="font-display" style={{ fontSize: '1.18rem', color: 'var(--copper)' }}>
+                {compatBridge.headline}
+              </strong>
+              <p style={{ marginTop: '0.28rem', fontSize: '0.93rem' }}>{compatBridge.integrationCue}</p>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Partner A Solo Monograph */}
+      <div className={compatibilityChart ? 'print-break-before' : ''}>
+        <SoloMonographChapters
+          chart={soloChartA}
+          headingPrefix={soloChartB ? 'Partner A' : undefined}
+          onSelectNode={onSelectNode}
+        />
+      </div>
+
+      {/* Partner B Solo Monograph */}
+      {soloChartB && (
+        <div className="print-break-before">
+          <SoloMonographChapters
+            chart={soloChartB}
+            headingPrefix="Partner B"
+            onSelectNode={onSelectNode}
+          />
+        </div>
+      )}
+
+      {/* Complete Rule v1.0 Calculation Appendix */}
+      <section className="ap-monograph-section print-break-before">
+        <h2 style={{ color: 'var(--etch-ink)' }}>Rule v1.0 calculation appendix</h2>
+        <p style={{ marginTop: '0.35rem', maxWidth: '72ch' }}>
+          Every Arcana value shown in this monograph is deterministically derived from the matrix vertices below
+          ({appendixChart.label}). Digit sums reduce until the result falls between 1 and 22.
+        </p>
+        <div className="ap-table-wrap" style={{ marginTop: '0.85rem' }}>
+          <table className="ap-table ap-appendix-table">
+            <thead>
+              <tr>
+                <th>Node</th>
+                <th>Label</th>
+                <th className="num">Value</th>
+                <th>Formula</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ALL_NODE_IDS.map((id) => {
+                const node = appendixChart.nodes[id];
+                return (
+                  <tr key={id}>
+                    <td className="tabular" style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+                      {APPENDIX_NODE_CODES[id]}
+                    </td>
+                    <td>{node.label}</td>
+                    <td className="num" style={{ fontWeight: 600, color: 'var(--copper)' }}>{node.value}</td>
+                    <td className="tabular" style={{ fontSize: '0.86rem' }}>
+                      {formatAppendixFormula(node.formula)}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Refund & Reflection Colophon */}
+      <section
+        className="ap-report-colophon"
+        style={{
+          borderTop: '1px solid var(--etch-rule-strong)',
+          paddingTop: '1.15rem',
+          marginTop: '0.9rem',
+          fontSize: '0.87rem',
+          color: 'var(--etch-muted)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '0.4rem',
+        }}
+      >
+        <p>
+          <strong style={{ color: 'var(--etch-ink)' }}>Cultural reflection notice:</strong> ArcanaPair applies traditional 22 Arcana numeric archetypes for personal reflection and conversation. It makes no predictive, medical, diagnostic, legal, or financial claims.
+        </p>
+        <p>
+          <strong style={{ color: 'var(--etch-ink)' }}>7-day refund policy:</strong> Paid editions are covered by a 7-day refund policy with no hidden conditions. Contact{' '}
+          <a href={`mailto:${supportEmail}`}>{supportEmail}</a> with your order reference if a report does not meet your expectations.
+        </p>
+      </section>
+    </article>
+  );
+}

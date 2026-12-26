@@ -1,0 +1,1720 @@
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import type { KeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
+import type { MatrixChart, NodeId } from '../types/matrix';
+import { ROMAN_NUMERALS } from '../lib/matrix';
+import { getArcana } from '../data/arcana';
+
+export type OrreryZone = 'all' | 'core' | 'karmic' | 'love_money' | 'talents' | 'purposes';
+export type OrreryVariant = 'orrery' | 'linen';
+
+export interface OrreryAstrolabeProps {
+  chart: MatrixChart;
+  selectedNodeId?: NodeId | null;
+  activeZone?: OrreryZone;
+  variant?: OrreryVariant;
+  revealKey?: string | number;
+  pairUnsealBurst?: boolean;
+  onSelectNode?: (id: NodeId) => void;
+  onHoverNode?: (id: NodeId | null) => void;
+  className?: string;
+}
+
+interface OrreryNodeCoord {
+  x: number;
+  y: number;
+  radius: number;
+  tier: 'center' | 'primary' | 'corner' | 'inner' | 'heart' | 'bridge';
+}
+
+const VIEW_SIZE = 680;
+const CX = 340;
+const CY = 340;
+
+const OUTER_R = 207;
+const INNER_1_R = 160;
+const INNER_2_R = 114;
+const HEART_R = 74;
+const SQ_OFFSET = OUTER_R * Math.SQRT1_2; // 146.37
+
+const D2_Y = CY + INNER_2_R; // 454
+const C2_X = CX + INNER_2_R; // 454
+
+const ORRERY_COORDS: Partial<Record<NodeId, OrreryNodeCoord>> = {
+  // Core & Primary Personal Diamond vertices (Rule v1.0: A left, B top, C right, D bottom, E center)
+  E: { x: CX, y: CY, radius: 30, tier: 'center' },
+  A: { x: CX - OUTER_R, y: CY, radius: 23.5, tier: 'primary' },
+  B: { x: CX, y: CY - OUTER_R, radius: 23.5, tier: 'primary' },
+  C: { x: CX + OUTER_R, y: CY, radius: 23.5, tier: 'primary' },
+  D: { x: CX, y: CY + OUTER_R, radius: 23.5, tier: 'primary' },
+
+  // Ancestral Square corners (F NW, G NE, H SE, I SW)
+  F: { x: CX - SQ_OFFSET, y: CY - SQ_OFFSET, radius: 16.5, tier: 'corner' },
+  G: { x: CX + SQ_OFFSET, y: CY - SQ_OFFSET, radius: 16.5, tier: 'corner' },
+  H: { x: CX + SQ_OFFSET, y: CY + SQ_OFFSET, radius: 16.5, tier: 'corner' },
+  I: { x: CX - SQ_OFFSET, y: CY + SQ_OFFSET, radius: 16.5, tier: 'corner' },
+
+  // Inner Axis Ring 1
+  A1: { x: CX - INNER_1_R, y: CY, radius: 12.8, tier: 'inner' },
+  B1: { x: CX, y: CY - INNER_1_R, radius: 12.8, tier: 'inner' },
+  C1: { x: CX + INNER_1_R, y: CY, radius: 12.8, tier: 'inner' },
+  D1: { x: CX, y: CY + INNER_1_R, radius: 12.8, tier: 'inner' },
+
+  // Inner Axis Ring 2
+  A2: { x: CX - INNER_2_R, y: CY, radius: 12.8, tier: 'inner' },
+  B2: { x: CX, y: CY - INNER_2_R, radius: 12.8, tier: 'inner' },
+  C2: { x: C2_X, y: CY, radius: 12.8, tier: 'inner' },
+  D2: { x: CX, y: D2_Y, radius: 12.8, tier: 'inner' },
+
+  // Heart nodes
+  leftHeart: { x: CX - HEART_R, y: CY, radius: 10.8, tier: 'heart' },
+  topHeart: { x: CX, y: CY - HEART_R, radius: 10.8, tier: 'heart' },
+
+  // Love & Money Bridge Diagonal: D2 -> L -> M -> K -> C2
+  L: { x: CX + INNER_2_R * 0.25, y: D2_Y - INNER_2_R * 0.25, radius: 11.4, tier: 'bridge' },
+  M: { x: CX + INNER_2_R * 0.5, y: D2_Y - INNER_2_R * 0.5, radius: 12.4, tier: 'bridge' },
+  K: { x: CX + INNER_2_R * 0.75, y: D2_Y - INNER_2_R * 0.75, radius: 11.4, tier: 'bridge' },
+};
+
+const RENDERED_NODE_IDS: NodeId[] = [
+  'A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'D1', 'D2',
+  'leftHeart', 'topHeart',
+  'L', 'M', 'K',
+  'F', 'G', 'H', 'I',
+  'A', 'B', 'C', 'D',
+  'E',
+];
+
+const KARMIC_IDS = new Set<NodeId>(['D', 'D1', 'D2']);
+const BRIDGE_IDS = new Set<NodeId>(['D2', 'L', 'M', 'K', 'C2']);
+const TALENT_IDS = new Set<NodeId>(['B', 'B1', 'B2']);
+const CORE_IDS = new Set<NodeId>(['E', 'A', 'B', 'C', 'D']);
+const PURPOSE_IDS = new Set<NodeId>(['A', 'B', 'C', 'D', 'F', 'G', 'H', 'I']);
+
+/**
+ * Generates a crisp precision watchmaker gear path with involute-inspired trapezoidal teeth.
+ */
+function buildGearPath(
+  cx: number,
+  cy: number,
+  teeth: number,
+  rootR: number,
+  tipR: number
+): string {
+  const step = (Math.PI * 2) / teeth;
+  const parts: string[] = [];
+  for (let i = 0; i < teeth; i += 1) {
+    const a0 = i * step;
+    const a1 = a0 + step * 0.2;
+    const a2 = a0 + step * 0.32;
+    const a3 = a0 + step * 0.68;
+    const a4 = a0 + step * 0.8;
+
+    const p0x = (cx + Math.cos(a0) * rootR).toFixed(2);
+    const p0y = (cy + Math.sin(a0) * rootR).toFixed(2);
+    const p1x = (cx + Math.cos(a1) * rootR).toFixed(2);
+    const p1y = (cy + Math.sin(a1) * rootR).toFixed(2);
+    const p2x = (cx + Math.cos(a2) * tipR).toFixed(2);
+    const p2y = (cy + Math.sin(a2) * tipR).toFixed(2);
+    const p3x = (cx + Math.cos(a3) * tipR).toFixed(2);
+    const p3y = (cy + Math.sin(a3) * tipR).toFixed(2);
+    const p4x = (cx + Math.cos(a4) * rootR).toFixed(2);
+    const p4y = (cy + Math.sin(a4) * rootR).toFixed(2);
+
+    parts.push(`${i === 0 ? 'M' : 'L'} ${p0x},${p0y} L ${p1x},${p1y} L ${p2x},${p2y} L ${p3x},${p3y} L ${p4x},${p4y}`);
+  }
+  parts.push('Z');
+  return parts.join(' ');
+}
+
+const OUTER_GEAR_PATH = buildGearPath(CX, CY, 96, 248.5, 255.8);
+const INNER_GEAR_PATH = buildGearPath(CX, CY, 56, 49.5, 55.6);
+
+// 22 Unique Clockwise Roman numerals (XXII crowned at 12 o'clock, I..XXI proceeding clockwise)
+const ROMAN_BEZEL_ENTRIES = Array.from({ length: 22 }, (_, idx) => {
+  const num = idx === 0 ? 22 : idx; // 22 at 0 deg (top), 1 at +16.36 deg, ..., 21 at -16.36 deg
+  const deg = (idx * 360) / 22;
+  const rad = ((deg - 90) * Math.PI) / 180;
+  const x = Number((CX + Math.cos(rad) * 284).toFixed(2));
+  const y = Number((CY + Math.sin(rad) * 284).toFixed(2));
+
+  const sepDeg = ((idx - 0.5) * 360) / 22;
+  const sepRad = ((sepDeg - 90) * Math.PI) / 180;
+  const sepX1 = Number((CX + Math.cos(sepRad) * 264).toFixed(2));
+  const sepY1 = Number((CY + Math.sin(sepRad) * 264).toFixed(2));
+  const sepX2 = Number((CX + Math.cos(sepRad) * 304).toFixed(2));
+  const sepY2 = Number((CY + Math.sin(sepRad) * 304).toFixed(2));
+
+  return {
+    num,
+    roman: ROMAN_NUMERALS[num],
+    x,
+    y,
+    rotation: Number(deg.toFixed(2)),
+    sepX1,
+    sepY1,
+    sepX2,
+    sepY2,
+  };
+});
+
+// 72 precision brass astronomical degree ticks lining the recessed chamber wall
+const CHAMBER_TICKS = Array.from({ length: 72 }, (_, idx) => {
+  const deg = idx * 5;
+  const rad = ((deg - 90) * Math.PI) / 180;
+  const isCardinal = deg % 90 === 0;
+  const isOctant = deg % 45 === 0;
+  const isMajor = deg % 15 === 0;
+  const outer = 242;
+  const inner = isCardinal ? 232 : isOctant ? 234.5 : isMajor ? 236.5 : 238.5;
+  return {
+    deg,
+    x1: Number((CX + Math.cos(rad) * inner).toFixed(2)),
+    y1: Number((CY + Math.sin(rad) * inner).toFixed(2)),
+    x2: Number((CX + Math.cos(rad) * outer).toFixed(2)),
+    y2: Number((CY + Math.sin(rad) * outer).toFixed(2)),
+    width: isCardinal ? 1.4 : isOctant ? 1.05 : isMajor ? 0.8 : 0.55,
+    opacity: isCardinal ? 0.92 : isOctant ? 0.72 : isMajor ? 0.5 : 0.3,
+  };
+});
+
+// 8-point sculpted two-tone faceted central compass rose needles
+const COMPASS_NEEDLES = Array.from({ length: 8 }, (_, idx) => {
+  const deg = idx * 45;
+  const isCardinal = idx % 2 === 0;
+  const tipR = isCardinal ? 88 : 65;
+  const baseR = 33;
+  const halfBaseAngle = isCardinal ? 0.24 : 0.19;
+
+  const rad = ((deg - 90) * Math.PI) / 180;
+  const tipX = CX + Math.cos(rad) * tipR;
+  const tipY = CY + Math.sin(rad) * tipR;
+  const baseX = CX + Math.cos(rad) * baseR;
+  const baseY = CY + Math.sin(rad) * baseR;
+
+  const leftRad = rad - halfBaseAngle;
+  const rightRad = rad + halfBaseAngle;
+  const sideR = isCardinal ? 42 : 39;
+
+  const leftX = CX + Math.cos(leftRad) * sideR;
+  const leftY = CY + Math.sin(leftRad) * sideR;
+  const rightX = CX + Math.cos(rightRad) * sideR;
+  const rightY = CY + Math.sin(rightRad) * sideR;
+
+  return {
+    deg,
+    isCardinal,
+    lightPoly: `${tipX.toFixed(2)},${tipY.toFixed(2)} ${leftX.toFixed(2)},${leftY.toFixed(2)} ${baseX.toFixed(2)},${baseY.toFixed(2)}`,
+    darkPoly: `${tipX.toFixed(2)},${tipY.toFixed(2)} ${rightX.toFixed(2)},${rightY.toFixed(2)} ${baseX.toFixed(2)},${baseY.toFixed(2)}`,
+    ridgeX1: baseX.toFixed(2),
+    ridgeY1: baseY.toFixed(2),
+    ridgeX2: tipX.toFixed(2),
+    ridgeY2: tipY.toFixed(2),
+  };
+});
+
+// 8 micro brass intersection pins where Personal Diamond meets Ancestral Square
+const OCTAGRAM_PINS = Array.from({ length: 8 }, (_, idx) => {
+  const deg = idx * 45 + 22.5;
+  const rad = ((deg - 90) * Math.PI) / 180;
+  const pinR = OUTER_R / (Math.cos(Math.PI / 8) * Math.SQRT2); // exact octagram edge intersection radius (~158.4)
+  return {
+    deg,
+    x: Number((CX + Math.cos(rad) * pinR).toFixed(2)),
+    y: Number((CY + Math.sin(rad) * pinR).toFixed(2)),
+  };
+});
+
+function getHighlightSet(targetId: NodeId | null, chart: MatrixChart): {
+  nodes: Set<NodeId>;
+  edges: Array<[NodeId, NodeId]>;
+} {
+  const nodes = new Set<NodeId>();
+  const edges: Array<[NodeId, NodeId]> = [];
+  if (!targetId) return { nodes, edges };
+
+  const targetNode = chart.nodes[targetId];
+  const coord = ORRERY_COORDS[targetId];
+
+  if (coord) {
+    nodes.add(targetId);
+    for (const parent of targetNode?.parents ?? []) {
+      if (ORRERY_COORDS[parent]) {
+        nodes.add(parent);
+        edges.push([parent, targetId]);
+      }
+    }
+    return { nodes, edges };
+  }
+
+  // Handle all 9 composite/axis Rule v1.0 nodes cleanly
+  switch (targetId) {
+    case 'sky':
+      nodes.add('B');
+      nodes.add('D');
+      edges.push(['B', 'D']);
+      break;
+    case 'earth':
+      nodes.add('A');
+      nodes.add('C');
+      edges.push(['A', 'C']);
+      break;
+    case 'personalPurpose':
+      (['A', 'B', 'C', 'D'] as NodeId[]).forEach((n) => nodes.add(n));
+      edges.push(['B', 'D'], ['A', 'C']);
+      break;
+    case 'maleLine':
+      nodes.add('F');
+      nodes.add('H');
+      edges.push(['F', 'H']);
+      break;
+    case 'femaleLine':
+      nodes.add('G');
+      nodes.add('I');
+      edges.push(['G', 'I']);
+      break;
+    case 'socialPurpose':
+    case 'S':
+      (['F', 'G', 'H', 'I'] as NodeId[]).forEach((n) => nodes.add(n));
+      edges.push(['F', 'H'], ['G', 'I']);
+      break;
+    case 'spiritualPurpose':
+    case 'planetaryPurpose':
+      (['A', 'B', 'C', 'D', 'E'] as NodeId[]).forEach((n) => nodes.add(n));
+      edges.push(['A', 'C'], ['B', 'D']);
+      break;
+    default:
+      break;
+  }
+
+  return { nodes, edges };
+}
+
+function isNodeInZone(nodeId: NodeId, zone: OrreryZone): boolean {
+  if (zone === 'all') return true;
+  switch (zone) {
+    case 'core':
+      return CORE_IDS.has(nodeId);
+    case 'karmic':
+      return KARMIC_IDS.has(nodeId);
+    case 'love_money':
+      return BRIDGE_IDS.has(nodeId);
+    case 'talents':
+      return TALENT_IDS.has(nodeId);
+    case 'purposes':
+      return PURPOSE_IDS.has(nodeId);
+  }
+}
+
+function getZoneCameraTransform(zone: OrreryZone): string {
+  switch (zone) {
+    case 'core':
+      return 'translate(0px, 0px) scale(1.08)';
+    case 'karmic':
+      return 'translate(0px, -24px) scale(1.08)';
+    case 'talents':
+      return 'translate(0px, 24px) scale(1.08)';
+    case 'love_money':
+      return 'translate(-18px, -18px) scale(1.08)';
+    case 'purposes':
+      return 'translate(0px, 0px) scale(1.04)';
+    case 'all':
+    default:
+      return 'translate(0px, 0px) scale(1)';
+  }
+}
+
+function formatCompactProof(formula: string): string {
+  return formula
+    .replace(/^reduce22\([^)]+\)\s*=\s*/i, '')
+    .replace(/^[A-Za-z0-9_+\s]+\s*=\s*(?=\d)/, '')
+    .replace(/→/g, '->')
+    .trim();
+}
+
+export function OrreryAstrolabe({
+  chart,
+  selectedNodeId = null,
+  activeZone = 'all',
+  variant = 'orrery',
+  revealKey,
+  pairUnsealBurst = false,
+  onSelectNode,
+  onHoverNode,
+  className,
+}: OrreryAstrolabeProps) {
+  const [hoveredNodeId, setHoveredNodeId] = useState<NodeId | null>(null);
+  const [revealPhase, setRevealPhase] = useState<0 | 1 | 2>(0);
+  const [unsealActive, setUnsealActive] = useState<boolean>(false);
+  const [tilt, setTilt] = useState<{ rx: number; ry: number; sheenX: number; sheenY: number }>({
+    rx: 0,
+    ry: 0,
+    sheenX: 32,
+    sheenY: 22,
+  });
+  const [reducedMotion, setReducedMotion] = useState<boolean>(false);
+
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const prevRevealKeyRef = useRef<string | number | undefined>(revealKey);
+  const revealCountRef = useRef<number>(0);
+
+  const uid = useId().replace(/:/g, '');
+  const c = ORRERY_COORDS;
+  const isCompat = chart.kind === 'compatibility';
+  const isLinen = variant === 'linen';
+  const zoneActive = activeZone !== 'all';
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReducedMotion(mq.matches);
+    const onChange = (event: MediaQueryListEvent) => setReducedMotion(event.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    if (reducedMotion || revealKey === undefined || revealKey === prevRevealKeyRef.current) {
+      prevRevealKeyRef.current = revealKey;
+      setRevealPhase(0);
+      return;
+    }
+    prevRevealKeyRef.current = revealKey;
+    revealCountRef.current += 1;
+    setRevealPhase(revealCountRef.current % 2 === 1 ? 1 : 2);
+    const timer = window.setTimeout(() => setRevealPhase(0), 780);
+    return () => window.clearTimeout(timer);
+  }, [revealKey, reducedMotion]);
+
+  useEffect(() => {
+    if (reducedMotion || !pairUnsealBurst || !isCompat) {
+      setUnsealActive(false);
+      return;
+    }
+    setUnsealActive(true);
+    const timer = window.setTimeout(() => setUnsealActive(false), 980);
+    return () => window.clearTimeout(timer);
+  }, [pairUnsealBurst, isCompat, reducedMotion]);
+
+  const activeTraceId = hoveredNodeId ?? selectedNodeId;
+  const highlight = useMemo(() => getHighlightSet(activeTraceId, chart), [activeTraceId, chart]);
+
+  const ids = {
+    bezelBrass: `ap-or-bzl-${uid}`,
+    bezelRim: `ap-or-rim-${uid}`,
+    bezelSheen: `ap-or-shn-${uid}`,
+    gearGold: `ap-or-gear-${uid}`,
+    chamberBg: `ap-or-chm-${uid}`,
+    chamberVignette: `ap-or-vig-${uid}`,
+    chamberClip: `ap-or-clp-${uid}`,
+    compassLit: `ap-or-clit-${uid}`,
+    compassShade: `ap-or-cshd-${uid}`,
+    medDome: `ap-or-mdom-${uid}`,
+    medDomePrimary: `ap-or-mpri-${uid}`,
+    medDomeSelected: `ap-or-msel-${uid}`,
+    medBezel: `ap-or-mbzl-${uid}`,
+    copperArc: `ap-or-cop-${uid}`,
+    emeraldArc: `ap-or-emr-${uid}`,
+    emeraldAura: `ap-or-eaura-${uid}`,
+    copperAura: `ap-or-caura-${uid}`,
+    heartEnamel: `ap-or-hrt-${uid}`,
+    coinEnamel: `ap-or-con-${uid}`,
+    dropShadow: `ap-or-shd-${uid}`,
+    medShadow: `ap-or-mshd-${uid}`,
+    glowSoft: `ap-or-glw-${uid}`,
+    glowBloom: `ap-or-blm-${uid}`,
+    romanBevel: `ap-or-rbv-${uid}`,
+  };
+
+  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (reducedMotion || event.pointerType === 'touch') return;
+    const el = stageRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+
+    const nx = ((event.clientX - rect.left) / rect.width - 0.5) * 2; // -1..1
+    const ny = ((event.clientY - rect.top) / rect.height - 0.5) * 2; // -1..1
+    setTilt({
+      rx: Number((-ny * 4.3).toFixed(2)),
+      ry: Number((nx * 4.3).toFixed(2)),
+      sheenX: Math.round(50 + nx * 34),
+      sheenY: Math.round(50 + ny * 34),
+    });
+  };
+
+  const handlePointerLeave = () => {
+    setTilt({ rx: 0, ry: 0, sheenX: 32, sheenY: 22 });
+  };
+
+  const handleNodeEnter = (nodeId: NodeId) => {
+    setHoveredNodeId(nodeId);
+    onHoverNode?.(nodeId);
+  };
+
+  const handleNodeLeave = () => {
+    setHoveredNodeId(null);
+    onHoverNode?.(null);
+  };
+
+  const handleKeyDown = (event: KeyboardEvent, nodeId: NodeId) => {
+    if (!onSelectNode) return;
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      onSelectNode(nodeId);
+    }
+  };
+
+  const hoveredNode = hoveredNodeId ? chart.nodes[hoveredNodeId] : null;
+  const hoveredCoord = hoveredNodeId ? c[hoveredNodeId] : null;
+  const hoveredArcana = hoveredNode ? getArcana(hoveredNode.value) : null;
+  // Position proof pill opposite the hovered hemisphere so it NEVER covers the node being inspected
+  const proofOnTop = Boolean(hoveredCoord && hoveredCoord.y > CY + 40);
+
+  const numeralStyle = {
+    fontVariantNumeric: 'lining-nums tabular-nums',
+    fontFeatureSettings: '"lnum" 1, "tnum" 1',
+  } as const;
+
+  // Zone emphasis opacity orchestration
+  const baseGeomOpacity = zoneActive ? 0.24 : 1;
+  const axisOpacity = !zoneActive ? 0.85 : activeZone === 'core' || activeZone === 'purposes' ? 1 : 0.22;
+  const ancestralOpacity = !zoneActive ? 0.9 : activeZone === 'purposes' ? 1 : 0.24;
+  const diamondOpacity = !zoneActive ? 1 : activeZone === 'core' || activeZone === 'purposes' ? 1 : 0.28;
+  const karmicOpacity = !zoneActive ? 1 : activeZone === 'karmic' ? 1 : 0.24;
+  const bridgeOpacity = !zoneActive ? 1 : activeZone === 'love_money' ? 1 : 0.24;
+  const talentOpacity = !zoneActive ? 0.92 : activeZone === 'talents' ? 1 : 0.24;
+
+  const cameraTransform = reducedMotion ? 'none' : getZoneCameraTransform(activeZone);
+
+  const svgClasses = [
+    'ap-orrery-svg',
+    reducedMotion ? 'ap-orrery-static' : 'ap-orrery-living',
+    revealPhase === 1 ? 'ap-orrery-reveal-a' : revealPhase === 2 ? 'ap-orrery-reveal-b' : '',
+    unsealActive ? 'ap-orrery-unseal' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  return (
+    <div
+      ref={stageRef}
+      className={className}
+      data-orrery-variant={variant}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+      style={{
+        position: 'relative',
+        width: '100%',
+        maxWidth: '640px',
+        aspectRatio: '1 / 1',
+        margin: '0 auto',
+        perspective: '1150px',
+      }}
+    >
+      {/* 3D Tilt Specular Horological Body — ZERO square card box */}
+      <div
+        style={{
+          width: '100%',
+          height: '100%',
+          transform: reducedMotion
+            ? 'none'
+            : `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
+          transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)',
+          transformStyle: 'preserve-3d',
+          willChange: reducedMotion ? 'auto' : 'transform',
+        }}
+      >
+        <svg
+          viewBox={`0 0 ${VIEW_SIZE} ${VIEW_SIZE}`}
+          className={svgClasses}
+          style={{
+            width: '100%',
+            height: '100%',
+            display: 'block',
+            overflow: 'visible',
+          }}
+          role="img"
+          aria-label={
+            isCompat
+              ? `Celestial Orrery compatibility astrolabe for ${chart.label}. Shared center arcana ${chart.nodes.E.value}.`
+              : `Celestial Orrery astrolabe for ${chart.label}. Core arcana ${chart.nodes.E.value}, karmic tail ${chart.karmicTail.key}.`
+          }
+        >
+          <defs>
+            <style>{`
+              .ap-orrery-camera {
+                transform-origin: 340px 340px;
+                transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+              }
+              .ap-orrery-layer {
+                transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
+              }
+              .ap-orrery-node {
+                cursor: pointer;
+                outline: none;
+              }
+              .ap-orrery-node:focus-visible .ap-orrery-focus-ring {
+                opacity: 1;
+              }
+              .ap-orrery-living .ap-gear-outer {
+                transform-origin: 340px 340px;
+                animation: apGearCw 160s linear infinite;
+              }
+              .ap-orrery-living .ap-gear-inner {
+                transform-origin: 340px 340px;
+                animation: apGearCcw 110s linear infinite;
+              }
+              .ap-orrery-living .ap-energy-flow {
+                stroke-dasharray: 6 9;
+                animation: apEnergyFlow 2.1s linear infinite;
+              }
+              .ap-orrery-living .ap-ember-pulse {
+                animation: apEmberPulse 3.4s ease-in-out infinite;
+              }
+              .ap-orrery-living .ap-karmic-glow-breath {
+                animation: apAuraBreath 6.5s ease-in-out infinite;
+              }
+              .ap-orrery-reveal-a .ap-etch-line {
+                stroke-dasharray: 100;
+                animation: apOrreryEtchA 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+              }
+              .ap-orrery-reveal-b .ap-etch-line {
+                stroke-dasharray: 100;
+                animation: apOrreryEtchB 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+              }
+              .ap-orrery-unseal .ap-orbit-a {
+                transform-origin: 340px 340px;
+                animation: apOrreryOrbitA 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+              }
+              .ap-orrery-unseal .ap-orbit-b {
+                transform-origin: 340px 340px;
+                animation: apOrreryOrbitB 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+              }
+              .ap-orrery-unseal .ap-unseal-ring {
+                transform-origin: 340px 340px;
+                animation: apOrreryUnsealRing 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+              }
+              @keyframes apGearCw {
+                from { transform: rotate(0deg); }
+                to { transform: rotate(360deg); }
+              }
+              @keyframes apGearCcw {
+                from { transform: rotate(0deg); }
+                to { transform: rotate(-360deg); }
+              }
+              @keyframes apEnergyFlow {
+                from { stroke-dashoffset: 30; }
+                to { stroke-dashoffset: 0; }
+              }
+              @keyframes apEmberPulse {
+                0%, 100% { opacity: 0.65; }
+                50% { opacity: 1; }
+              }
+              @keyframes apAuraBreath {
+                0%, 100% { opacity: 0.72; }
+                50% { opacity: 1; }
+              }
+              @keyframes apOrreryEtchA {
+                0% { stroke-dashoffset: 100; opacity: 0.25; }
+                100% { stroke-dashoffset: 0; opacity: 1; }
+              }
+              @keyframes apOrreryEtchB {
+                0% { stroke-dashoffset: 100; opacity: 0.25; }
+                100% { stroke-dashoffset: 0; opacity: 1; }
+              }
+              @keyframes apOrreryOrbitA {
+                0% { transform: rotate(-20deg) scale(1.08); opacity: 0.2; }
+                100% { transform: rotate(0deg) scale(1); opacity: 1; }
+              }
+              @keyframes apOrreryOrbitB {
+                0% { transform: rotate(20deg) scale(1.08); opacity: 0.2; }
+                100% { transform: rotate(0deg) scale(1); opacity: 1; }
+              }
+              @keyframes apOrreryUnsealRing {
+                0% { transform: scale(0.72); opacity: 0; }
+                36% { transform: scale(1.16); opacity: 0.92; }
+                100% { transform: scale(1.04); opacity: 0; }
+              }
+              @media (prefers-reduced-motion: reduce) {
+                .ap-orrery-camera,
+                .ap-orrery-layer {
+                  transition: none !important;
+                }
+                .ap-gear-outer,
+                .ap-gear-inner,
+                .ap-energy-flow,
+                .ap-ember-pulse,
+                .ap-karmic-glow-breath,
+                .ap-etch-line,
+                .ap-orbit-a,
+                .ap-orbit-b,
+                .ap-unseal-ring {
+                  animation: none !important;
+                }
+              }
+            `}</style>
+
+            {/* Multi-stop 3D Antique Brushed Brass Bezel Gradient */}
+            <linearGradient id={ids.bezelBrass} x1="12%" y1="6%" x2="88%" y2="94%">
+              <stop offset="0%" stopColor={isLinen ? '#C8A566' : '#8A662E'} />
+              <stop offset="18%" stopColor={isLinen ? '#EAD3A1' : '#E7C986'} />
+              <stop offset="34%" stopColor={isLinen ? '#F9EDD0' : '#F6E2AC'} />
+              <stop offset="52%" stopColor={isLinen ? '#C49A57' : '#C2964C'} />
+              <stop offset="72%" stopColor={isLinen ? '#8D6730' : '#6A4A1C'} />
+              <stop offset="88%" stopColor={isLinen ? '#B88D4C' : '#A97F3C'} />
+              <stop offset="100%" stopColor={isLinen ? '#6B4D21' : '#4B3212'} />
+            </linearGradient>
+
+            {/* Outer Chamfer Metallic Rim Light */}
+            <linearGradient id={ids.bezelRim} x1="8%" y1="8%" x2="92%" y2="92%">
+              <stop offset="0%" stopColor="#FFF5D6" />
+              <stop offset="28%" stopColor="#DFBA74" />
+              <stop offset="65%" stopColor="#7C5824" />
+              <stop offset="100%" stopColor="#3C270D" />
+            </linearGradient>
+
+            {/* Pointer-Driven Live Metallic Specular Sheen */}
+            <radialGradient
+              id={ids.bezelSheen}
+              cx={`${tilt.sheenX}%`}
+              cy={`${tilt.sheenY}%`}
+              r="52%"
+            >
+              <stop offset="0%" stopColor="#FFF7DC" stopOpacity={isLinen ? '0.26' : '0.36'} />
+              <stop offset="42%" stopColor="#F1D08A" stopOpacity={isLinen ? '0.09' : '0.12'} />
+              <stop offset="100%" stopColor="#000000" stopOpacity="0" />
+            </radialGradient>
+
+            {/* Machined Watchmaker Brass Gear Gradient */}
+            <linearGradient id={ids.gearGold} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#F2D79B" />
+              <stop offset="38%" stopColor="#B88B44" />
+              <stop offset="70%" stopColor="#7B5822" />
+              <stop offset="100%" stopColor="#D1A65E" />
+            </linearGradient>
+
+            {/* Recessed Obsidian Astronomical Chamber (or Illuminated Linen Plate) */}
+            <radialGradient id={ids.chamberBg} cx="46%" cy="38%" r="62%">
+              {isLinen ? (
+                <>
+                  <stop offset="0%" stopColor="#FFFDF8" />
+                  <stop offset="58%" stopColor="#F5EDE0" />
+                  <stop offset="100%" stopColor="#E4D6BE" />
+                </>
+              ) : (
+                <>
+                  <stop offset="0%" stopColor="#1B2C26" />
+                  <stop offset="46%" stopColor="#0E1916" />
+                  <stop offset="82%" stopColor="#070E0C" />
+                  <stop offset="100%" stopColor="#040807" />
+                </>
+              )}
+            </radialGradient>
+
+            {/* Inset Cast Shadow under Thick Brass Bezel */}
+            <radialGradient id={ids.chamberVignette} cx="50%" cy="50%" r="50%">
+              <stop offset="72%" stopColor="#000000" stopOpacity="0" />
+              <stop offset="92%" stopColor="#000000" stopOpacity={isLinen ? '0.14' : '0.52'} />
+              <stop offset="100%" stopColor="#000000" stopOpacity={isLinen ? '0.28' : '0.84'} />
+            </radialGradient>
+
+            <clipPath id={ids.chamberClip}>
+              <circle cx={CX} cy={CY} r="244" />
+            </clipPath>
+
+            {/* Sculpted 8-Point Compass Rose Facet Gradients */}
+            <linearGradient id={ids.compassLit} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#FFF4D0" />
+              <stop offset="55%" stopColor="#DFB66A" />
+              <stop offset="100%" stopColor="#A67A34" />
+            </linearGradient>
+            <linearGradient id={ids.compassShade} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#8C6529" />
+              <stop offset="65%" stopColor="#523814" />
+              <stop offset="100%" stopColor="#2C1C08" />
+            </linearGradient>
+
+            {/* 3D Sculpted Jewel Obsidian-Enamel Medallion Domes (100% opaque!) */}
+            <radialGradient id={ids.medDome} cx="34%" cy="28%" r="74%">
+              {isLinen ? (
+                <>
+                  <stop offset="0%" stopColor="#FFFDF9" />
+                  <stop offset="65%" stopColor="#F3EADB" />
+                  <stop offset="100%" stopColor="#E1D2B8" />
+                </>
+              ) : (
+                <>
+                  <stop offset="0%" stopColor="#26332E" />
+                  <stop offset="52%" stopColor="#121C19" />
+                  <stop offset="100%" stopColor="#060B09" />
+                </>
+              )}
+            </radialGradient>
+
+            <radialGradient id={ids.medDomePrimary} cx="32%" cy="26%" r="76%">
+              {isLinen ? (
+                <>
+                  <stop offset="0%" stopColor="#FFFDF8" />
+                  <stop offset="60%" stopColor="#EFE4CF" />
+                  <stop offset="100%" stopColor="#D7C39F" />
+                </>
+              ) : (
+                <>
+                  <stop offset="0%" stopColor="#2E3D36" />
+                  <stop offset="48%" stopColor="#131F1B" />
+                  <stop offset="86%" stopColor="#070D0B" />
+                  <stop offset="100%" stopColor="#040807" />
+                </>
+              )}
+            </radialGradient>
+
+            <radialGradient id={ids.medDomeSelected} cx="34%" cy="26%" r="76%">
+              <stop offset="0%" stopColor="#FCECC0" />
+              <stop offset="52%" stopColor="#D9AD5D" />
+              <stop offset="100%" stopColor="#8C6223" />
+            </radialGradient>
+
+            <linearGradient id={ids.medBezel} x1="12%" y1="10%" x2="88%" y2="90%">
+              <stop offset="0%" stopColor="#FFF2CB" />
+              <stop offset="35%" stopColor="#D8AE62" />
+              <stop offset="72%" stopColor="#8A6326" />
+              <stop offset="100%" stopColor="#462F10" />
+            </linearGradient>
+
+            {/* Incandescent Oxidized-Copper Love & Money Filament */}
+            <linearGradient id={ids.copperArc} x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#B8431E" />
+              <stop offset="38%" stopColor="#ED8347" />
+              <stop offset="72%" stopColor="#FFD28E" />
+              <stop offset="100%" stopColor="#F59B5E" />
+            </linearGradient>
+
+            <radialGradient id={ids.copperAura} cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#FFAE6B" stopOpacity="0.46" />
+              <stop offset="48%" stopColor="#E36E38" stopOpacity="0.18" />
+              <stop offset="100%" stopColor="#E36E38" stopOpacity="0" />
+            </radialGradient>
+
+            {/* Emerald-Jade Karmic Tail Aura */}
+            <linearGradient id={ids.emeraldArc} x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#9CF5D8" />
+              <stop offset="45%" stopColor="#46BD98" />
+              <stop offset="100%" stopColor="#1A6950" />
+            </linearGradient>
+
+            <radialGradient id={ids.emeraldAura} cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#56E8B8" stopOpacity={isLinen ? '0.2' : '0.42'} />
+              <stop offset="45%" stopColor="#269A76" stopOpacity={isLinen ? '0.09' : '0.2'} />
+              <stop offset="100%" stopColor="#0E4232" stopOpacity="0" />
+            </radialGradient>
+
+            <radialGradient id={ids.heartEnamel} cx="34%" cy="28%" r="72%">
+              <stop offset="0%" stopColor="#F08A62" />
+              <stop offset="56%" stopColor="#B33E1E" />
+              <stop offset="100%" stopColor="#6B1E0D" />
+            </radialGradient>
+
+            <radialGradient id={ids.coinEnamel} cx="34%" cy="28%" r="72%">
+              <stop offset="0%" stopColor="#48967E" />
+              <stop offset="56%" stopColor="#1E5243" />
+              <stop offset="100%" stopColor="#0E2B23" />
+            </radialGradient>
+
+            {/* Soft Physical Cast Shadow for Floating Astrolabe */}
+            <filter id={ids.dropShadow} x="-16%" y="-16%" width="132%" height="136%">
+              <feDropShadow
+                dx="0"
+                dy="18"
+                stdDeviation="18"
+                floodColor="#000000"
+                floodOpacity={isLinen ? '0.42' : '0.78'}
+              />
+            </filter>
+
+            {/* Sculpted Medallion Elevation Shadow */}
+            <filter id={ids.medShadow} x="-28%" y="-28%" width="156%" height="162%">
+              <feDropShadow
+                dx="0"
+                dy="2.8"
+                stdDeviation="3.1"
+                floodColor="#000000"
+                floodOpacity={isLinen ? '0.22' : '0.72'}
+              />
+            </filter>
+
+            <filter id={ids.glowSoft} x="-35%" y="-35%" width="170%" height="170%">
+              <feGaussianBlur stdDeviation="3.2" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+
+            <filter id={ids.glowBloom} x="-45%" y="-45%" width="190%" height="190%">
+              <feGaussianBlur stdDeviation="6.2" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+
+            {/* Single-node chiseled recessed gold-bevel filter for 22 unique Roman numerals (zero duplicate text boxes) */}
+            <filter id={ids.romanBevel} x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow
+                dx="0"
+                dy="0.7"
+                stdDeviation="0.18"
+                floodColor="#FFF2C8"
+                floodOpacity="0.54"
+              />
+            </filter>
+          </defs>
+
+          {/* ==============================================================
+              1. OUTER 3D-BEVELED BRUSHED-GOLD HOROLOGICAL BEZEL (NO BOX!)
+             ============================================================== */}
+          <g filter={`url(#${ids.dropShadow})`}>
+            {/* Outer physical rim shadow lip */}
+            <circle cx={CX} cy={CY} r="313" fill="#2A1B08" />
+            {/* Outer beveled metallic gold casing */}
+            <circle cx={CX} cy={CY} r="311" fill={`url(#${ids.bezelRim})`} />
+            {/* Main thick brushed-brass Roman numeral ring */}
+            <circle cx={CX} cy={CY} r="306" fill={`url(#${ids.bezelBrass})`} />
+
+            {/* Subtle lathe-turned concentric brushing micro-grooves on brass bezel */}
+            <g fill="none" pointerEvents="none">
+              <circle cx={CX} cy={CY} r="304.5" stroke="#FFF4D0" strokeWidth="0.9" opacity="0.52" />
+              <circle cx={CX} cy={CY} r="298" stroke="#4F3614" strokeWidth="0.55" opacity="0.22" />
+              <circle cx={CX} cy={CY} r="284" stroke="#FFF1C8" strokeWidth="0.45" opacity="0.16" />
+              <circle cx={CX} cy={CY} r="270" stroke="#4A3212" strokeWidth="0.55" opacity="0.24" />
+              <circle cx={CX} cy={CY} r="264" stroke="#36230B" strokeWidth="1.5" opacity="0.72" />
+              <circle cx={CX} cy={CY} r="262.6" stroke="#F6E1AC" strokeWidth="0.7" opacity="0.55" />
+            </g>
+
+            {/* 22 Recessed Engraved Roman Numeral Cells (I through XXII, clockwise, zero overlaps) */}
+            <g pointerEvents="none">
+              {ROMAN_BEZEL_ENTRIES.map((item) => (
+                <g key={item.num}>
+                  {/* Engraved divider line with micro highlight bevel */}
+                  <line
+                    x1={item.sepX1}
+                    y1={item.sepY1}
+                    x2={item.sepX2}
+                    y2={item.sepY2}
+                    stroke="#3B260D"
+                    strokeWidth="1.1"
+                    opacity="0.62"
+                  />
+                  <line
+                    x1={item.sepX1 + 0.6}
+                    y1={item.sepY1 + 0.6}
+                    x2={item.sepX2 + 0.6}
+                    y2={item.sepY2 + 0.6}
+                    stroke="#FCEEC4"
+                    strokeWidth="0.5"
+                    opacity="0.34"
+                  />
+                  {/* Single dark chiseled bronze Roman engraving with recessed highlight filter */}
+                  <text
+                    x={item.x}
+                    y={item.y}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    transform={`rotate(${item.rotation} ${item.x} ${item.y})`}
+                    fill="#261707"
+                    opacity="0.93"
+                    filter={`url(#${ids.romanBevel})`}
+                    fontFamily="Cinzel, Cormorant Garamond, Georgia, serif"
+                    fontWeight="700"
+                    fontSize="13.2"
+                  >
+                    {item.roman}
+                  </text>
+                </g>
+              ))}
+            </g>
+
+            {/* Inner dark chamfer stepping down into watchmaker gear well */}
+            <circle cx={CX} cy={CY} r="259" fill="#171109" stroke="#7E5B26" strokeWidth="1.1" />
+            <circle cx={CX} cy={CY} r="257.5" fill="none" stroke="#080604" strokeWidth="2.2" />
+
+            {/* Live pointer-driven specular metallic sheen sweeping across outer bezel */}
+            <circle cx={CX} cy={CY} r="311" fill={`url(#${ids.bezelSheen})`} pointerEvents="none" />
+          </g>
+
+          {/* ==============================================================
+              2. 96-TOOTH PRECISION OUTER WATCHMAKER GEAR RING (160s CW)
+             ============================================================== */}
+          <g className="ap-gear-outer" pointerEvents="none">
+            <path
+              d={OUTER_GEAR_PATH}
+              fill={`url(#${ids.gearGold})`}
+              stroke="#3B270D"
+              strokeWidth="0.85"
+            />
+            <circle
+              cx={CX}
+              cy={CY}
+              r="247"
+              fill="none"
+              stroke="#FCEAC0"
+              strokeWidth="0.7"
+              opacity="0.46"
+            />
+          </g>
+
+          {/* ==============================================================
+              3. RECESSED ASTRONOMICAL CHAMBER & SMOOTH ZONE CAMERA LOUPE
+             ============================================================== */}
+          <circle cx={CX} cy={CY} r="244" fill={`url(#${ids.chamberBg})`} />
+
+          <g clipPath={`url(#${ids.chamberClip})`}>
+            <g className="ap-orrery-camera" style={{ transform: cameraTransform }}>
+              {/* Subtle astronomical altitude circles & 72 precision brass ticks */}
+              <g className="ap-orrery-layer" opacity={zoneActive && activeZone !== 'purposes' ? 0.35 : 0.85}>
+                <circle
+                  cx={CX}
+                  cy={CY}
+                  r="241"
+                  fill="none"
+                  stroke={isLinen ? '#9E7840' : '#A98344'}
+                  strokeWidth="1.0"
+                  opacity="0.65"
+                />
+                <circle
+                  cx={CX}
+                  cy={CY}
+                  r="231"
+                  fill="none"
+                  stroke={isLinen ? '#C4B193' : '#3C544B'}
+                  strokeWidth="0.65"
+                  opacity="0.75"
+                />
+                {CHAMBER_TICKS.map((t) => (
+                  <line
+                    key={t.deg}
+                    x1={t.x1}
+                    y1={t.y1}
+                    x2={t.x2}
+                    y2={t.y2}
+                    stroke={isLinen ? '#7A6343' : '#C9A462'}
+                    strokeWidth={t.width}
+                    opacity={t.opacity}
+                  />
+                ))}
+                {/* Delicate concentric orbital guide rings */}
+                <circle
+                  cx={CX}
+                  cy={CY}
+                  r={OUTER_R}
+                  fill="none"
+                  stroke={isLinen ? '#B89E74' : '#8C6E3C'}
+                  strokeWidth="0.85"
+                  opacity="0.48"
+                />
+                <circle
+                  cx={CX}
+                  cy={CY}
+                  r={INNER_1_R}
+                  fill="none"
+                  stroke={isLinen ? '#C7B596' : '#58492C'}
+                  strokeWidth="0.65"
+                  strokeDasharray="2 5"
+                  opacity="0.52"
+                />
+                <circle
+                  cx={CX}
+                  cy={CY}
+                  r={INNER_2_R}
+                  fill="none"
+                  stroke={isLinen ? '#BA9E72' : '#7D6438'}
+                  strokeWidth="0.75"
+                  strokeDasharray="2.5 4"
+                  opacity="0.58"
+                />
+              </g>
+
+              {/* Luminous Emerald-Jade Karmic Foundation Aura (bottom chamber glow matching concept art!) */}
+              <g
+                className="ap-orrery-layer ap-karmic-glow-breath"
+                opacity={karmicOpacity}
+                pointerEvents="none"
+              >
+                <ellipse
+                  cx={CX}
+                  cy={CY + 168}
+                  rx="116"
+                  ry="68"
+                  fill={`url(#${ids.emeraldAura})`}
+                />
+                {/* Glowing emerald foundation arc embracing D */}
+                <path
+                  d={`M ${CX - 118},${CY + 148} A 188,188 0 0,0 ${CX + 118},${CY + 148}`}
+                  fill="none"
+                  stroke={isLinen ? '#2E7D65' : '#4EE0AF'}
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  opacity={isLinen ? '0.32' : '0.58'}
+                  filter={`url(#${ids.glowBloom})`}
+                />
+              </g>
+
+              {/* Luminous Incandescent Oxidized-Copper Aura around Love & Money Channel */}
+              <g
+                className="ap-orrery-layer ap-ember-pulse"
+                opacity={bridgeOpacity}
+                pointerEvents="none"
+              >
+                <circle
+                  cx={c.M!.x}
+                  cy={c.M!.y}
+                  r="86"
+                  fill={`url(#${ids.copperAura})`}
+                />
+                {/* Sweeping incandescent copper energy filament arc matching hero concept art! */}
+                <path
+                  d={`M ${c.B!.x + 12},${c.B!.y + 38} Q ${CX + 132},${CY - 38} ${c.C2!.x + 12},${c.C2!.y + 6} Q ${CX + 90},${CY + 84} ${c.D2!.x + 12},${c.D2!.y + 8}`}
+                  fill="none"
+                  stroke={`url(#${ids.copperArc})`}
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  opacity={isLinen ? '0.28' : '0.78'}
+                  filter={`url(#${ids.glowBloom})`}
+                />
+              </g>
+
+              {/* Twin Interlocking Compatibility Orbits (molten copper-gold & moonlit jade-silver) */}
+              {isCompat && (
+                <g
+                  className="ap-orrery-layer"
+                  fill="none"
+                  opacity={zoneActive && activeZone !== 'core' ? 0.28 : 0.92}
+                  filter={isLinen ? undefined : `url(#${ids.glowSoft})`}
+                >
+                  <g className="ap-orbit-a">
+                    <g transform={`rotate(-36 ${CX} ${CY})`}>
+                      <ellipse
+                        cx={CX}
+                        cy={CY}
+                        rx="128"
+                        ry="66"
+                        stroke={`url(#${ids.copperArc})`}
+                        strokeWidth="2.1"
+                      />
+                      <ellipse
+                        cx={CX}
+                        cy={CY}
+                        rx="121"
+                        ry="59"
+                        stroke="#FFD9A3"
+                        strokeWidth="0.7"
+                        strokeDasharray="3 4"
+                        opacity="0.62"
+                      />
+                    </g>
+                  </g>
+                  <g className="ap-orbit-b">
+                    <g transform={`rotate(36 ${CX} ${CY})`}>
+                      <ellipse
+                        cx={CX}
+                        cy={CY}
+                        rx="128"
+                        ry="66"
+                        stroke={`url(#${ids.emeraldArc})`}
+                        strokeWidth="2.1"
+                      />
+                      <ellipse
+                        cx={CX}
+                        cy={CY}
+                        rx="121"
+                        ry="59"
+                        stroke="#C6F7E8"
+                        strokeWidth="0.7"
+                        strokeDasharray="3 4"
+                        opacity="0.62"
+                      />
+                    </g>
+                  </g>
+                </g>
+              )}
+
+              {/* Partner B Unseal Burst Halo */}
+              {unsealActive && isCompat && (
+                <g className="ap-unseal-ring" fill="none" filter={`url(#${ids.glowBloom})`}>
+                  <circle cx={CX} cy={CY} r="72" stroke="#F8E2A8" strokeWidth="2.8" />
+                  <circle cx={CX} cy={CY} r="102" stroke="#F09458" strokeWidth="1.4" strokeDasharray="4 5" />
+                </g>
+              )}
+
+              {/* Primary Orthogonal Sightlines (Earth A-C, Sky B-D) */}
+              <g
+                className="ap-orrery-layer"
+                opacity={axisOpacity}
+                stroke={
+                  activeZone === 'core' || activeZone === 'purposes'
+                    ? `url(#${ids.medBezel})`
+                    : isLinen
+                      ? '#9A8566'
+                      : '#75623E'
+                }
+                strokeWidth={activeZone === 'core' || activeZone === 'purposes' ? 1.9 : 1.05}
+                filter={activeZone === 'core' || activeZone === 'purposes' ? `url(#${ids.glowSoft})` : undefined}
+              >
+                <line x1={c.A!.x} y1={c.A!.y} x2={c.C!.x} y2={c.C!.y} />
+                <line x1={c.B!.x} y1={c.B!.y} x2={c.D!.x} y2={c.D!.y} />
+              </g>
+
+              {/* Ancestral Diagonals (Male F-H, Female G-I) */}
+              <g
+                className="ap-orrery-layer"
+                opacity={zoneActive && activeZone !== 'purposes' ? 0.2 : 0.72}
+                stroke={activeZone === 'purposes' ? `url(#${ids.medBezel})` : isLinen ? '#A69376' : '#655739'}
+                strokeWidth={activeZone === 'purposes' ? 1.7 : 0.95}
+                strokeDasharray="4 4"
+              >
+                <line x1={c.F!.x} y1={c.F!.y} x2={c.H!.x} y2={c.H!.y} />
+                <line x1={c.G!.x} y1={c.G!.y} x2={c.I!.x} y2={c.I!.y} />
+              </g>
+
+              {/* Ancestral Square (F-G-H-I) in Sculpted Brushed Gold */}
+              <g className="ap-orrery-layer" opacity={ancestralOpacity}>
+                <polygon
+                  className="ap-etch-line"
+                  pathLength={100}
+                  points={`${c.F!.x},${c.F!.y} ${c.G!.x},${c.G!.y} ${c.H!.x},${c.H!.y} ${c.I!.x},${c.I!.y}`}
+                  fill="none"
+                  stroke={isLinen ? '#5C4A33' : `url(#${ids.medBezel})`}
+                  strokeWidth={activeZone === 'purposes' ? 2.4 : 1.75}
+                  opacity={isLinen ? 0.85 : 0.88}
+                />
+                <polygon
+                  points={`${c.F!.x + 4},${c.F!.y + 4} ${c.G!.x - 4},${c.G!.y + 4} ${c.H!.x - 4},${c.H!.y - 4} ${c.I!.x + 4},${c.I!.y - 4}`}
+                  fill="none"
+                  stroke={isLinen ? '#B08D54' : '#F3DC9F'}
+                  strokeWidth="0.6"
+                  opacity="0.44"
+                />
+              </g>
+
+              {/* Personal Diamond (A-B-C-D) in Raised Double-Bevel Gold */}
+              <g className="ap-orrery-layer" opacity={diamondOpacity}>
+                <polygon
+                  points={`${c.A!.x},${c.A!.y} ${c.B!.x},${c.B!.y} ${c.C!.x},${c.C!.y} ${c.D!.x},${c.D!.y}`}
+                  fill="none"
+                  stroke="#1C1206"
+                  strokeWidth="4.4"
+                  opacity={isLinen ? 0.12 : 0.72}
+                />
+                <polygon
+                  className="ap-etch-line"
+                  pathLength={100}
+                  points={`${c.A!.x},${c.A!.y} ${c.B!.x},${c.B!.y} ${c.C!.x},${c.C!.y} ${c.D!.x},${c.D!.y}`}
+                  fill="none"
+                  stroke={isLinen ? '#1E1A16' : `url(#${ids.medBezel})`}
+                  strokeWidth="2.3"
+                />
+                <polygon
+                  points={`${c.A!.x + 6},${c.A!.y} ${c.B!.x},${c.B!.y + 6} ${c.C!.x - 6},${c.C!.y} ${c.D!.x},${c.D!.y - 6}`}
+                  fill="none"
+                  stroke={isLinen ? '#9C763B' : '#F7E3AC'}
+                  strokeWidth="0.7"
+                  opacity="0.52"
+                />
+              </g>
+
+              {/* 8 Micro Gold Brass Rivet Pins at Octagram Edge Intersections */}
+              <g className="ap-orrery-layer" opacity={baseGeomOpacity} pointerEvents="none">
+                {OCTAGRAM_PINS.map((pin) => (
+                  <g key={pin.deg} transform={`translate(${pin.x}, ${pin.y})`}>
+                    <circle cx="0" cy="0" r="3.4" fill="#2A1C0A" />
+                    <circle cx="0" cy="0" r="2.6" fill={`url(#${ids.medBezel})`} />
+                    <circle cx="-0.6" cy="-0.6" r="0.8" fill="#FFF6D8" opacity="0.85" />
+                  </g>
+                ))}
+              </g>
+
+              {/* Talents Spire (B - B1 - B2) Gilded Brass Channel */}
+              <g className="ap-orrery-layer" opacity={talentOpacity}>
+                <line
+                  x1={c.B!.x}
+                  y1={c.B!.y}
+                  x2={c.B2!.x}
+                  y2={c.B2!.y}
+                  stroke="#36240B"
+                  strokeWidth={activeZone === 'talents' ? 6.4 : 4.4}
+                  strokeLinecap="round"
+                  opacity="0.65"
+                />
+                <line
+                  className="ap-etch-line"
+                  pathLength={100}
+                  x1={c.B!.x}
+                  y1={c.B!.y}
+                  x2={c.B2!.x}
+                  y2={c.B2!.y}
+                  stroke={`url(#${ids.medBezel})`}
+                  strokeWidth={activeZone === 'talents' ? 3.4 : 2.3}
+                  strokeLinecap="round"
+                  filter={activeZone === 'talents' ? `url(#${ids.glowSoft})` : undefined}
+                />
+                {activeZone === 'talents' && (
+                  <line
+                    x1={c.B!.x}
+                    y1={c.B!.y}
+                    x2={c.B2!.x}
+                    y2={c.B2!.y}
+                    stroke="#FFF7DA"
+                    strokeWidth="1.3"
+                    strokeLinecap="round"
+                    className="ap-energy-flow"
+                  />
+                )}
+              </g>
+
+              {/* Karmic Tail Channel (D2 - D1 - D) Luminous Botanical Emerald Enamel */}
+              <g className="ap-orrery-layer" opacity={karmicOpacity}>
+                <line
+                  x1={c.D2!.x}
+                  y1={c.D2!.y}
+                  x2={c.D!.x}
+                  y2={c.D!.y}
+                  stroke="#0C2E23"
+                  strokeWidth={activeZone === 'karmic' ? 7.4 : 5.6}
+                  strokeLinecap="round"
+                  opacity="0.82"
+                />
+                <line
+                  className="ap-etch-line"
+                  pathLength={100}
+                  x1={c.D2!.x}
+                  y1={c.D2!.y}
+                  x2={c.D!.x}
+                  y2={c.D!.y}
+                  stroke={`url(#${ids.emeraldArc})`}
+                  strokeWidth={activeZone === 'karmic' ? 4.2 : 3.2}
+                  strokeLinecap="round"
+                  filter={`url(#${ids.glowSoft})`}
+                />
+                <line
+                  x1={c.D2!.x}
+                  y1={c.D2!.y}
+                  x2={c.D!.x}
+                  y2={c.D!.y}
+                  stroke="#C9FCEB"
+                  strokeWidth="1.15"
+                  strokeLinecap="round"
+                  className={activeZone === 'karmic' ? 'ap-energy-flow' : undefined}
+                  opacity={activeZone === 'karmic' ? 0.95 : 0.62}
+                />
+              </g>
+
+              {/* Love & Money Incandescent Oxidized-Copper Channel (D2 - L - M - K - C2) */}
+              <g className="ap-orrery-layer" opacity={bridgeOpacity}>
+                <line
+                  x1={c.D2!.x}
+                  y1={c.D2!.y}
+                  x2={c.C2!.x}
+                  y2={c.C2!.y}
+                  stroke="#4B1B0C"
+                  strokeWidth={activeZone === 'love_money' ? 7.6 : 5.6}
+                  strokeLinecap="round"
+                  opacity="0.82"
+                />
+                <line
+                  className="ap-etch-line"
+                  pathLength={100}
+                  x1={c.D2!.x}
+                  y1={c.D2!.y}
+                  x2={c.C2!.x}
+                  y2={c.C2!.y}
+                  stroke={`url(#${ids.copperArc})`}
+                  strokeWidth={activeZone === 'love_money' ? 4.2 : 3.1}
+                  strokeLinecap="round"
+                  filter={`url(#${ids.glowSoft})`}
+                />
+                <line
+                  x1={c.D2!.x}
+                  y1={c.D2!.y}
+                  x2={c.C2!.x}
+                  y2={c.C2!.y}
+                  stroke="#FFE9C2"
+                  strokeWidth="1.25"
+                  strokeLinecap="round"
+                  className="ap-energy-flow"
+                  opacity={activeZone === 'love_money' ? 0.96 : 0.72}
+                />
+
+                {/* Glowing incandescent copper ember sparks along channel */}
+                <g filter={`url(#${ids.glowBloom})`} className="ap-ember-pulse" pointerEvents="none">
+                  <circle cx={(c.D2!.x + c.L!.x) / 2} cy={(c.D2!.y + c.L!.y) / 2} r="2.2" fill="#FFE6B5" />
+                  <circle cx={(c.L!.x + c.M!.x) / 2} cy={(c.L!.y + c.M!.y) / 2} r="2.5" fill="#FFCA80" />
+                  <circle cx={(c.M!.x + c.K!.x) / 2} cy={(c.M!.y + c.K!.y) / 2} r="2.4" fill="#FFE6B5" />
+                </g>
+
+                {/* Sculpted Miniature Enamel Heart (near L) & Stacked Gold Coins (near K) */}
+                <g filter={`url(#${ids.medShadow})`}>
+                  <g transform={`translate(${c.L!.x + 21}, ${c.L!.y + 21})`}>
+                    <circle cx="0" cy="0" r="9.8" fill={`url(#${ids.medBezel})`} stroke="#3B260C" strokeWidth="0.65" />
+                    <circle cx="0" cy="0" r="7.8" fill={`url(#${ids.heartEnamel})`} />
+                    <path
+                      transform="scale(0.8)"
+                      fill="#FCE7BC"
+                      d="M0 3.7C-2.8 1.3 -5.1 -0.8 -5.1 -2.8C-5.1 -4.4 -3.8 -5.5 -2.2 -5.5C-1.2 -5.5 -0.4 -4.9 0 -4.1C0.4 -4.9 1.2 -5.5 2.2 -5.5C3.8 -5.5 5.1 -4.4 5.1 -2.8C5.1 -0.8 2.8 1.3 0 3.7Z"
+                    />
+                  </g>
+                  <g transform={`translate(${c.K!.x + 21}, ${c.K!.y + 21})`}>
+                    <circle cx="0" cy="0" r="9.8" fill={`url(#${ids.medBezel})`} stroke="#3B260C" strokeWidth="0.65" />
+                    <circle cx="0" cy="0" r="7.8" fill={`url(#${ids.coinEnamel})`} />
+                    <path d="M -4,2.0 L -4,3.4 A 4,1.55 0 0,0 4,3.4 L 4,2.0 Z" fill="#C79647" stroke="#4D330F" strokeWidth="0.45" />
+                    <ellipse cx="0" cy="2.0" rx="4" ry="1.55" fill="#F2D49B" stroke="#4D330F" strokeWidth="0.45" />
+                    <path d="M -3.8,-0.1 L -3.8,1.3 A 4,1.55 0 0,0 4.2,1.3 L 4.2,-0.1 Z" fill="#D0A050" stroke="#4D330F" strokeWidth="0.45" />
+                    <ellipse cx="0.2" cy="-0.1" rx="4" ry="1.55" fill="#F6DCAA" stroke="#4D330F" strokeWidth="0.45" />
+                    <path d="M -4.1,-2.2 L -4.1,-0.8 A 4,1.55 0 0,0 3.9,-0.8 L 3.9,-2.2 Z" fill="#D7A95A" stroke="#4D330F" strokeWidth="0.45" />
+                    <ellipse cx="-0.1" cy="-2.2" rx="4" ry="1.55" fill="#FCE7BC" stroke="#4D330F" strokeWidth="0.45" />
+                  </g>
+                </g>
+              </g>
+
+              {/* ==============================================================
+                  4. 56-TOOTH INNER BRASS ESCAPEMENT GEAR (-110s CCW) &
+                     8-POINT SCULPTED GILDED COMPASS ROSE AROUND CENTER E
+                 ============================================================== */}
+              <g
+                className="ap-orrery-layer"
+                opacity={zoneActive && activeZone !== 'core' ? 0.42 : 1}
+                pointerEvents="none"
+              >
+                {/* Recessed well behind inner escapement gear */}
+                <circle
+                  cx={CX}
+                  cy={CY}
+                  r="58"
+                  fill={isLinen ? 'rgba(225, 210, 182, 0.45)' : 'rgba(4, 8, 7, 0.72)'}
+                  stroke={isLinen ? '#B08F58' : '#574220'}
+                  strokeWidth="0.8"
+                />
+
+                {/* 56-Tooth Counter-Rotating Inner Escapement Gear */}
+                <g className="ap-gear-inner">
+                  <path
+                    d={INNER_GEAR_PATH}
+                    fill={`url(#${ids.gearGold})`}
+                    stroke="#38240B"
+                    strokeWidth="0.7"
+                  />
+                  <circle cx={CX} cy={CY} r="45.5" fill={isLinen ? '#F5EDE0' : '#08100E'} stroke="#8C662A" strokeWidth="1.2" />
+                  <circle cx={CX} cy={CY} r="43" fill="none" stroke="#F6E1AC" strokeWidth="0.55" opacity="0.48" />
+                </g>
+
+                {/* Sculpted Two-Tone Faceted 8-Point Gilded Compass Rose */}
+                <g filter={`url(#${ids.medShadow})`}>
+                  {/* Draw 4 diagonal needles first, then 4 commanding cardinal needles on top */}
+                  {COMPASS_NEEDLES.filter((n) => !n.isCardinal).map((needle) => (
+                    <g key={`diag-${needle.deg}`}>
+                      <polygon points={needle.lightPoly} fill={`url(#${ids.compassLit})`} stroke="#3B260D" strokeWidth="0.45" />
+                      <polygon points={needle.darkPoly} fill={`url(#${ids.compassShade})`} stroke="#2B1B08" strokeWidth="0.45" />
+                    </g>
+                  ))}
+                  {COMPASS_NEEDLES.filter((n) => n.isCardinal).map((needle) => (
+                    <g key={`card-${needle.deg}`}>
+                      <polygon points={needle.lightPoly} fill={`url(#${ids.compassLit})`} stroke="#3B260D" strokeWidth="0.5" />
+                      <polygon points={needle.darkPoly} fill={`url(#${ids.compassShade})`} stroke="#2B1B08" strokeWidth="0.5" />
+                      <line
+                        x1={needle.ridgeX1}
+                        y1={needle.ridgeY1}
+                        x2={needle.ridgeX2}
+                        y2={needle.ridgeY2}
+                        stroke="#FFF5D4"
+                        strokeWidth="0.6"
+                        opacity="0.7"
+                      />
+                    </g>
+                  ))}
+                </g>
+              </g>
+
+              {/* Active Hover / Selection Glowing Golden Parent Genealogy Beams */}
+              {highlight.edges.length > 0 && (
+                <g filter={`url(#${ids.glowSoft})`} pointerEvents="none">
+                  {highlight.edges.map(([fromId, toId], idx) => {
+                    const from = c[fromId];
+                    const to = c[toId];
+                    if (!from || !to) return null;
+                    return (
+                      <g key={`${fromId}-${toId}-${idx}`}>
+                        <line
+                          x1={from.x}
+                          y1={from.y}
+                          x2={to.x}
+                          y2={to.y}
+                          stroke="#F6DC9D"
+                          strokeWidth="3.6"
+                          strokeLinecap="round"
+                          opacity="0.9"
+                        />
+                        <line
+                          x1={from.x}
+                          y1={from.y}
+                          x2={to.x}
+                          y2={to.y}
+                          stroke="#FFF9E6"
+                          strokeWidth="1.4"
+                          strokeLinecap="round"
+                          className="ap-energy-flow"
+                          opacity="0.96"
+                        />
+                      </g>
+                    );
+                  })}
+                </g>
+              )}
+
+              {/* ==============================================================
+                  5. 3D JEWEL-LIKE OBSIDIAN-ENAMEL MEDALLIONS (22 VERTICES)
+                 ============================================================== */}
+              {RENDERED_NODE_IDS.map((nodeId) => {
+                const coord = c[nodeId];
+                const node = chart.nodes[nodeId];
+                if (!coord || !node) return null;
+
+                const isCenter = coord.tier === 'center';
+                const isPrimary = coord.tier === 'primary' || isCenter;
+                const isCorner = coord.tier === 'corner';
+                const isSelected = selectedNodeId === nodeId;
+                const isHovered = hoveredNodeId === nodeId;
+                const isParent = highlight.nodes.has(nodeId) && !isSelected && !isHovered;
+                const isKarmic = KARMIC_IDS.has(nodeId);
+                const isBridge = BRIDGE_IDS.has(nodeId) && nodeId !== 'D2' && nodeId !== 'C2';
+
+                const inZone = isNodeInZone(nodeId, activeZone);
+                const isDimmed = zoneActive && !inZone && !isSelected && !isHovered && !isParent;
+
+                const rimOpacity = isDimmed ? 0.34 : 1;
+                const textOpacity = isDimmed ? 0.42 : 1;
+
+                const bezelOuterR = coord.radius + (isCenter ? 6.5 : isPrimary ? 4.2 : isCorner ? 3.2 : 2.3);
+                const domeFill = isSelected
+                  ? `url(#${ids.medDomeSelected})`
+                  : isPrimary
+                    ? `url(#${ids.medDomePrimary})`
+                    : `url(#${ids.medDome})`;
+
+                const ringStroke = isSelected
+                  ? '#FFF2C6'
+                  : isHovered
+                    ? '#FCE9B8'
+                    : isParent
+                      ? '#F29A63'
+                      : isKarmic && !isPrimary
+                        ? '#67D4B0'
+                        : isBridge
+                          ? '#F0945A'
+                          : `url(#${ids.medBezel})`;
+
+                const numFill = isSelected
+                  ? '#120C04'
+                  : isLinen
+                    ? '#181410'
+                    : isCenter
+                      ? '#FFF3CE'
+                      : isPrimary
+                        ? '#F8E5B8'
+                        : '#EAD4A0';
+
+                const fontSize = isCenter
+                  ? 26
+                  : isPrimary
+                    ? 19.5
+                    : isCorner
+                      ? 14
+                      : 11.6;
+
+                return (
+                  <g
+                    key={nodeId}
+                    className="ap-orrery-node"
+                    transform={`translate(${coord.x}, ${coord.y})`}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`${node.label}, arcana ${node.value}. Activate to inspect derivation.`}
+                    aria-pressed={isSelected}
+                    onClick={() => onSelectNode?.(nodeId)}
+                    onKeyDown={(e) => handleKeyDown(e, nodeId)}
+                    onMouseEnter={() => handleNodeEnter(nodeId)}
+                    onMouseLeave={handleNodeLeave}
+                    onFocus={() => handleNodeEnter(nodeId)}
+                    onBlur={handleNodeLeave}
+                  >
+                    {/* Generous invisible hit area (>= 44px touch target) */}
+                    <circle cx="0" cy="0" r={Math.max(22, bezelOuterR + 6)} fill="transparent" />
+
+                    {/* Keyboard focus halo */}
+                    <circle
+                      className="ap-orrery-focus-ring"
+                      cx="0"
+                      cy="0"
+                      r={bezelOuterR + 5}
+                      fill="none"
+                      stroke="#FCE7B2"
+                      strokeWidth="1.6"
+                      strokeDasharray="3 3"
+                      opacity="0"
+                    />
+
+                    {/* Selection / Hover radiant golden aura */}
+                    {(isSelected || isHovered || isParent) && (
+                      <circle
+                        cx="0"
+                        cy="0"
+                        r={bezelOuterR + 4.5}
+                        fill="none"
+                        stroke={isParent ? '#F29A63' : '#F8E1A6'}
+                        strokeWidth={isSelected || isHovered ? 2.1 : 1.35}
+                        opacity="0.92"
+                        filter={`url(#${ids.glowSoft})`}
+                      />
+                    )}
+
+                    {/* Outer sculpted brushed-gold bezel casing (100% opaque backing so ZERO line bleed-through!) */}
+                    <circle
+                      cx="0"
+                      cy="0"
+                      r={bezelOuterR}
+                      fill={isDimmed ? (isLinen ? '#DFD2BC' : '#0E1513') : `url(#${ids.medBezel})`}
+                      stroke="#2D1D09"
+                      strokeWidth={isPrimary ? 1.15 : 0.8}
+                      filter={isDimmed ? undefined : `url(#${ids.medShadow})`}
+                    />
+
+                    {/* Inner recessed obsidian-enamel jewel dome (100% opaque!) */}
+                    <circle
+                      cx="0"
+                      cy="0"
+                      r={coord.radius}
+                      fill={domeFill}
+                      stroke={ringStroke}
+                      strokeWidth={isPrimary || isSelected || isHovered ? 1.45 : 1.0}
+                      opacity="1"
+                    />
+
+                    {/* Top-left convex specular dome rim glint */}
+                    {!isSelected && !isDimmed && (
+                      <path
+                        d={`M ${(-coord.radius * 0.66).toFixed(2)},${(-coord.radius * 0.42).toFixed(2)} A ${coord.radius * 0.82},${coord.radius * 0.82} 0 0,1 ${(coord.radius * 0.44).toFixed(2)},${(-coord.radius * 0.66).toFixed(2)}`}
+                        fill="none"
+                        stroke={isLinen ? '#FFFFFF' : '#FFF3D2'}
+                        strokeWidth={isPrimary ? 1.1 : 0.75}
+                        strokeLinecap="round"
+                        opacity={isLinen ? '0.68' : '0.32'}
+                      />
+                    )}
+
+                    {/* Fine gilded inner chapter filigree on Center & Primary medallions */}
+                    {isPrimary && !isSelected && (
+                      <circle
+                        cx="0"
+                        cy="0"
+                        r={coord.radius - 3.2}
+                        fill="none"
+                        stroke={`url(#${ids.medBezel})`}
+                        strokeWidth="0.65"
+                        opacity={0.62 * rimOpacity}
+                      />
+                    )}
+
+                    {/* Crisp glowing Cinzel lining numeral */}
+                    <text
+                      x="0"
+                      y="0.5"
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      fill={numFill}
+                      opacity={textOpacity}
+                      fontFamily="Cinzel, Cormorant Garamond, Georgia, serif"
+                      fontWeight="600"
+                      fontSize={fontSize}
+                      style={numeralStyle}
+                    >
+                      {node.value}
+                    </text>
+                  </g>
+                );
+              })}
+            </g>
+          </g>
+
+          {/* Recessed inner shadow vignette cast by the raised brass bezel onto chamber edges */}
+          <circle
+            cx={CX}
+            cy={CY}
+            r="244"
+            fill={`url(#${ids.chamberVignette})`}
+            pointerEvents="none"
+          />
+          <circle
+            cx={CX}
+            cy={CY}
+            r="244"
+            fill="none"
+            stroke="#593E18"
+            strokeWidth="1.2"
+            pointerEvents="none"
+          />
+        </svg>
+      </div>
+
+      {/* Hover Floating Smoked-Obsidian & Brushed-Gold Arithmetic Proof Pill */}
+      {hoveredNode && hoveredArcana && (
+        <div
+          role="status"
+          aria-live="polite"
+          style={{
+            position: 'absolute',
+            left: '50%',
+            top: proofOnTop ? '10px' : 'auto',
+            bottom: proofOnTop ? 'auto' : '10px',
+            transform: 'translateX(-50%)',
+            zIndex: 12,
+            pointerEvents: 'none',
+            maxWidth: 'calc(100% - 1.5rem)',
+            padding: '0.46rem 0.92rem',
+            borderRadius: '999px',
+            background: 'rgba(8, 15, 13, 0.92)',
+            backdropFilter: 'blur(10px)',
+            border: '1px solid rgba(217, 179, 114, 0.52)',
+            boxShadow: '0 14px 32px -6px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 244, 212, 0.14)',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.58rem',
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            fontSize: '0.82rem',
+            color: '#F5EFE2',
+          }}
+        >
+          <span
+            style={{
+              fontFamily: 'Cinzel, Cormorant Garamond, Georgia, serif',
+              fontWeight: 600,
+              color: '#F6DFAB',
+              letterSpacing: '0.03em',
+            }}
+          >
+            {`${hoveredArcana.roman} ${hoveredArcana.title}`}
+          </span>
+          <span style={{ color: 'rgba(217, 179, 114, 0.45)' }}>|</span>
+          <span
+            style={{
+              color: '#D5CCB9',
+              fontFamily: 'Source Sans 3, system-ui, sans-serif',
+              ...numeralStyle,
+            }}
+          >
+            {formatCompactProof(hoveredNode.formula)}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
