@@ -1267,8 +1267,8 @@ textarea {
   appearance: none;
   border: none;
   background: transparent;
-  padding: 0.26rem 0.08rem;
-  min-height: 32px;
+  padding: 0.28rem 0.12rem 0.36rem;
+  min-height: 34px;
   font-family: var(--font-display);
   font-size: 0.96rem;
   font-weight: 500;
@@ -1281,14 +1281,14 @@ textarea {
 .ap-dock-zone-btn::after {
   content: '';
   position: absolute;
-  left: 50%;
-  bottom: 1px;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--gold-bright);
-  transform: translateX(-50%) scale(0);
-  transition: transform 180ms ease;
+  left: 0;
+  right: 0;
+  bottom: 3px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold-bright), transparent);
+  opacity: 0;
+  transform: scaleX(0.35);
+  transition: opacity 200ms ease, transform 220ms ease;
 }
 
 .ap-dock-zone-btn:hover {
@@ -1300,7 +1300,8 @@ textarea {
 }
 
 .ap-dock-zone-btn.is-active::after {
-  transform: translateX(-50%) scale(1);
+  opacity: 1;
+  transform: scaleX(1);
 }
 
 .ap-dock-tools {
@@ -1478,7 +1479,11 @@ textarea {
   position: relative;
   padding-block: clamp(4.25rem, 7.5vw, 7rem);
   overflow-x: clip;
-  scroll-margin-top: 72px;
+  scroll-margin-top: 78px;
+}
+
+section[id] {
+  scroll-margin-top: 78px;
 }
 
 .ap-act-eyebrow {
@@ -1984,6 +1989,13 @@ textarea {
   font-weight: 600;
   line-height: 1;
   font-variant-numeric: lining-nums tabular-nums;
+}
+
+.ap-edition-price-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.34rem;
 }
 
 .ap-edition-list {
@@ -2694,6 +2706,76 @@ button.ap-eq-pill:hover {
   .ap-decade-vitrine {
     grid-template-columns: 1fr;
     gap: 1rem;
+  }
+
+  .ap-zone-pill {
+    min-height: 38px;
+    padding: 0.34rem 0.86rem;
+    font-size: 0.81rem;
+  }
+
+  .ap-pair-lens-btn {
+    min-height: 36px;
+    padding: 0.32rem 0.78rem;
+  }
+
+  .ap-dock-slot-btn {
+    min-width: 34px;
+    min-height: 34px;
+  }
+
+  .ap-dock-num-input {
+    min-height: 38px;
+    padding: 0.24rem 0.18rem;
+  }
+
+  .ap-dock-num-input.is-day {
+    width: 44px;
+    min-width: 44px;
+  }
+
+  .ap-dock-num-input.is-year {
+    width: 68px;
+    min-width: 68px;
+  }
+
+  .ap-hairline-link {
+    min-height: 36px;
+  }
+
+  .ap-dock-month-trigger {
+    min-height: 38px;
+    padding: 0.24rem 0.34rem;
+  }
+
+  .ap-dock-mode-btn {
+    min-height: 36px;
+    min-width: 54px;
+    padding: 0.26rem 0.84rem;
+  }
+
+  .ap-dock-zone-btn {
+    min-height: 36px;
+    padding: 0.32rem 0.2rem 0.38rem;
+  }
+
+  .ap-dock-icon-btn {
+    min-height: 38px;
+  }
+
+  .ap-dock-icon-btn.is-square {
+    width: 38px;
+    min-width: 38px;
+    min-height: 38px;
+  }
+
+  .ap-dock-export-btn {
+    min-height: 38px;
+  }
+
+  .ap-mobile-header-controls .ap-acoustic-toggle {
+    width: 40px;
+    height: 40px;
   }
 
   .ap-dock-zones {

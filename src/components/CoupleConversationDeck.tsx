@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { getArcana } from '../data/arcana';
-import { COMPATIBILITY_DATA, describeBalanceBridge } from '../data/compatibility';
+import { COMPATIBILITY_DATA } from '../data/compatibility';
 import { describeKarmicTail } from '../data/karmicTails';
 import { playCardFlip } from '../lib/atelierAudio';
 import type { MatrixChart } from '../types/matrix';
@@ -193,7 +193,7 @@ const COUPLE_DECK_CSS = `
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 1.5rem 1.45rem 1.35rem;
+  padding: 1.72rem 2.05rem 1.82rem;
   box-sizing: border-box;
   text-align: center;
   transition:
@@ -276,10 +276,6 @@ const COUPLE_DECK_CSS = `
   line-height: 1.36;
   color: #675a49;
   margin: 0;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 
 .ap-deck-card-foot {
@@ -289,7 +285,7 @@ const COUPLE_DECK_CSS = `
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding-top: 0.45rem;
+  padding: 0.45rem 0.28rem 0;
   border-top: 1px solid rgba(176, 138, 70, 0.28);
   font-family: var(--font-sans, 'Source Sans 3', system-ui, sans-serif);
   font-size: 0.71rem;
@@ -437,7 +433,6 @@ export function buildCoupleDeckCards(params: {
   const loveEntry = getArcana(loveNum);
   const moneyEntry = getArcana(moneyNum);
   const bridgeEntry = getArcana(bridgeNum);
-  const bridgeNote = describeBalanceBridge(loveNum, moneyNum, bridgeNum);
 
   const talentEntry = getArcana(compatChart.nodes.B.value);
   const purposeEntry = getArcana(compatChart.nodes.spiritualPurpose.value);
@@ -450,7 +445,7 @@ export function buildCoupleDeckCards(params: {
         return {
           tag: `${labelA} (${aCenter.roman}) & ${labelB} (${bCenter.roman})`,
           prompt: `Since we both center on ${aCenter.title}, when does our shared ${aCenter.keyword.toLowerCase()} comfort us most, and when do we welcome gentle contrast?`,
-          footnote: `Shared personal center through ${aCenter.roman} ${aCenter.title}.`,
+          footnote: `Shared center: ${aCenter.roman} ${aCenter.title}.`,
         };
       }
       return {
@@ -465,7 +460,7 @@ export function buildCoupleDeckCards(params: {
     return {
       tag: `Horizontal Axis ${outerA.roman} — ${outerC.roman}`,
       prompt: `Where does our outer presence in ${outerA.keyword.toLowerCase()} benefit most from the grounding of ${outerC.keyword.toLowerCase()}?`,
-      footnote: `${outerA.title} paired with ${outerC.title} across your shared horizon.`,
+      footnote: `${outerA.title} paired with ${outerC.title} across your axis.`,
     };
   })();
 
@@ -474,25 +469,25 @@ export function buildCoupleDeckCards(params: {
       id: 'shared-season',
       sourceTag: `Shared Center ${centerEntry.roman} — ${union.unionTitle}`,
       prompt: 'What unspoken promise would make next season feel lighter for both of us?',
-      footnote: `Rooted in ${centerEntry.roman} ${centerEntry.title}: ${centerEntry.keyword}.`,
+      footnote: `${centerEntry.roman} ${centerEntry.title} — ${centerEntry.keyword}.`,
     },
     {
       id: 'shared-center',
       sourceTag: `Union Reflection ${centerEntry.roman} — ${union.unionTitle}`,
       prompt: union.reflectionQuestion,
-      footnote: union.communicationCue,
+      footnote: `Shared union archetype: ${union.unionTitle}.`,
     },
     {
       id: 'karmic-tail',
       sourceTag: `Karmic Tail ${compatChart.karmicTail.key} — ${tail.title}`,
       prompt: tail.reflectionQuestion,
-      footnote: `Shared practice: ${tail.firstPractice}`,
+      footnote: `Karmic triad ${compatChart.karmicTail.key} — ${tail.title}.`,
     },
     {
       id: 'love-money-bridge',
       sourceTag: `Love & Money Bridge ${bridgeEntry.roman} — ${bridgeEntry.title}`,
       prompt: `When ${loveEntry.keyword.toLowerCase()} meets ${moneyEntry.keyword.toLowerCase()}, what clear agreement keeps both tenderness and ease intact?`,
-      footnote: bridgeNote.headline,
+      footnote: `Hinged by ${bridgeEntry.roman} ${bridgeEntry.title} (${bridgeEntry.keyword.toLowerCase()}).`,
     },
     {
       id: 'partner-contrast',
@@ -504,19 +499,19 @@ export function buildCoupleDeckCards(params: {
       id: 'shared-stewardship',
       sourceTag: `Resource Flow ${moneyEntry.roman} — ${moneyEntry.title}`,
       prompt: `What one transparent ritual around shared time or money would bring calmer ease to this quarter?`,
-      footnote: union.sharedMoneyStyle,
+      footnote: `Stewarded by ${moneyEntry.roman} ${moneyEntry.title} (${moneyEntry.keyword.toLowerCase()}).`,
     },
     {
       id: 'evening-ritual',
       sourceTag: `Evening Ritual — ${union.unionTitle}`,
       prompt: union.dateNightPrompt,
-      footnote: `Inspired by shared center ${centerEntry.roman} ${centerEntry.title} and talent ${talentEntry.roman}.`,
+      footnote: `Shared ritual for ${union.unionTitle} (talent ${talentEntry.roman}).`,
     },
     {
       id: 'long-horizon',
       sourceTag: `Spiritual Horizon ${purposeEntry.roman} — ${purposeEntry.title}`,
       prompt: `A year from tonight, what quiet habit rooted in ${purposeEntry.keyword.toLowerCase()} will we be most grateful we protected together?`,
-      footnote: `Derived from Rule v1.0 Spiritual Synthesis ${purposeEntry.roman} ${purposeEntry.title}.`,
+      footnote: `Spiritual Synthesis: ${purposeEntry.roman} ${purposeEntry.title}.`,
     },
   ];
 }
@@ -658,11 +653,11 @@ export function CoupleConversationDeck({
               <g fill="none" stroke="#B68B40" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="10" y="10" width="248" height="306" rx="8" strokeWidth="1" strokeOpacity="0.72" />
                 <rect x="14.5" y="14.5" width="239" height="297" rx="5" strokeWidth="0.55" strokeOpacity="0.48" />
-                {/* Ornate corner scroll curls matching benchmark deck card */}
-                <path d="M 15,34 C 23,34 26,28 26,23 C 31,23 36,21 38,15" strokeWidth="0.85" />
-                <path d="M 253,34 C 245,34 242,28 242,23 C 237,23 232,21 230,15" strokeWidth="0.85" />
-                <path d="M 15,292 C 23,292 26,298 26,303 C 31,303 36,305 38,311" strokeWidth="0.85" />
-                <path d="M 253,292 C 245,292 242,298 242,303 C 237,303 232,305 230,311" strokeWidth="0.85" />
+                {/* Delicate corner scrolls tucked cleanly inside the frame away from card copy */}
+                <path d="M 15,27 C 20,27 22,23 22,20 C 25,20 27,18 28,15" strokeWidth="0.82" />
+                <path d="M 253,27 C 248,27 246,23 246,20 C 243,20 241,18 240,15" strokeWidth="0.82" />
+                <path d="M 15,299 C 20,299 22,303 22,306 C 25,306 27,308 28,311" strokeWidth="0.82" />
+                <path d="M 253,299 C 248,299 246,303 246,306 C 243,306 241,308 240,311" strokeWidth="0.82" />
                 {/* Top & bottom subtle filigree center star flourishes */}
                 <path d="M 110,14.5 Q 134,22 158,14.5" strokeWidth="0.65" strokeOpacity="0.55" />
                 <path d="M 110,311.5 Q 134,304 158,311.5" strokeWidth="0.65" strokeOpacity="0.55" />

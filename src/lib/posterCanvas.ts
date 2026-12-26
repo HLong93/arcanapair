@@ -253,22 +253,36 @@ function drawAtmosphericBackdrop(
   const [lr, lg, lb] = theme.lanternRgba;
 
   if (theme.isDark) {
-    // Angled top-down golden/amber volumetric lantern shaft descending onto the astrolabe
+    // Softly feathered volumetric top-down golden lantern shaft (rotated radial gradients — zero hard polygon edges!)
     ctx.save();
-    const shaftGrad = ctx.createLinearGradient(w * 0.44, -40, w * 0.52, focalY + 340);
-    shaftGrad.addColorStop(0, `rgba(${lr}, ${lg}, ${lb}, 0.2)`);
-    shaftGrad.addColorStop(0.32, `rgba(${lr}, ${lg}, ${lb}, 0.1)`);
-    shaftGrad.addColorStop(0.7, `rgba(${lr}, ${lg}, ${lb}, 0.032)`);
-    shaftGrad.addColorStop(1, `rgba(${lr}, ${lg}, ${lb}, 0)`);
+    const drawFeatheredPosterBeam = (
+      offsetX: number,
+      angleRad: number,
+      rx: number,
+      ry: number,
+      peakAlpha: number
+    ) => {
+      ctx.save();
+      ctx.translate(w * 0.48 + offsetX, ry * 0.44 - 30);
+      ctx.rotate(angleRad);
+      ctx.scale(1, ry / Math.max(1, rx));
+      const g = ctx.createRadialGradient(0, -rx * 0.28, 0, 0, 0, rx);
+      g.addColorStop(0, `rgba(${lr}, ${lg}, ${lb}, ${peakAlpha})`);
+      g.addColorStop(0.3, `rgba(${lr}, ${lg}, ${lb}, ${peakAlpha * 0.54})`);
+      g.addColorStop(0.62, `rgba(${lr}, ${lg}, ${lb}, ${peakAlpha * 0.18})`);
+      g.addColorStop(0.86, `rgba(${lr}, ${lg}, ${lb}, ${peakAlpha * 0.04})`);
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, 0, rx, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    };
 
-    ctx.beginPath();
-    ctx.moveTo(w * 0.34, -40);
-    ctx.lineTo(w * 0.56, -40);
-    ctx.lineTo(w * 0.88, focalY + 340);
-    ctx.lineTo(w * 0.16, focalY + 340);
-    ctx.closePath();
-    ctx.fillStyle = shaftGrad;
-    ctx.fill();
+    const beamHeight = focalY + 380;
+    drawFeatheredPosterBeam(0, -0.1, 410, beamHeight, 0.165);
+    drawFeatheredPosterBeam(-75, -0.16, 210, beamHeight * 0.92, 0.085);
+    drawFeatheredPosterBeam(52, -0.04, 230, beamHeight * 0.96, 0.095);
 
     // Soft radial golden gallery pool centered behind the astrolabe
     const poolGrad = ctx.createRadialGradient(w / 2, focalY, 24, w / 2, focalY, 640);
@@ -506,18 +520,18 @@ function drawHorologicalAstrolabe(
   ctx.fill();
   ctx.restore();
 
-  // Outer thick 3D beveled brushed-gold bezel ring (r = 240 .. 280)
+  // Outer thick 3D beveled brushed-gold bezel ring (lifted antique floor for 360-deg numeral contrast)
   const bezelGrad = ctx.createLinearGradient(
     PLATE_CENTER - 250,
     PLATE_CENTER - 260,
     PLATE_CENTER + 250,
     PLATE_CENTER + 260
   );
-  bezelGrad.addColorStop(0, theme.brassLo);
+  bezelGrad.addColorStop(0, isDark ? '#B38B47' : theme.brassMid);
   bezelGrad.addColorStop(0.24, theme.brassHi);
-  bezelGrad.addColorStop(0.5, theme.brassMid);
-  bezelGrad.addColorStop(0.76, theme.brassLo);
-  bezelGrad.addColorStop(1, theme.bezelDark);
+  bezelGrad.addColorStop(0.52, isDark ? '#D6AC62' : theme.brassMid);
+  bezelGrad.addColorStop(0.78, isDark ? '#9E7738' : theme.brassMid);
+  bezelGrad.addColorStop(1, isDark ? '#936D31' : theme.brassLo);
 
   ctx.fillStyle = bezelGrad;
   ctx.beginPath();
@@ -525,16 +539,16 @@ function drawHorologicalAstrolabe(
   ctx.fill();
 
   // Outer bezel highlight chamfer
-  ctx.strokeStyle = '#FFF3CE';
-  ctx.globalAlpha = 0.5;
-  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = '#FFF5D4';
+  ctx.globalAlpha = 0.58;
+  ctx.lineWidth = 1.25;
   ctx.beginPath();
   ctx.arc(PLATE_CENTER, PLATE_CENTER, 278.5, 0, Math.PI * 2);
   ctx.stroke();
   ctx.globalAlpha = 1;
 
   // 22 radial dividers + 22 unique clockwise engraved Roman numerals (XXII at 12 o'clock)
-  ctx.font = '700 11.4px "Cinzel", Georgia, serif';
+  ctx.font = '700 11.6px "Cinzel", Georgia, serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   for (let idx = 0; idx < 22; idx += 1) {
@@ -547,9 +561,9 @@ function drawHorologicalAstrolabe(
     ctx.save();
     ctx.translate(rx, ry);
     ctx.rotate((deg * Math.PI) / 180);
-    ctx.fillStyle = 'rgba(255, 244, 212, 0.42)';
-    ctx.fillText(ROMAN_NUMERALS[num], 0, 0.8);
-    ctx.fillStyle = theme.bezelInk;
+    ctx.fillStyle = 'rgba(255, 246, 218, 0.58)';
+    ctx.fillText(ROMAN_NUMERALS[num], 0, 0.85);
+    ctx.fillStyle = '#1D1105';
     ctx.fillText(ROMAN_NUMERALS[num], 0, 0);
     ctx.restore();
 
@@ -821,22 +835,22 @@ function drawHorologicalAstrolabe(
   ctx.stroke();
   ctx.restore();
 
-  // Sculpted enamel Heart (near L) and Gold Coins (near K)
+  // Fine-line engraved metallic Love (near L) and Stewardship Coin (near K) horological medallions
   ctx.save();
   ctx.save();
-  ctx.translate(c.L!.x + 21, c.L!.y + 21);
+  ctx.translate(c.L!.x + 20, c.L!.y + 20);
   ctx.beginPath();
-  ctx.arc(0, 0, 9.6, 0, Math.PI * 2);
-  ctx.fillStyle = theme.brassMid;
+  ctx.arc(0, 0, 9.2, 0, Math.PI * 2);
+  ctx.fillStyle = theme.medallionBot;
   ctx.fill();
-  ctx.beginPath();
-  ctx.arc(0, 0, 7.6, 0, Math.PI * 2);
-  ctx.fillStyle = '#B24121';
-  ctx.fill();
+  ctx.strokeStyle = theme.copperHi;
+  ctx.lineWidth = 1.05;
+  ctx.stroke();
   if (typeof Path2D !== 'undefined') {
-    ctx.scale(0.8, 0.8);
-    ctx.fillStyle = '#F7DFB3';
-    ctx.fill(
+    ctx.scale(0.78, 0.78);
+    ctx.strokeStyle = '#FAD2A8';
+    ctx.lineWidth = 1.35;
+    ctx.stroke(
       new Path2D(
         'M0 3.7C-2.8 1.3 -5.1 -0.8 -5.1 -2.8C-5.1 -4.4 -3.8 -5.5 -2.2 -5.5C-1.2 -5.5 -0.4 -4.9 0 -4.1C0.4 -4.9 1.2 -5.5 2.2 -5.5C3.8 -5.5 5.1 -4.4 5.1 -2.8C5.1 -0.8 2.8 1.3 0 3.7Z'
       )
@@ -845,31 +859,28 @@ function drawHorologicalAstrolabe(
   ctx.restore();
 
   ctx.save();
-  ctx.translate(c.K!.x + 21, c.K!.y + 21);
+  ctx.translate(c.K!.x + 20, c.K!.y + 20);
   ctx.beginPath();
-  ctx.arc(0, 0, 9.6, 0, Math.PI * 2);
-  ctx.fillStyle = theme.brassMid;
+  ctx.arc(0, 0, 9.2, 0, Math.PI * 2);
+  ctx.fillStyle = theme.medallionBot;
   ctx.fill();
+  ctx.strokeStyle = theme.sageHi;
+  ctx.lineWidth = 1.05;
+  ctx.stroke();
   ctx.beginPath();
-  ctx.arc(0, 0, 7.7, 0, Math.PI * 2);
-  ctx.fillStyle = '#1F4A3E';
-  ctx.fill();
-  const drawCoin = (cxCoin: number, cyCoin: number, topFill: string, sideFill: string) => {
-    ctx.beginPath();
-    ctx.ellipse(cxCoin, cyCoin + 1.3, 3.8, 1.5, 0, 0, Math.PI);
-    ctx.lineTo(cxCoin - 3.8, cyCoin);
-    ctx.lineTo(cxCoin + 3.8, cyCoin);
-    ctx.closePath();
-    ctx.fillStyle = sideFill;
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(cxCoin, cyCoin, 3.8, 1.5, 0, 0, Math.PI * 2);
-    ctx.fillStyle = topFill;
-    ctx.fill();
-  };
-  drawCoin(0, 2.0, '#F2D49B', '#C79647');
-  drawCoin(0.2, 0, '#F6DCAA', '#D0A050');
-  drawCoin(-0.1, -2.1, '#FCE7BC', '#D7A95A');
+  ctx.arc(0, 0, 4.7, 0, Math.PI * 2);
+  ctx.strokeStyle = theme.brassHi;
+  ctx.lineWidth = 0.9;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(0, -3.2);
+  ctx.lineTo(2.7, 0);
+  ctx.lineTo(0, 3.2);
+  ctx.lineTo(-2.7, 0);
+  ctx.closePath();
+  ctx.strokeStyle = '#FCE7BC';
+  ctx.lineWidth = 0.85;
+  ctx.stroke();
   ctx.restore();
   ctx.restore();
 
@@ -1309,8 +1320,8 @@ export async function renderFoilCardDataUrl(options: PosterOptions): Promise<str
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // Central sculpted sanctuary medallion
-  const medGrad = ctx.createRadialGradient(artCx - 24, artCy - 30, 12, artCx, artCy, 190);
+  // Central sculpted sanctuary medallion with fine hot-stamped foil filigree rings & faceted compass rays
+  const medGrad = ctx.createRadialGradient(artCx - 24, artCy - 30, 12, artCx, artCy, 192);
   medGrad.addColorStop(0, theme.plateTop);
   medGrad.addColorStop(1, theme.plateBot);
   ctx.fillStyle = medGrad;
@@ -1318,17 +1329,35 @@ export async function renderFoilCardDataUrl(options: PosterOptions): Promise<str
   ctx.arc(artCx, artCy, 186, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = theme.brassHi;
-  ctx.lineWidth = 2.6;
+  ctx.lineWidth = 2.2;
   ctx.stroke();
 
   ctx.strokeStyle = theme.brassMid;
-  ctx.lineWidth = 1;
+  ctx.lineWidth = 0.9;
   ctx.beginPath();
   ctx.arc(artCx, artCy, 174, 0, Math.PI * 2);
   ctx.stroke();
+
+  // Delicate octagonal foil lattice & inner compass framing the centerpiece sigil
+  ctx.save();
+  ctx.strokeStyle = theme.brassMid;
+  ctx.globalAlpha = 0.44;
+  ctx.lineWidth = 1.0;
+  for (let rot = 0; rot < 2; rot += 1) {
+    ctx.save();
+    ctx.translate(artCx, artCy);
+    ctx.rotate((rot * Math.PI) / 4);
+    ctx.strokeRect(-112, -112, 224, 224);
+    ctx.restore();
+  }
+  ctx.beginPath();
+  ctx.arc(artCx, artCy, 108, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
   ctx.restore();
 
-  drawArcanaSigilOnCanvas(ctx, coreEntry.number, artCx, artCy, 250, {
+  // Refined delicate hot-stamped center sigil proportion (avoids chunky scaled strokes)
+  drawArcanaSigilOnCanvas(ctx, coreEntry.number, artCx, artCy, 142, {
     primary: theme.sigilPrimary,
     hairline: theme.sigilHairline,
     accent: theme.sigilAccent,
@@ -1358,8 +1387,9 @@ export async function renderFoilCardDataUrl(options: PosterOptions): Promise<str
     ctx.restore();
   }
 
-  // Subject Name & Optional Birth Date
-  const subject = (displayName?.trim() || chart.label || 'Destiny Matrix').slice(0, 42);
+  // Subject Name & Optional Birth Date (consistent title-case normalization with 9:16 posters)
+  const rawSubject = (displayName?.trim() || chart.label || 'Destiny Matrix').slice(0, 42);
+  const subject = rawSubject.toLowerCase() === 'preview plate' ? 'Preview Plate' : rawSubject;
   ctx.fillStyle = theme.ink;
   ctx.font = '600 44px "Cormorant Garamond", Georgia, serif';
   ctx.textAlign = 'center';

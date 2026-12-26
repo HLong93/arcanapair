@@ -803,8 +803,19 @@ export function HarmonicFusionViz({
           >
             {`${compatChart.nodes.L.value} / ${compatChart.nodes.M.value} / ${compatChart.nodes.K.value}`}
           </span>
-          <span style={{ fontSize: '0.8rem', color: '#C5BCAE', ...numeralStyle }}>
-            {`Love ${compatChart.loveLine.join('-')} | Money ${compatChart.moneyLine.join('-')}`}
+          <span
+            style={{
+              fontSize: '0.79rem',
+              color: '#C5BCAE',
+              display: 'flex',
+              flexWrap: 'wrap',
+              columnGap: '0.45rem',
+              rowGap: '0.1rem',
+              ...numeralStyle,
+            }}
+          >
+            <span style={{ whiteSpace: 'nowrap' }}>{`Love ${compatChart.loveLine.join('-')}`}</span>
+            <span style={{ whiteSpace: 'nowrap' }}>{`Money ${compatChart.moneyLine.join('-')}`}</span>
           </span>
         </div>
 
@@ -833,10 +844,20 @@ export function HarmonicFusionViz({
           >
             {`${centerA} + ${centerB} = ${directSumValue}`}
           </span>
-          <span style={{ fontSize: '0.8rem', color: '#C5BCAE', ...numeralStyle }}>
-            {directSumValue === centerVal
-              ? `Matches Rule v1.0 merged E = ${centerVal}`
-              : `Rule v1.0 vertex-merged E = ${centerVal}`}
+          <span style={{ fontSize: '0.79rem', color: '#C5BCAE', ...numeralStyle }}>
+            {directSumValue === centerVal ? (
+              <>
+                {'Matches '}
+                <span style={{ whiteSpace: 'nowrap' }}>{`E = ${centerVal}`}</span>
+                {' (Rule v1.0)'}
+              </>
+            ) : (
+              <>
+                {'Merged '}
+                <span style={{ whiteSpace: 'nowrap' }}>{`E = ${centerVal}`}</span>
+                {' (Rule v1.0)'}
+              </>
+            )}
           </span>
         </div>
       </div>

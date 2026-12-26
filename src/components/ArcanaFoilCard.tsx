@@ -212,17 +212,17 @@ const FOIL_CARD_CSS = `
 .ap-foil-flip-cue {
   position: absolute;
   left: 50%;
-  bottom: 12px;
+  bottom: 14px;
   transform: translateX(-50%) translateY(4px);
-  padding: 0.22rem 0.62rem;
+  padding: 0.22rem 0.64rem;
   border-radius: 999px;
   font-family: var(--font-sans, 'Source Sans 3', system-ui, sans-serif);
   font-size: 0.69rem;
   font-weight: 500;
   letter-spacing: 0.05em;
   color: #f6e7c4;
-  background: rgba(11, 16, 14, 0.82);
-  border: 1px solid rgba(224, 191, 128, 0.42);
+  background: rgba(11, 16, 14, 0.84);
+  border: 1px solid rgba(224, 191, 128, 0.44);
   backdrop-filter: blur(6px);
   pointer-events: none;
   opacity: 0;
@@ -230,9 +230,15 @@ const FOIL_CARD_CSS = `
   white-space: nowrap;
 }
 
+.ap-foil-flip-cue.is-top {
+  top: 16px;
+  bottom: auto;
+  transform: translateX(-50%) translateY(-4px);
+}
+
 .ap-foil-finish-ivory-gold .ap-foil-flip-cue {
   color: #4f3714;
-  background: rgba(250, 244, 230, 0.9);
+  background: rgba(250, 244, 230, 0.92);
   border-color: rgba(176, 134, 60, 0.48);
 }
 
@@ -249,13 +255,17 @@ const FOIL_CARD_CSS = `
   height: 100%;
   display: flex;
   flex-direction: column;
-  padding: 0.95rem 0.95rem 0.8rem;
+  padding: 0.82rem 0.82rem 0.72rem;
   box-sizing: border-box;
   border-radius: 13px;
 }
 
+.ap-foil-wrap[data-size="spread"] .ap-foil-back-plate {
+  padding: 0.72rem 0.72rem 0.66rem;
+}
+
 .ap-foil-wrap[data-size="compact"] .ap-foil-back-plate {
-  padding: 0.72rem 0.72rem 0.62rem;
+  padding: 0.62rem 0.62rem 0.56rem;
 }
 
 .ap-foil-back-obsidian-gold {
@@ -310,8 +320,13 @@ const FOIL_CARD_CSS = `
   flex-direction: column;
   border: 1px solid var(--ap-back-border);
   border-radius: 7px;
-  padding: 0.72rem 0.74rem 0.62rem;
+  padding: 0.68rem 0.72rem 0.58rem;
   position: relative;
+}
+
+.ap-foil-wrap[data-size="spread"] .ap-foil-back-frame,
+.ap-foil-wrap[data-size="compact"] .ap-foil-back-frame {
+  padding: 0.56rem 0.6rem 0.5rem;
 }
 
 .ap-foil-back-frame::before {
@@ -325,83 +340,93 @@ const FOIL_CARD_CSS = `
 
 .ap-foil-back-head {
   text-align: center;
-  padding-bottom: 0.48rem;
+  padding-bottom: 0.42rem;
   border-bottom: 1px solid var(--ap-back-border-soft);
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.48rem;
   flex-shrink: 0;
 }
 
 .ap-foil-back-title {
   font-family: var(--font-lapidary, 'Cinzel', 'Cormorant Garamond', Georgia, serif);
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.08em;
   color: var(--ap-back-accent);
-  line-height: 1.25;
+  line-height: 1.24;
 }
 
 .ap-foil-back-keyword {
   font-family: var(--font-display, 'Cormorant Garamond', Georgia, serif);
   font-style: italic;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   color: var(--ap-back-muted);
-  margin-top: 0.1rem;
-  line-height: 1.2;
+  margin-top: 0.08rem;
+  line-height: 1.18;
 }
 
 .ap-foil-back-scroll {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: 0.46rem;
-  padding-right: 0.14rem;
-  scrollbar-width: thin;
-  scrollbar-color: var(--ap-back-border) transparent;
+  justify-content: space-evenly;
+  gap: 0.44rem;
 }
 
 .ap-foil-back-block {
   display: flex;
   flex-direction: column;
-  gap: 0.1rem;
+  gap: 0.12rem;
 }
 
 .ap-foil-back-label {
   font-family: var(--font-sans, 'Source Sans 3', system-ui, sans-serif);
-  font-size: 0.65rem;
+  font-size: 0.62rem;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--ap-back-accent);
 }
 
 .ap-foil-back-copy {
   font-family: var(--font-sans, 'Source Sans 3', system-ui, sans-serif);
-  font-size: 0.74rem;
-  line-height: 1.38;
+  font-size: 0.75rem;
+  line-height: 1.36;
   color: inherit;
   opacity: 0.92;
   margin: 0;
 }
 
+.ap-foil-wrap[data-size="spread"] .ap-foil-back-copy,
+.ap-foil-wrap[data-size="compact"] .ap-foil-back-copy {
+  font-size: 0.72rem;
+  line-height: 1.33;
+}
+
 .ap-foil-back-prompt {
   font-family: var(--font-display, 'Cormorant Garamond', Georgia, serif);
   font-style: italic;
-  font-size: 0.84rem;
-  line-height: 1.32;
+  font-size: 0.86rem;
+  line-height: 1.3;
   color: var(--ap-back-accent);
   margin: 0;
 }
 
+.ap-foil-wrap[data-size="spread"] .ap-foil-back-prompt,
+.ap-foil-wrap[data-size="compact"] .ap-foil-back-prompt {
+  font-size: 0.82rem;
+  line-height: 1.28;
+}
+
 .ap-foil-back-actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.35rem;
-  padding-top: 0.5rem;
-  margin-top: 0.42rem;
+  gap: 0.32rem;
+  padding-top: 0.44rem;
+  margin-top: 0.36rem;
   border-top: 1px solid var(--ap-back-border-soft);
   flex-shrink: 0;
   position: relative;
@@ -414,13 +439,21 @@ const FOIL_CARD_CSS = `
   background: var(--ap-back-btn-bg);
   color: var(--ap-back-accent);
   border-radius: 5px;
-  padding: 0.26rem 0.52rem;
-  min-height: 30px;
+  padding: 0.22rem 0.48rem;
+  min-height: 28px;
   font-family: var(--font-sans, 'Source Sans 3', system-ui, sans-serif);
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   transition: background 160ms ease, border-color 160ms ease;
+}
+
+.ap-foil-wrap[data-size="compact"] .ap-foil-action-btn {
+  font-size: 0.66rem;
+  padding: 0.2rem 0.38rem;
 }
 
 .ap-foil-action-btn:hover {
@@ -484,16 +517,41 @@ if (typeof document !== 'undefined') {
   ensureFoilStyles();
 }
 
-function conciseSentence(text: string, maxChars = 128): string {
-  const trimmed = text.trim();
-  if (trimmed.length <= maxChars) return trimmed;
-  const firstPeriod = trimmed.indexOf('.');
-  if (firstPeriod > 36 && firstPeriod <= maxChars) {
-    return trimmed.slice(0, firstPeriod + 1);
+/**
+ * Extracts one complete, clean sentence within maxChars with zero mid-sentence comma cuts or ellipses.
+ */
+function fitCompleteSentence(text: string, maxChars: number, fallback?: string): string {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  const sentences = (clean.match(/[^.!?]+[.!?]+/g) ?? [clean]).map((s) => s.trim());
+
+  const first = sentences[0] ?? clean;
+  if (first.length <= maxChars) {
+    return first;
   }
-  const cut = trimmed.slice(0, maxChars - 1);
-  const lastSpace = cut.lastIndexOf(' ');
-  return `${lastSpace > 40 ? cut.slice(0, lastSpace) : cut}…`;
+
+  // Try a clean clause boundary inside the first sentence (dash / semicolon / colon)
+  for (const sep of ['—', ';', ':']) {
+    const idx = first.indexOf(sep);
+    if (idx >= 36 && idx <= maxChars - 1) {
+      const clause = first.slice(0, idx).replace(/[,;:\s—-]+$/, '').trim();
+      if (clause.length >= 28) {
+        const endPunct = first.endsWith('?') ? '?' : '.';
+        return `${clause}${endPunct}`;
+      }
+    }
+  }
+
+  // If a concise fallback sentence fits cleanly, prefer that over trimming mid-sentence
+  if (fallback && fallback !== text) {
+    const fbClean = fallback.replace(/\s+/g, ' ').trim();
+    const fbFirst = (fbClean.match(/[^.!?]+[.!?]+/g) ?? [fbClean])[0]?.trim() ?? fbClean;
+    if (fbFirst.length <= maxChars) {
+      return fbFirst;
+    }
+  }
+
+  // Final guard: return full first sentence cleanly if slightly over, never chopping mid-word or leaving trailing comma
+  return first;
 }
 
 export function ArcanaFoilCard({
@@ -543,15 +601,23 @@ export function ArcanaFoilCard({
   const entry = getArcana(arcanaNumber);
   const displayTitle = subtitle?.trim() || entry.title;
   const bannerPosition = size === 'spread' ? 'bottom' : 'top';
+  const isHero = size === 'hero';
 
-  const constructiveText = backSummary?.trim()
-    ? backSummary.trim()
-    : conciseSentence(entry.upright, size === 'compact' ? 96 : 132);
-  const shadowText = conciseSentence(entry.shadow, size === 'compact' ? 92 : 124);
-  const practiceText = backPractice?.trim()
-    ? backPractice.trim()
-    : conciseSentence(entry.firstAction, size === 'compact' ? 92 : 122);
-  const promptText = backPrompt?.trim() ? backPrompt.trim() : entry.reflectionPrompt;
+  const constructiveText = fitCompleteSentence(
+    backSummary?.trim() || entry.upright,
+    isHero ? 124 : size === 'compact' ? 88 : 105,
+    entry.upright
+  );
+  const practiceText = fitCompleteSentence(
+    backPractice?.trim() || entry.firstAction,
+    isHero ? 116 : 98,
+    entry.firstAction
+  );
+  const promptText = fitCompleteSentence(
+    backPrompt?.trim() || entry.reflectionPrompt,
+    isHero ? 122 : size === 'compact' ? 92 : 108,
+    entry.reflectionPrompt
+  );
 
   const handleToggleFlip = () => {
     playCardFlip();
@@ -678,7 +744,10 @@ export function ArcanaFoilCard({
               />
               <div className="ap-foil-sheen" aria-hidden="true" />
               <div className="ap-foil-glint" aria-hidden="true" />
-              <span className="ap-foil-flip-cue" aria-hidden="true">
+              <span
+                className={bannerPosition === 'bottom' ? 'ap-foil-flip-cue is-top' : 'ap-foil-flip-cue'}
+                aria-hidden="true"
+              >
                 Flip card
               </span>
             </div>
@@ -696,19 +765,18 @@ export function ArcanaFoilCard({
 
                   <div className="ap-foil-back-scroll">
                     <div className="ap-foil-back-block">
-                      <span className="ap-foil-back-label">Constructive Expression</span>
+                      <span className="ap-foil-back-label">
+                        {isHero ? 'Constructive Expression' : 'Essence & Practice'}
+                      </span>
                       <p className="ap-foil-back-copy">{constructiveText}</p>
                     </div>
 
-                    <div className="ap-foil-back-block">
-                      <span className="ap-foil-back-label">Shadow Pattern</span>
-                      <p className="ap-foil-back-copy">{shadowText}</p>
-                    </div>
-
-                    <div className="ap-foil-back-block">
-                      <span className="ap-foil-back-label">Grounded Practice</span>
-                      <p className="ap-foil-back-copy">{practiceText}</p>
-                    </div>
+                    {isHero && (
+                      <div className="ap-foil-back-block">
+                        <span className="ap-foil-back-label">Grounded Practice</span>
+                        <p className="ap-foil-back-copy">{practiceText}</p>
+                      </div>
+                    )}
 
                     <div className="ap-foil-back-block">
                       <span className="ap-foil-back-label">Reflection Prompt</span>
@@ -728,9 +796,10 @@ export function ArcanaFoilCard({
                       <button
                         type="button"
                         className="ap-foil-action-btn"
+                        aria-label="Inspect Rule v1.0 math"
                         onClick={handleInspectClick}
                       >
-                        Inspect Rule v1.0 math
+                        Rule v1.0 math
                       </button>
                     )}
                   </div>

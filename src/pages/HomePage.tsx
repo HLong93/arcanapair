@@ -473,6 +473,7 @@ export function HomePage({
     setMode('solo');
     setPairPlateTab('pair');
     setActiveZone('all');
+    setActiveSpread('karmic');
     setPulseNonce((n) => n + 1);
   };
 
@@ -777,11 +778,15 @@ export function HomePage({
   const activeCycle = displayedChart.ageCycles[activeCycleIdx] ?? displayedChart.ageCycles[0];
   const activeCycleArcana = getArcana(activeCycle.arcana);
 
-  const heroSubtitleLine = compatChartFromInvite
-    ? `Rule v1.0 Merged Pair — ${compatChartFromInvite.label}`
-    : mode === 'pair' && activeCompatChart
-      ? `Rule v1.0 Merged Pair — ${displayedChart.label}`
-      : `Rule v1.0 — ${displayedChart.birthDateSummary ?? displayedChart.label}`;
+  const isAwaitingUnseal = Boolean(activeInvite && !compatChartFromInvite);
+
+  const heroSubtitleLine = isAwaitingUnseal
+    ? 'Rule v1.0 — Awaiting Partner B'
+    : compatChartFromInvite
+      ? `Rule v1.0 Merged Pair — ${compatChartFromInvite.label}`
+      : mode === 'pair' && activeCompatChart
+        ? `Rule v1.0 Merged Pair — ${displayedChart.label}`
+        : `Rule v1.0 — ${displayedChart.birthDateSummary ?? displayedChart.label}`;
 
   return (
     <div className="ap-v3-world">
@@ -817,11 +822,13 @@ export function HomePage({
         {/* Quiet Museum Placard H1 (Never crowds the colossal Orrery) */}
         <div className="ap-hero-placard">
           <h1 className="ap-hero-h1">
-            {compatChartFromInvite
-              ? 'Your Shared Celestial Matrix'
-              : mode === 'pair'
-                ? 'Couples Celestial Matrix'
-                : 'Your Celestial Matrix'}
+            {isAwaitingUnseal
+              ? 'Sealed Partner Invitation'
+              : compatChartFromInvite
+                ? 'Your Shared Celestial Matrix'
+                : mode === 'pair'
+                  ? 'Couples Celestial Matrix'
+                  : 'Your Celestial Matrix'}
           </h1>
           <span className="ap-hero-subcaption tabular">{heroSubtitleLine}</span>
 
@@ -1577,7 +1584,7 @@ export function HomePage({
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.65rem' }}>
+                <div className="ap-edition-price-stack">
                   <strong className="ap-edition-price" style={{ color: 'var(--etch-ink)' }}>
                     {SKU_CATALOG.personal.formattedPrice}
                   </strong>
@@ -1628,7 +1635,7 @@ export function HomePage({
                   <WaxSealSvg size={50} variant="crimson" monogram="II" />
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.65rem' }}>
+                <div className="ap-edition-price-stack">
                   <strong className="ap-edition-price" style={{ color: 'var(--gold-bright)' }}>
                     {SKU_CATALOG.couples.formattedPrice}
                   </strong>

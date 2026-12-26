@@ -30,49 +30,49 @@ const VIEW_SIZE = 680;
 const CX = 340;
 const CY = 340;
 
-const OUTER_R = 207;
-const INNER_1_R = 160;
-const INNER_2_R = 114;
-const HEART_R = 74;
-const SQ_OFFSET = OUTER_R * Math.SQRT1_2; // 146.37
+const OUTER_R = 196;
+const INNER_1_R = 152;
+const INNER_2_R = 109;
+const HEART_R = 71;
+const SQ_OFFSET = OUTER_R * Math.SQRT1_2; // 138.59
 
-const D2_Y = CY + INNER_2_R; // 454
-const C2_X = CX + INNER_2_R; // 454
+const D2_Y = CY + INNER_2_R; // 449
+const C2_X = CX + INNER_2_R; // 449
 
 const ORRERY_COORDS: Partial<Record<NodeId, OrreryNodeCoord>> = {
   // Core & Primary Personal Diamond vertices (Rule v1.0: A left, B top, C right, D bottom, E center)
-  E: { x: CX, y: CY, radius: 30, tier: 'center' },
-  A: { x: CX - OUTER_R, y: CY, radius: 23.5, tier: 'primary' },
-  B: { x: CX, y: CY - OUTER_R, radius: 23.5, tier: 'primary' },
-  C: { x: CX + OUTER_R, y: CY, radius: 23.5, tier: 'primary' },
-  D: { x: CX, y: CY + OUTER_R, radius: 23.5, tier: 'primary' },
+  E: { x: CX, y: CY, radius: 29, tier: 'center' },
+  A: { x: CX - OUTER_R, y: CY, radius: 21.5, tier: 'primary' },
+  B: { x: CX, y: CY - OUTER_R, radius: 21.5, tier: 'primary' },
+  C: { x: CX + OUTER_R, y: CY, radius: 21.5, tier: 'primary' },
+  D: { x: CX, y: CY + OUTER_R, radius: 21.5, tier: 'primary' },
 
   // Ancestral Square corners (F NW, G NE, H SE, I SW)
-  F: { x: CX - SQ_OFFSET, y: CY - SQ_OFFSET, radius: 16.5, tier: 'corner' },
-  G: { x: CX + SQ_OFFSET, y: CY - SQ_OFFSET, radius: 16.5, tier: 'corner' },
-  H: { x: CX + SQ_OFFSET, y: CY + SQ_OFFSET, radius: 16.5, tier: 'corner' },
-  I: { x: CX - SQ_OFFSET, y: CY + SQ_OFFSET, radius: 16.5, tier: 'corner' },
+  F: { x: CX - SQ_OFFSET, y: CY - SQ_OFFSET, radius: 15.8, tier: 'corner' },
+  G: { x: CX + SQ_OFFSET, y: CY - SQ_OFFSET, radius: 15.8, tier: 'corner' },
+  H: { x: CX + SQ_OFFSET, y: CY + SQ_OFFSET, radius: 15.8, tier: 'corner' },
+  I: { x: CX - SQ_OFFSET, y: CY + SQ_OFFSET, radius: 15.8, tier: 'corner' },
 
   // Inner Axis Ring 1
-  A1: { x: CX - INNER_1_R, y: CY, radius: 12.8, tier: 'inner' },
-  B1: { x: CX, y: CY - INNER_1_R, radius: 12.8, tier: 'inner' },
-  C1: { x: CX + INNER_1_R, y: CY, radius: 12.8, tier: 'inner' },
-  D1: { x: CX, y: CY + INNER_1_R, radius: 12.8, tier: 'inner' },
+  A1: { x: CX - INNER_1_R, y: CY, radius: 12.2, tier: 'inner' },
+  B1: { x: CX, y: CY - INNER_1_R, radius: 12.2, tier: 'inner' },
+  C1: { x: CX + INNER_1_R, y: CY, radius: 12.2, tier: 'inner' },
+  D1: { x: CX, y: CY + INNER_1_R, radius: 12.2, tier: 'inner' },
 
   // Inner Axis Ring 2
-  A2: { x: CX - INNER_2_R, y: CY, radius: 12.8, tier: 'inner' },
-  B2: { x: CX, y: CY - INNER_2_R, radius: 12.8, tier: 'inner' },
-  C2: { x: C2_X, y: CY, radius: 12.8, tier: 'inner' },
-  D2: { x: CX, y: D2_Y, radius: 12.8, tier: 'inner' },
+  A2: { x: CX - INNER_2_R, y: CY, radius: 12.2, tier: 'inner' },
+  B2: { x: CX, y: CY - INNER_2_R, radius: 12.2, tier: 'inner' },
+  C2: { x: C2_X, y: CY, radius: 12.2, tier: 'inner' },
+  D2: { x: CX, y: D2_Y, radius: 12.2, tier: 'inner' },
 
   // Heart nodes
-  leftHeart: { x: CX - HEART_R, y: CY, radius: 10.8, tier: 'heart' },
-  topHeart: { x: CX, y: CY - HEART_R, radius: 10.8, tier: 'heart' },
+  leftHeart: { x: CX - HEART_R, y: CY, radius: 10.4, tier: 'heart' },
+  topHeart: { x: CX, y: CY - HEART_R, radius: 10.4, tier: 'heart' },
 
   // Love & Money Bridge Diagonal: D2 -> L -> M -> K -> C2
-  L: { x: CX + INNER_2_R * 0.25, y: D2_Y - INNER_2_R * 0.25, radius: 11.4, tier: 'bridge' },
-  M: { x: CX + INNER_2_R * 0.5, y: D2_Y - INNER_2_R * 0.5, radius: 12.4, tier: 'bridge' },
-  K: { x: CX + INNER_2_R * 0.75, y: D2_Y - INNER_2_R * 0.75, radius: 11.4, tier: 'bridge' },
+  L: { x: CX + INNER_2_R * 0.25, y: D2_Y - INNER_2_R * 0.25, radius: 11.0, tier: 'bridge' },
+  M: { x: CX + INNER_2_R * 0.5, y: D2_Y - INNER_2_R * 0.5, radius: 11.8, tier: 'bridge' },
+  K: { x: CX + INNER_2_R * 0.75, y: D2_Y - INNER_2_R * 0.75, radius: 11.0, tier: 'bridge' },
 };
 
 const RENDERED_NODE_IDS: NodeId[] = [
@@ -308,15 +308,15 @@ function isNodeInZone(nodeId: NodeId, zone: OrreryZone): boolean {
 function getZoneCameraTransform(zone: OrreryZone): string {
   switch (zone) {
     case 'core':
-      return 'translate(0px, 0px) scale(1.08)';
+      return 'translate(0px, 0px) scale(1.045)';
     case 'karmic':
-      return 'translate(0px, -24px) scale(1.08)';
+      return 'translate(0px, -9px) scale(1.035)';
     case 'talents':
-      return 'translate(0px, 24px) scale(1.08)';
+      return 'translate(0px, 9px) scale(1.035)';
     case 'love_money':
-      return 'translate(-18px, -18px) scale(1.08)';
+      return 'translate(-7px, -7px) scale(1.035)';
     case 'purposes':
-      return 'translate(0px, 0px) scale(1.04)';
+      return 'translate(0px, 0px) scale(1.025)';
     case 'all':
     default:
       return 'translate(0px, 0px) scale(1)';
@@ -416,8 +416,6 @@ export function OrreryAstrolabe({
     emeraldArc: `ap-or-emr-${uid}`,
     emeraldAura: `ap-or-eaura-${uid}`,
     copperAura: `ap-or-caura-${uid}`,
-    heartEnamel: `ap-or-hrt-${uid}`,
-    coinEnamel: `ap-or-con-${uid}`,
     dropShadow: `ap-or-shd-${uid}`,
     medShadow: `ap-or-mshd-${uid}`,
     glowSoft: `ap-or-glw-${uid}`,
@@ -654,23 +652,23 @@ export function OrreryAstrolabe({
               }
             `}</style>
 
-            {/* Multi-stop 3D Antique Brushed Brass Bezel Gradient */}
+            {/* Multi-stop 3D Antique Brushed Brass Bezel Gradient (lifted warm antique floor for 360-deg numeral contrast) */}
             <linearGradient id={ids.bezelBrass} x1="12%" y1="6%" x2="88%" y2="94%">
-              <stop offset="0%" stopColor={isLinen ? '#C8A566' : '#8A662E'} />
-              <stop offset="18%" stopColor={isLinen ? '#EAD3A1' : '#E7C986'} />
-              <stop offset="34%" stopColor={isLinen ? '#F9EDD0' : '#F6E2AC'} />
-              <stop offset="52%" stopColor={isLinen ? '#C49A57' : '#C2964C'} />
-              <stop offset="72%" stopColor={isLinen ? '#8D6730' : '#6A4A1C'} />
-              <stop offset="88%" stopColor={isLinen ? '#B88D4C' : '#A97F3C'} />
-              <stop offset="100%" stopColor={isLinen ? '#6B4D21' : '#4B3212'} />
+              <stop offset="0%" stopColor={isLinen ? '#CFAF70' : '#B18845'} />
+              <stop offset="18%" stopColor={isLinen ? '#EED7A7' : '#ECD090'} />
+              <stop offset="35%" stopColor={isLinen ? '#FAF0D6' : '#F8E6B6'} />
+              <stop offset="54%" stopColor={isLinen ? '#D0A965' : '#D4AA60'} />
+              <stop offset="74%" stopColor={isLinen ? '#B08A4B' : '#9B7536'} />
+              <stop offset="90%" stopColor={isLinen ? '#C7A05E' : '#BE944F'} />
+              <stop offset="100%" stopColor={isLinen ? '#967239' : '#8F6A2F'} />
             </linearGradient>
 
             {/* Outer Chamfer Metallic Rim Light */}
             <linearGradient id={ids.bezelRim} x1="8%" y1="8%" x2="92%" y2="92%">
-              <stop offset="0%" stopColor="#FFF5D6" />
-              <stop offset="28%" stopColor="#DFBA74" />
-              <stop offset="65%" stopColor="#7C5824" />
-              <stop offset="100%" stopColor="#3C270D" />
+              <stop offset="0%" stopColor="#FFF6D8" />
+              <stop offset="30%" stopColor="#E6C37D" />
+              <stop offset="68%" stopColor="#9A7234" />
+              <stop offset="100%" stopColor="#5C4018" />
             </linearGradient>
 
             {/* Pointer-Driven Live Metallic Specular Sheen */}
@@ -808,18 +806,6 @@ export function OrreryAstrolabe({
               <stop offset="100%" stopColor="#0E4232" stopOpacity="0" />
             </radialGradient>
 
-            <radialGradient id={ids.heartEnamel} cx="34%" cy="28%" r="72%">
-              <stop offset="0%" stopColor="#F08A62" />
-              <stop offset="56%" stopColor="#B33E1E" />
-              <stop offset="100%" stopColor="#6B1E0D" />
-            </radialGradient>
-
-            <radialGradient id={ids.coinEnamel} cx="34%" cy="28%" r="72%">
-              <stop offset="0%" stopColor="#48967E" />
-              <stop offset="56%" stopColor="#1E5243" />
-              <stop offset="100%" stopColor="#0E2B23" />
-            </radialGradient>
-
             {/* Soft Physical Cast Shadow for Floating Astrolabe */}
             <filter id={ids.dropShadow} x="-16%" y="-16%" width="132%" height="136%">
               <feDropShadow
@@ -862,10 +848,10 @@ export function OrreryAstrolabe({
             <filter id={ids.romanBevel} x="-20%" y="-20%" width="140%" height="140%">
               <feDropShadow
                 dx="0"
-                dy="0.7"
-                stdDeviation="0.18"
-                floodColor="#FFF2C8"
-                floodOpacity="0.54"
+                dy="0.75"
+                stdDeviation="0.2"
+                floodColor="#FFF5D4"
+                floodOpacity="0.68"
               />
             </filter>
           </defs>
@@ -921,8 +907,8 @@ export function OrreryAstrolabe({
                     textAnchor="middle"
                     dominantBaseline="central"
                     transform={`rotate(${item.rotation} ${item.x} ${item.y})`}
-                    fill="#261707"
-                    opacity="0.93"
+                    fill="#1E1205"
+                    opacity="0.96"
                     filter={`url(#${ids.romanBevel})`}
                     fontFamily="Cinzel, Cormorant Garamond, Georgia, serif"
                     fontWeight="700"
@@ -1042,14 +1028,14 @@ export function OrreryAstrolabe({
               >
                 <ellipse
                   cx={CX}
-                  cy={CY + 168}
-                  rx="116"
-                  ry="68"
+                  cy={CY + 160}
+                  rx="112"
+                  ry="64"
                   fill={`url(#${ids.emeraldAura})`}
                 />
                 {/* Glowing emerald foundation arc embracing D */}
                 <path
-                  d={`M ${CX - 118},${CY + 148} A 188,188 0 0,0 ${CX + 118},${CY + 148}`}
+                  d={`M ${CX - 112},${CY + 140} A 178,178 0 0,0 ${CX + 112},${CY + 140}`}
                   fill="none"
                   stroke={isLinen ? '#2E7D65' : '#4EE0AF'}
                   strokeWidth="2.4"
@@ -1351,26 +1337,30 @@ export function OrreryAstrolabe({
                   <circle cx={(c.M!.x + c.K!.x) / 2} cy={(c.M!.y + c.K!.y) / 2} r="2.4" fill="#FFE6B5" />
                 </g>
 
-                {/* Sculpted Miniature Enamel Heart (near L) & Stacked Gold Coins (near K) */}
+                {/* Fine-Line Engraved Metallic Horological Love (near L) & Stewardship Coin (near K) Medallions */}
                 <g filter={`url(#${ids.medShadow})`}>
-                  <g transform={`translate(${c.L!.x + 21}, ${c.L!.y + 21})`}>
-                    <circle cx="0" cy="0" r="9.8" fill={`url(#${ids.medBezel})`} stroke="#3B260C" strokeWidth="0.65" />
-                    <circle cx="0" cy="0" r="7.8" fill={`url(#${ids.heartEnamel})`} />
+                  {/* Engraved Copper-Gold Love Filigree Medallion */}
+                  <g transform={`translate(${c.L!.x + 19}, ${c.L!.y + 19})`}>
+                    <circle cx="0" cy="0" r="9.4" fill={`url(#${ids.medDome})`} stroke="#E89D68" strokeWidth="1.05" />
+                    <circle cx="0" cy="0" r="7.5" fill="none" stroke="#C27848" strokeWidth="0.45" opacity="0.7" />
                     <path
-                      transform="scale(0.8)"
-                      fill="#FCE7BC"
-                      d="M0 3.7C-2.8 1.3 -5.1 -0.8 -5.1 -2.8C-5.1 -4.4 -3.8 -5.5 -2.2 -5.5C-1.2 -5.5 -0.4 -4.9 0 -4.1C0.4 -4.9 1.2 -5.5 2.2 -5.5C3.8 -5.5 5.1 -4.4 5.1 -2.8C5.1 -0.8 2.8 1.3 0 3.7Z"
+                      transform="scale(0.82)"
+                      fill="none"
+                      stroke="#FAD2A8"
+                      strokeWidth="1.25"
+                      strokeLinejoin="round"
+                      d="M0 3.9C-2.7 1.4 -4.9 -0.7 -4.9 -2.7C-4.9 -4.2 -3.6 -5.3 -2.1 -5.3C-1.1 -5.3 -0.4 -4.7 0 -3.9C0.4 -4.7 1.1 -5.3 2.1 -5.3C3.6 -5.3 4.9 -4.2 4.9 -2.7C4.9 -0.7 2.7 1.4 0 3.9Z"
                     />
+                    <circle cx="0" cy="-0.6" r="0.85" fill="#FFE6C2" />
                   </g>
-                  <g transform={`translate(${c.K!.x + 21}, ${c.K!.y + 21})`}>
-                    <circle cx="0" cy="0" r="9.8" fill={`url(#${ids.medBezel})`} stroke="#3B260C" strokeWidth="0.65" />
-                    <circle cx="0" cy="0" r="7.8" fill={`url(#${ids.coinEnamel})`} />
-                    <path d="M -4,2.0 L -4,3.4 A 4,1.55 0 0,0 4,3.4 L 4,2.0 Z" fill="#C79647" stroke="#4D330F" strokeWidth="0.45" />
-                    <ellipse cx="0" cy="2.0" rx="4" ry="1.55" fill="#F2D49B" stroke="#4D330F" strokeWidth="0.45" />
-                    <path d="M -3.8,-0.1 L -3.8,1.3 A 4,1.55 0 0,0 4.2,1.3 L 4.2,-0.1 Z" fill="#D0A050" stroke="#4D330F" strokeWidth="0.45" />
-                    <ellipse cx="0.2" cy="-0.1" rx="4" ry="1.55" fill="#F6DCAA" stroke="#4D330F" strokeWidth="0.45" />
-                    <path d="M -4.1,-2.2 L -4.1,-0.8 A 4,1.55 0 0,0 3.9,-0.8 L 3.9,-2.2 Z" fill="#D7A95A" stroke="#4D330F" strokeWidth="0.45" />
-                    <ellipse cx="-0.1" cy="-2.2" rx="4" ry="1.55" fill="#FCE7BC" stroke="#4D330F" strokeWidth="0.45" />
+                  {/* Engraved Jade-Gold Astronomical Coin / Diamond Stewardship Medallion */}
+                  <g transform={`translate(${c.K!.x + 19}, ${c.K!.y + 19})`}>
+                    <circle cx="0" cy="0" r="9.4" fill={`url(#${ids.medDome})`} stroke="#8AD0BA" strokeWidth="1.05" />
+                    <circle cx="0" cy="0" r="7.5" fill="none" stroke="#D9B372" strokeWidth="0.45" opacity="0.75" />
+                    <circle cx="0" cy="0" r="4.8" fill="none" stroke="#F4DB9F" strokeWidth="0.95" />
+                    <polygon points="0,-3.3 2.8,0 0,3.3 -2.8,0" fill="none" stroke="#FCE7BC" strokeWidth="0.9" />
+                    <line x1="-5.2" y1="0" x2="-3.4" y2="0" stroke="#D9B372" strokeWidth="0.75" />
+                    <line x1="3.4" y1="0" x2="5.2" y2="0" stroke="#D9B372" strokeWidth="0.75" />
                   </g>
                 </g>
               </g>
@@ -1663,7 +1653,7 @@ export function OrreryAstrolabe({
         </svg>
       </div>
 
-      {/* Hover Floating Smoked-Obsidian & Brushed-Gold Arithmetic Proof Pill */}
+      {/* Hover Floating Smoked-Obsidian & Brushed-Gold Arithmetic Proof Pill (positioned cleanly outside bezel!) */}
       {hoveredNode && hoveredArcana && (
         <div
           role="status"
@@ -1671,25 +1661,25 @@ export function OrreryAstrolabe({
           style={{
             position: 'absolute',
             left: '50%',
-            top: proofOnTop ? '10px' : 'auto',
-            bottom: proofOnTop ? 'auto' : '10px',
+            top: proofOnTop ? '-18px' : 'auto',
+            bottom: proofOnTop ? 'auto' : '-18px',
             transform: 'translateX(-50%)',
-            zIndex: 12,
+            zIndex: 14,
             pointerEvents: 'none',
-            maxWidth: 'calc(100% - 1.5rem)',
-            padding: '0.46rem 0.92rem',
+            maxWidth: 'calc(100% - 1rem)',
+            padding: '0.34rem 0.82rem',
             borderRadius: '999px',
-            background: 'rgba(8, 15, 13, 0.92)',
+            background: 'rgba(7, 13, 11, 0.94)',
             backdropFilter: 'blur(10px)',
-            border: '1px solid rgba(217, 179, 114, 0.52)',
-            boxShadow: '0 14px 32px -6px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 244, 212, 0.14)',
+            border: '1px solid rgba(217, 179, 114, 0.54)',
+            boxShadow: '0 14px 30px -6px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 244, 212, 0.16)',
             display: 'inline-flex',
             alignItems: 'center',
-            gap: '0.58rem',
+            gap: '0.52rem',
             whiteSpace: 'nowrap',
             overflow: 'hidden',
             textOverflow: 'ellipsis',
-            fontSize: '0.82rem',
+            fontSize: '0.79rem',
             color: '#F5EFE2',
           }}
         >

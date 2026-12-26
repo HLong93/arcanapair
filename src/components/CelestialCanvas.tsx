@@ -192,64 +192,58 @@ export function CelestialCanvas({
       ctx.fillStyle = chamberWash;
       ctx.fillRect(0, 0, width, height);
 
-      // 2. Volumetric angled top-down golden lantern light shaft onto the astrolabe
+      // 2. Feathered volumetric top-down golden lantern light shaft (zero hard polygon edges!)
       const breath = reducedMotion ? 1 : 0.92 + Math.sin(tSec * 0.52) * 0.08;
       const shaftShiftX = pointer.x * -14;
-      const shaftTopX = fx - width * 0.045 + shaftShiftX;
-      const shaftTopY = -height * 0.06;
-      const shaftBotX = fx + width * 0.03 + shaftShiftX * 0.5;
-      const shaftBotY = fy + Math.min(width, height) * 0.38;
+      const shaftPivotX = fx - width * 0.03 + shaftShiftX;
+      const shaftPivotY = -height * 0.04;
+      const shaftLen = Math.max(height * 0.84, fy + Math.min(width, height) * 0.46);
 
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
 
-      // Broad warm lantern cone
-      const coneGrad = ctx.createLinearGradient(shaftTopX, shaftTopY, shaftBotX, shaftBotY);
-      coneGrad.addColorStop(0, `rgba(232, 196, 132, ${0.15 * breath})`);
-      coneGrad.addColorStop(0.28, `rgba(204, 160, 88, ${0.092 * breath})`);
-      coneGrad.addColorStop(0.62, `rgba(162, 120, 56, ${0.036 * breath})`);
-      coneGrad.addColorStop(1, 'rgba(120, 88, 38, 0)');
-
-      const topHalf = Math.max(85, width * 0.088);
-      const botHalf = Math.max(260, width * 0.27);
-      ctx.beginPath();
-      ctx.moveTo(shaftTopX - topHalf, shaftTopY);
-      ctx.lineTo(shaftTopX + topHalf, shaftTopY);
-      ctx.lineTo(shaftBotX + botHalf, shaftBotY);
-      ctx.lineTo(shaftBotX - botHalf, shaftBotY);
-      ctx.closePath();
-      ctx.fillStyle = coneGrad;
-      ctx.fill();
-
-      // Three soft inner dust-ray striations inside the volumetric shaft
-      const rays = [
-        { topOff: -topHalf * 0.42, botOff: -botHalf * 0.36, wTop: 26, wBot: 96, alpha: 0.062 },
-        { topOff: topHalf * 0.04, botOff: botHalf * 0.02, wTop: 34, wBot: 122, alpha: 0.075 },
-        { topOff: topHalf * 0.44, botOff: botHalf * 0.42, wTop: 22, wBot: 82, alpha: 0.05 },
-      ];
-      for (let i = 0; i < rays.length; i += 1) {
-        const ray = rays[i];
-        const shimmer = reducedMotion ? 1 : 0.88 + Math.sin(tSec * (0.4 + i * 0.19) + i * 1.7) * 0.12;
-        const rg = ctx.createLinearGradient(shaftTopX + ray.topOff, shaftTopY, shaftBotX + ray.botOff, shaftBotY * 0.92);
-        rg.addColorStop(0, `rgba(248, 224, 170, ${ray.alpha * breath * shimmer})`);
-        rg.addColorStop(0.5, `rgba(216, 176, 108, ${ray.alpha * 0.42 * breath * shimmer})`);
-        rg.addColorStop(1, 'rgba(180, 138, 72, 0)');
-
+      const drawFeatheredBeam = (
+        offsetX: number,
+        angleRad: number,
+        radiusX: number,
+        radiusY: number,
+        peakAlpha: number,
+        warmTint: [number, number, number]
+      ) => {
+        ctx.save();
+        ctx.translate(shaftPivotX + offsetX, shaftPivotY + radiusY * 0.46);
+        ctx.rotate(angleRad);
+        ctx.scale(1, radiusY / Math.max(1, radiusX));
+        const g = ctx.createRadialGradient(0, -radiusX * 0.32, 0, 0, 0, radiusX);
+        g.addColorStop(0, `rgba(${warmTint[0]}, ${warmTint[1]}, ${warmTint[2]}, ${peakAlpha})`);
+        g.addColorStop(0.28, `rgba(${warmTint[0]}, ${warmTint[1]}, ${warmTint[2]}, ${peakAlpha * 0.56})`);
+        g.addColorStop(0.58, `rgba(${warmTint[0] - 24}, ${warmTint[1] - 28}, ${warmTint[2] - 24}, ${peakAlpha * 0.2})`);
+        g.addColorStop(0.84, `rgba(${warmTint[0] - 42}, ${warmTint[1] - 46}, ${warmTint[2] - 34}, ${peakAlpha * 0.045})`);
+        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = g;
         ctx.beginPath();
-        ctx.moveTo(shaftTopX + ray.topOff - ray.wTop, shaftTopY);
-        ctx.lineTo(shaftTopX + ray.topOff + ray.wTop, shaftTopY);
-        ctx.lineTo(shaftBotX + ray.botOff + ray.wBot, shaftBotY * 0.92);
-        ctx.lineTo(shaftBotX + ray.botOff - ray.wBot, shaftBotY * 0.92);
-        ctx.closePath();
-        ctx.fillStyle = rg;
+        ctx.arc(0, 0, radiusX, 0, Math.PI * 2);
         ctx.fill();
-      }
+        ctx.restore();
+      };
+
+      const baseSpreadX = Math.max(220, width * 0.22);
+      // Broad atmospheric gallery lantern cone
+      drawFeatheredBeam(0, -0.14, baseSpreadX * 1.15, shaftLen * 0.92, 0.145 * breath, [232, 194, 126]);
+
+      // Three gently breathing soft internal atmospheric dust shafts
+      const shimmerA = reducedMotion ? 1 : 0.9 + Math.sin(tSec * 0.44) * 0.1;
+      const shimmerB = reducedMotion ? 1 : 0.9 + Math.sin(tSec * 0.62 + 1.8) * 0.1;
+      const shimmerC = reducedMotion ? 1 : 0.9 + Math.sin(tSec * 0.51 + 3.4) * 0.1;
+      drawFeatheredBeam(-baseSpreadX * 0.22, -0.21, baseSpreadX * 0.52, shaftLen * 0.86, 0.075 * breath * shimmerA, [246, 218, 160]);
+      drawFeatheredBeam(baseSpreadX * 0.04, -0.12, baseSpreadX * 0.58, shaftLen * 0.94, 0.095 * breath * shimmerB, [248, 222, 166]);
+      drawFeatheredBeam(baseSpreadX * 0.28, -0.05, baseSpreadX * 0.46, shaftLen * 0.82, 0.064 * breath * shimmerC, [238, 204, 140]);
 
       // Soft warm golden halo pooling behind the astrolabe chamber
-      const astrolabeHaloR = Math.min(width, height) * 0.44;
-      const haloGrad = ctx.createRadialGradient(fx, fy, 30, fx, fy, astrolabeHaloR);
-      haloGrad.addColorStop(0, `rgba(222, 180, 108, ${0.115 * breath})`);
-      haloGrad.addColorStop(0.45, `rgba(180, 138, 72, ${0.048 * breath})`);
+      const astrolabeHaloR = Math.min(width, height) * 0.46;
+      const haloGrad = ctx.createRadialGradient(fx, fy, 26, fx, fy, astrolabeHaloR);
+      haloGrad.addColorStop(0, `rgba(226, 186, 114, ${0.135 * breath})`);
+      haloGrad.addColorStop(0.45, `rgba(182, 140, 74, ${0.052 * breath})`);
       haloGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = haloGrad;
       ctx.beginPath();

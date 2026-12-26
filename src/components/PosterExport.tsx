@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Download, Layers, Lock, Sparkles, X } from 'lucide-react';
+import { Check, Download, Layers, Lock, Sparkles, X } from 'lucide-react';
 import type { MatrixChart } from '../types/matrix';
 import {
   renderFoilCardDataUrl,
@@ -167,6 +167,7 @@ export function PosterExport({
           borderRadius: '10px',
           boxShadow: '0 34px 76px -12px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 245, 214, 0.08)',
           padding: 'clamp(1.2rem, 2.4vw, 1.85rem)',
+          colorScheme: 'dark',
         }}
       >
         <div
@@ -468,18 +469,21 @@ export function PosterExport({
               />
             </div>
 
-            {/* Privacy-First Birth Date Opt-In (OFF by default) */}
+            {/* Privacy-First Birth Date Opt-In (OFF by default — dark obsidian-gold custom checkbox) */}
             {chart.birthDateSummary && (
               <label
                 className="ap-check-row"
                 style={{
+                  position: 'relative',
                   display: 'flex',
                   alignItems: 'flex-start',
-                  gap: '0.65rem',
-                  padding: '0.68rem 0.82rem',
+                  gap: '0.68rem',
+                  padding: '0.7rem 0.84rem',
                   borderRadius: '6px',
-                  background: 'rgba(8, 15, 13, 0.72)',
-                  border: '1px solid rgba(217, 179, 114, 0.18)',
+                  background: 'rgba(8, 15, 13, 0.78)',
+                  border: includeDate
+                    ? '1px solid rgba(217, 179, 114, 0.45)'
+                    : '1px solid rgba(217, 179, 114, 0.2)',
                   cursor: 'pointer',
                   fontSize: '0.82rem',
                   lineHeight: 1.42,
@@ -491,13 +495,38 @@ export function PosterExport({
                   checked={includeDate}
                   onChange={(e) => setIncludeDate(e.target.checked)}
                   style={{
-                    marginTop: '0.18rem',
-                    accentColor: '#D9B372',
-                    width: '16px',
-                    height: '16px',
-                    flexShrink: 0,
+                    position: 'absolute',
+                    opacity: 0,
+                    width: '18px',
+                    height: '18px',
+                    margin: 0,
+                    cursor: 'pointer',
                   }}
                 />
+                <span
+                  aria-hidden="true"
+                  style={{
+                    marginTop: '0.12rem',
+                    width: '18px',
+                    height: '18px',
+                    flexShrink: 0,
+                    borderRadius: '4px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    background: includeDate ? '#D9B372' : '#060C0A',
+                    border: includeDate
+                      ? '1px solid #F7E3B1'
+                      : '1px solid rgba(217, 179, 114, 0.48)',
+                    boxShadow: includeDate
+                      ? '0 0 10px rgba(217, 179, 114, 0.28)'
+                      : 'inset 0 1px 3px rgba(0, 0, 0, 0.65)',
+                    color: '#0A1210',
+                    transition: 'background-color 140ms ease, border-color 140ms ease',
+                  }}
+                >
+                  {includeDate && <Check size={12} strokeWidth={3} />}
+                </span>
                 <span>
                   Print birth date line ({chart.birthDateSummary}). Hidden by default so you can share publicly without exposing your birth year.
                 </span>
