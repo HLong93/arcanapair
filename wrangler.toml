@@ -1,3 +1,16 @@
-name = "arcanapair"
-pages_build_output_dir = "dist"
-compatibility_date = "2026-12-01"
+name = "kindredmatrix"
+main = "worker.mjs"
+compatibility_date = "2026-01-01"
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+run_worker_first = true
+html_handling = "force-trailing-slash"
+[env.preview]
+name = "kindredmatrix-preview"
+[env.preview.vars]
+SHIPSITE_ENVIRONMENT = "preview"
+[env.production]
+name = "kindredmatrix"
+[env.production.vars]
+SHIPSITE_ENVIRONMENT = "production"

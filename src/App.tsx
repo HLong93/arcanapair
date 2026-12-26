@@ -9,10 +9,10 @@ import { FormulaDrawer } from './components/FormulaDrawer';
 import { InvitePanel } from './components/InvitePanel';
 import { PosterExport } from './components/PosterExport';
 import { CheckoutModal } from './components/CheckoutModal';
-import { HomePage } from './pages/HomePage';
-import { SampleReportPage } from './pages/SampleReportPage';
-import { MethodologyPage } from './pages/MethodologyPage';
-import { LegalPage } from './pages/LegalPage';
+import { HomePage } from './views/HomePage';
+import { SampleReportPage } from './views/SampleReportPage';
+import { MethodologyPage } from './views/MethodologyPage';
+import { LegalPage } from './views/LegalPage';
 import type { PosterEdition } from './lib/posterCanvas';
 
 function resolveRoute(pathname: string): AppRoute {

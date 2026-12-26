@@ -1,29 +1,25 @@
 {
-  "title": "ArcanaPair Refund Policy | PDF Orders",
-  "description": "Request help with an undelivered PDF, a missing chart or a duplicate charge. See what to send for an order review.",
-  "h1": "Refund policy",
-  "heroText": "If ArcanaPair cannot deliver the report you paid for, you’ll receive a refund.",
+  "title": "Refund Policy — ArcanaPair",
+  "description": "Refund Policy for ArcanaPair: data practices, commitments, and how to reach the operator.",
+  "h1": "Refund Policy",
+  "heroText": "This page states the refund policy for ArcanaPair. Practices change only after this page is updated.",
   "ctas": [],
   "sections": [
     {
-      "id": "request",
-      "title": "Request a refund",
-      "body": "Use the [contact form](/contact/) with your order reference, purchase date and a description of the problem. For a duplicate charge, list both transaction references without card numbers."
+      "id": "refund",
+      "title": "Refund",
+      "body": "Payments are taken by a hosted payment provider; this site never sees or stores your card details. Prices and any tax that applies are shown at checkout. A one-off purchase takes effect when the payment succeeds and does not renew. Refunds: within 14 days of a charge, if you have not used the paid allowance that charge covers, ask through the site's contact options for a full refund. A period or allowance already used is not refunded, except where the law requires it. If a fault of ours keeps a paid feature from working, ask for a refund in proportion. Nothing here limits the rights you have under the consumer law of where you live."
     },
     {
-      "id": "review",
-      "title": "How review works",
-      "body": "The owner checks the payment and delivery records against the report you ordered. If a chart is missing, name the missing chart so the owner can check the bundle and reply with a remedy."
-    },
-    {
-      "id": "rights",
-      "title": "Consumer rights",
-      "body": "This policy does not limit any refund or cancellation rights you have under applicable law."
+      "id": "non-affiliation",
+      "title": "Non-Affiliation",
+      "body": "This site is an independent, unofficial reference and is not affiliated with, sponsored by, or endorsed by any product or trademark holder it describes. All trademarks belong to their respective owners."
     }
   ],
   "schema": {
     "@context": "https://schema.org",
     "@type": "WebPage",
-    "url": "https://arcanapair.com/refund/"
+    "name": "Refund Policy",
+    "dateModified": "2026-12-26"
   }
 }

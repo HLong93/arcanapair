@@ -3,22 +3,7 @@
   "description": "Compare Destiny Matrix report pricing for a personal chart or a couple bundle. See which charts go into each PDF before you pay.",
   "h1": "Destiny Matrix Report Pricing",
   "heroText": "Choose a report to keep for yourself or read together after trying the [free Destiny Matrix Chart Calculator](/).",
-  "ctas": [
-    {
-      "label": "Buy Personal PDF",
-      "href": "/pricing/",
-      "primary": true,
-      "action": "checkout",
-      "product": "personal_pdf"
-    },
-    {
-      "label": "Buy Couple PDF Bundle",
-      "href": "/pricing/",
-      "primary": false,
-      "action": "checkout",
-      "product": "couple_pdf_bundle"
-    }
-  ],
+  "ctas": [],
   "sections": [
     {
       "id": "plans",
