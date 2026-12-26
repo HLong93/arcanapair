@@ -1,0 +1,29 @@
+{
+  "title": "ArcanaPair Terms of Use | Charts and Reports",
+  "description": "Read the terms for interpreting the 22 Arcana, using another person’s birth date and ordering a digital report.",
+  "h1": "Terms of use",
+  "heroText": "ArcanaPair is an independent, owner-run site. Its 22 Arcana readings are cultural numerology for entertainment and self-reflection.",
+  "ctas": [],
+  "sections": [
+    {
+      "id": "interpretation",
+      "title": "Reading the numbers",
+      "body": "The same inputs produce the same sums, but a chart cannot establish compatibility or predict income. Don’t use a reading in place of professional advice."
+    },
+    {
+      "id": "permission",
+      "title": "Using another person’s date",
+      "body": "Get permission before entering someone else’s birth date or sharing a chart that identifies them."
+    },
+    {
+      "id": "orders",
+      "title": "Ordering a report",
+      "body": "Check your dates and the [report contents and pricing](/pricing/) before placing an order. For delivery problems, follow the [refund policy](/refund/)."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "url": "https://arcanapair.com/terms/"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "title": "ArcanaPair Refund Policy | PDF Orders",
+  "description": "Request help with an undelivered PDF, a missing chart or a duplicate charge. See what to send for an order review.",
+  "h1": "Refund policy",
+  "heroText": "If ArcanaPair cannot deliver the report you paid for, you’ll receive a refund.",
+  "ctas": [],
+  "sections": [
+    {
+      "id": "request",
+      "title": "Request a refund",
+      "body": "Use the [contact form](/contact/) with your order reference, purchase date and a description of the problem. For a duplicate charge, list both transaction references without card numbers."
+    },
+    {
+      "id": "review",
+      "title": "How review works",
+      "body": "The owner checks the payment and delivery records against the report you ordered. If a chart is missing, name the missing chart so the owner can check the bundle and reply with a remedy."
+    },
+    {
+      "id": "rights",
+      "title": "Consumer rights",
+      "body": "This policy does not limit any refund or cancellation rights you have under applicable law."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "url": "https://arcanapair.com/refund/"
+  }
+}

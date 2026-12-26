@@ -1,0 +1,38 @@
+{
+  "title": "ArcanaPair Privacy Policy | Birth Dates and Orders",
+  "description": "Find out where chart calculations happen, what happens to support messages and how to request access or deletion.",
+  "h1": "Privacy policy",
+  "heroText": "The free calculator works in your browser. Your birth date stays on your device during calculation.",
+  "ctas": [],
+  "sections": [
+    {
+      "id": "sharing",
+      "title": "Sharing your chart",
+      "body": "The downloadable story card leaves out birth dates. Check any screenshots separately before posting, since they may also show your inputs."
+    },
+    {
+      "id": "records",
+      "title": "Orders and messages",
+      "body": "The payment provider processes billing details at checkout. ArcanaPair uses order information to verify payment and fulfill the report.",
+      "items": [
+        {
+          "title": "Support",
+          "body": "The site stores messages and reply details for the owner to review and answer."
+        },
+        {
+          "title": "Your requests",
+          "body": "[Contact the owner](/contact/) to request access, correction or deletion. Some transaction records may need to stay on file to meet legal obligations."
+        },
+        {
+          "title": "Optional measurement",
+          "body": "See [cookie choices](/cookies/) to manage analytics consent."
+        }
+      ]
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "url": "https://arcanapair.com/privacy/"
+  }
+}

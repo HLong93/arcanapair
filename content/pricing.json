@@ -1,0 +1,142 @@
+{
+  "title": "Destiny Matrix Report Pricing | ArcanaPair",
+  "description": "Compare Destiny Matrix report pricing for a personal chart or a couple bundle. See which charts go into each PDF before you pay.",
+  "h1": "Destiny Matrix Report Pricing",
+  "heroText": "Choose a report to keep for yourself or read together after trying the [free Destiny Matrix Chart Calculator](/).",
+  "ctas": [
+    {
+      "label": "Buy Personal PDF",
+      "href": "/pricing/",
+      "primary": true,
+      "action": "checkout",
+      "product": "personal_pdf"
+    },
+    {
+      "label": "Buy Couple PDF Bundle",
+      "href": "/pricing/",
+      "primary": false,
+      "action": "checkout",
+      "product": "couple_pdf_bundle"
+    }
+  ],
+  "sections": [
+    {
+      "id": "plans",
+      "title": "Choose your report",
+      "body": "Check the total before you pay.",
+      "items": [
+        {
+          "title": "Personal PDF",
+          "body": "$7 once. Keep your Core Energy, Karmic Tail and Money Line together. Per order: 1 birth date, 1 chart, 1 PDF."
+        },
+        {
+          "title": "Couple PDF Bundle",
+          "body": "$19.99 once. Read each person's chart alongside your Couple Matrix. Per order: 2 birth dates, 3 charts, 1 PDF."
+        }
+      ]
+    },
+    {
+      "id": "comparison",
+      "title": "Inside each report",
+      "body": "",
+      "table": {
+        "caption": "Chart coverage",
+        "columns": [
+          "Chart",
+          "Personal PDF",
+          "Couple PDF Bundle"
+        ],
+        "rows": [
+          {
+            "cells": [
+              "Individual charts",
+              "Your chart",
+              "Both partners' charts"
+            ],
+            "status": "unconfirmed",
+            "recordKey": "individual"
+          },
+          {
+            "cells": [
+              "Shared chart",
+              "Not included",
+              "Couple Matrix"
+            ],
+            "status": "unconfirmed",
+            "recordKey": "shared"
+          }
+        ]
+      }
+    },
+    {
+      "id": "faq",
+      "title": "Billing and refunds",
+      "body": "Keep your receipt for order questions."
+    }
+  ],
+  "faq": [
+    {
+      "question": "When do I pay?",
+      "answer": "You pay at checkout. Check the report name before confirming payment."
+    },
+    {
+      "question": "Do I need to cancel?",
+      "answer": "No. There is no subscription to cancel or automatic renewal."
+    },
+    {
+      "question": "What if my report never arrives?",
+      "answer": "If ArcanaPair cannot deliver your report, you get a refund. See [how to request a refund](/refund/)."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "ArcanaPair",
+            "item": "https://arcanapair.com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Report pricing",
+            "item": "https://arcanapair.com/pricing/"
+          }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "When do I pay?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "You pay at checkout. Check the report name before confirming payment."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do I need to cancel?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. There is no subscription to cancel or automatic renewal."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What if my report never arrives?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "If ArcanaPair cannot deliver your report, you get a refund. See how to request a refund."
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

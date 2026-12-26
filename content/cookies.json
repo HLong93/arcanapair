@@ -1,0 +1,29 @@
+{
+  "title": "ArcanaPair Cookie Policy | Analytics Choices",
+  "description": "See how essential storage differs from optional analytics and how to withdraw consent without losing calculator access.",
+  "h1": "Cookie policy",
+  "heroText": "You can calculate a chart without accepting optional analytics cookies.",
+  "ctas": [],
+  "sections": [
+    {
+      "id": "necessary",
+      "title": "Essential storage",
+      "body": "Cookies are small records your browser keeps for a site. Essential storage can remember your privacy choice or keep a checkout session connected to your order."
+    },
+    {
+      "id": "consent",
+      "title": "Optional analytics",
+      "body": "Optional analytics stay off unless you agree to share usage information such as page visits. Anonymous totals that don’t identify individual visitors may still be counted."
+    },
+    {
+      "id": "change",
+      "title": "Change your choice",
+      "body": "Reopen cookie settings to withdraw consent for future collection. To remove existing cookies, clear site data in your browser; you may need to choose again."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "url": "https://arcanapair.com/cookies/"
+  }
+}
