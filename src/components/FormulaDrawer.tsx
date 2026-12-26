@@ -66,15 +66,15 @@ export function FormulaDrawer({ chart, nodeId, onClose, onSelectNode }: FormulaD
             </div>
             <div style={{ minWidth: 0 }}>
               <span
-                className="tabular font-lapidary"
+                className="tabular font-display"
                 style={{
-                  fontSize: '0.74rem',
-                  letterSpacing: '0.12em',
-                  color: 'var(--gold-muted)',
+                  fontStyle: 'italic',
+                  fontSize: '0.94rem',
+                  color: 'var(--gold)',
                   display: 'block',
                 }}
               >
-                NODE {node.id} — ARCANA {arcana.roman} ({node.value})
+                Vertex {node.id} — Arcana {arcana.roman} ({node.value})
               </span>
               <h2
                 id="formula-drawer-title"

@@ -1,15 +1,19 @@
-import { useId } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import type { MatrixChart } from '../types/matrix';
 import { ROMAN_NUMERALS, reduce22 } from '../lib/matrix';
 import { COMPATIBILITY_DATA } from '../data/compatibility';
 import { describeKarmicTail } from '../data/karmicTails';
 
+export type HarmonicLens = 'A' | 'B' | 'shared';
+
 export interface HarmonicFusionVizProps {
   partnerAChart: MatrixChart;
   partnerBChart: MatrixChart;
   compatChart: MatrixChart;
   onInspectCenter?: () => void;
+  onSelectPartner?: (which: HarmonicLens) => void;
+  activeLens?: HarmonicLens;
   className?: string;
 }
 
@@ -20,17 +24,16 @@ const OUTER_RING_R = 132;
 const INNER_RING_R = 104;
 const MID_GLYPH_R = 118;
 
-// 12 original crisp geometric astronomical / horological segment glyphs
 function renderSegmentGlyph(index: number, color: string) {
   switch (index % 12) {
-    case 0: // Solar circle & dot
+    case 0:
       return (
         <g stroke={color} fill="none" strokeWidth="1.05">
           <circle cx="0" cy="0" r="4.6" />
           <circle cx="0" cy="0" r="1.1" fill={color} stroke="none" />
         </g>
       );
-    case 1: // Crescent moon
+    case 1:
       return (
         <path
           d="M 1.8,-4.5 A 4.8,4.8 0 1,0 1.8,4.5 A 3.4,3.4 0 1,1 1.8,-4.5 Z"
@@ -39,7 +42,7 @@ function renderSegmentGlyph(index: number, color: string) {
           strokeWidth="1.05"
         />
       );
-    case 2: // Four-point north star
+    case 2:
       return (
         <path
           d="M 0,-5.4 L 1.2,-1.2 L 5.4,0 L 1.2,1.2 L 0,5.4 L -1.2,1.2 L -5.4,0 L -1.2,-1.2 Z"
@@ -48,14 +51,14 @@ function renderSegmentGlyph(index: number, color: string) {
           strokeWidth="0.95"
         />
       );
-    case 3: // Ascending alchemy triangle
+    case 3:
       return (
         <g stroke={color} fill="none" strokeWidth="1.05">
           <polygon points="0,-5 4.8,3.8 -4.8,3.8" />
           <line x1="-5" y1="-0.5" x2="5" y2="-0.5" />
         </g>
       );
-    case 4: // Hourglass / infinity prism
+    case 4:
       return (
         <path
           d="M -3.8,-4.6 L 3.8,-4.6 L -3.8,4.6 L 3.8,4.6 Z"
@@ -64,7 +67,7 @@ function renderSegmentGlyph(index: number, color: string) {
           strokeWidth="1.0"
         />
       );
-    case 5: // Celestial trident
+    case 5:
       return (
         <g stroke={color} fill="none" strokeWidth="1.05" strokeLinecap="round">
           <line x1="0" y1="-5" x2="0" y2="5" />
@@ -72,14 +75,14 @@ function renderSegmentGlyph(index: number, color: string) {
           <line x1="-2.4" y1="3.4" x2="2.4" y2="3.4" />
         </g>
       );
-    case 6: // Twin horizon waves
+    case 6:
       return (
         <g stroke={color} fill="none" strokeWidth="1.05" strokeLinecap="round">
           <path d="M -5,-1.8 Q -2.5,-4.4 0,-1.8 T 5,-1.8" />
           <path d="M -5,2.2 Q -2.5,-0.4 0,2.2 T 5,2.2" />
         </g>
       );
-    case 7: // Balance horizon arch
+    case 7:
       return (
         <g stroke={color} fill="none" strokeWidth="1.05" strokeLinecap="round">
           <line x1="-5" y1="3.4" x2="5" y2="3.4" />
@@ -88,14 +91,14 @@ function renderSegmentGlyph(index: number, color: string) {
           <line x1="3.4" y1="0.8" x2="5" y2="0.8" />
         </g>
       );
-    case 8: // Compass diamond
+    case 8:
       return (
         <g stroke={color} fill="none" strokeWidth="1.0">
           <polygon points="0,-5 4.2,0 0,5 -4.2,0" />
           <line x1="0" y1="-5" x2="0" y2="5" />
         </g>
       );
-    case 9: // Chalice arc
+    case 9:
       return (
         <g stroke={color} fill="none" strokeWidth="1.05" strokeLinecap="round">
           <path d="M -4,-4.2 A 4,4.2 0 0,0 4,-4.2" />
@@ -103,7 +106,7 @@ function renderSegmentGlyph(index: number, color: string) {
           <line x1="-3.2" y1="4.6" x2="3.2" y2="4.6" />
         </g>
       );
-    case 10: // Orbital cross
+    case 10:
       return (
         <g stroke={color} fill="none" strokeWidth="1.0">
           <circle cx="0" cy="-1.2" r="3.4" />
@@ -111,7 +114,7 @@ function renderSegmentGlyph(index: number, color: string) {
           <line x1="-2.6" y1="3.9" x2="2.6" y2="3.9" />
         </g>
       );
-    default: // Descending triangle
+    default:
       return (
         <polygon
           points="0,5 4.8,-3.8 -4.8,-3.8"
@@ -136,14 +139,41 @@ const SEGMENTS_12 = Array.from({ length: 12 }, (_, idx) => {
   };
 });
 
+// 48 precision outer vernier astronomical ticks around each ring (counter-rotating)
+const VERNIER_48 = Array.from({ length: 48 }, (_, idx) => {
+  const rad = ((idx * 7.5 - 90) * Math.PI) / 180;
+  const isMajor = idx % 4 === 0;
+  return {
+    idx,
+    cos: Math.cos(rad),
+    sin: Math.sin(rad),
+    r1: OUTER_RING_R + 3.5,
+    r2: OUTER_RING_R + (isMajor ? 9.5 : 6.2),
+    width: isMajor ? 1.0 : 0.6,
+    opacity: isMajor ? 0.65 : 0.34,
+  };
+});
+
 export function HarmonicFusionViz({
   partnerAChart,
   partnerBChart,
   compatChart,
   onInspectCenter,
+  onSelectPartner,
+  activeLens = 'shared',
   className,
 }: HarmonicFusionVizProps) {
   const uid = useId().replace(/:/g, '');
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReducedMotion(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
 
   const centerVal = compatChart.nodes.E.value;
   const centerRoman = ROMAN_NUMERALS[centerVal];
@@ -172,13 +202,28 @@ export function HarmonicFusionViz({
     glowGold: `ap-hf-ggld-${uid}`,
     clipLeft: `ap-hf-cl-${uid}`,
     clipRight: `ap-hf-cr-${uid}`,
+    sparkPathA: `ap-hf-spa-${uid}`,
+    sparkPathB: `ap-hf-spb-${uid}`,
   };
 
-  const handleCenterKeyDown = (event: KeyboardEvent) => {
-    if (!onInspectCenter) return;
+  const isRingInteractive = Boolean(onSelectPartner);
+  const aDimmed = activeLens === 'B';
+  const bDimmed = activeLens === 'A';
+  const aActive = activeLens === 'A';
+  const bActive = activeLens === 'B';
+  const sharedActive = activeLens === 'shared';
+
+  const handleSelectLens = (which: HarmonicLens) => {
+    onSelectPartner?.(which);
+    if (which === 'shared') {
+      onInspectCenter?.();
+    }
+  };
+
+  const handleKeyActivate = (event: KeyboardEvent, which: HarmonicLens) => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      onInspectCenter();
+      handleSelectLens(which);
     }
   };
 
@@ -202,6 +247,7 @@ export function HarmonicFusionViz({
   return (
     <div
       className={className}
+      data-harmonic-lens={activeLens}
       style={{
         display: 'flex',
         flexDirection: 'column',
@@ -227,9 +273,24 @@ export function HarmonicFusionViz({
                 transform-origin: 280px 186px;
                 animation: apHfSpinCcw 74s linear infinite;
               }
+              .ap-hf-vernier-left {
+                transform-origin: ${LEFT_CX}px ${CY}px;
+                animation: apHfSpinCw 120s linear infinite;
+              }
+              .ap-hf-vernier-right {
+                transform-origin: ${RIGHT_CX}px ${CY}px;
+                animation: apHfSpinCcw 105s linear infinite;
+              }
               .ap-hf-sun-pulse {
                 transform-origin: 280px 186px;
                 animation: apHfSunPulse 6.5s ease-in-out infinite;
+              }
+              .ap-hf-ring-group {
+                transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
+              }
+              .ap-hf-interactive {
+                cursor: pointer;
+                outline: none;
               }
               .ap-hf-center-btn {
                 cursor: pointer;
@@ -259,8 +320,13 @@ export function HarmonicFusionViz({
               @media (prefers-reduced-motion: reduce) {
                 .ap-hf-rosette-cw,
                 .ap-hf-rosette-ccw,
+                .ap-hf-vernier-left,
+                .ap-hf-vernier-right,
                 .ap-hf-sun-pulse {
                   animation: none !important;
+                }
+                .ap-hf-ring-group {
+                  transition: none !important;
                 }
               }
             `}</style>
@@ -322,162 +388,253 @@ export function HarmonicFusionViz({
               </feMerge>
             </filter>
 
-            {/* Vesica Piscis nested clip paths */}
             <clipPath id={ids.clipLeft}>
               <circle cx={LEFT_CX} cy={CY} r={OUTER_RING_R - 2} />
             </clipPath>
             <clipPath id={ids.clipRight}>
               <circle cx={RIGHT_CX} cy={CY} r={OUTER_RING_R - 2} />
             </clipPath>
+
+            {/* Figure-8 harmonic Vesica Piscis spark paths */}
+            <path
+              id={ids.sparkPathA}
+              d="M 280,104 C 318,136 318,236 280,268 C 242,236 242,136 280,104 Z"
+              fill="none"
+            />
+            <path
+              id={ids.sparkPathB}
+              d="M 238,186 C 254,132 306,132 322,186 C 306,240 254,240 238,186 Z"
+              fill="none"
+            />
           </defs>
 
           {/* Soft ambient dual aura behind rings */}
-          <circle cx={LEFT_CX} cy={CY} r={OUTER_RING_R + 26} fill="#E58C54" opacity="0.045" />
-          <circle cx={RIGHT_CX} cy={CY} r={OUTER_RING_R + 26} fill="#72C4B0" opacity="0.045" />
+          <circle cx={LEFT_CX} cy={CY} r={OUTER_RING_R + 28} fill="#E58C54" opacity={aActive ? 0.1 : 0.045} />
+          <circle cx={RIGHT_CX} cy={CY} r={OUTER_RING_R + 28} fill="#72C4B0" opacity={bActive ? 0.1 : 0.045} />
 
-          {/* LEFT RING: Partner A (Warm Burnished Copper-Gold) */}
-          <g filter={`url(#${ids.glowCopper})`}>
-            <circle
-              cx={LEFT_CX}
-              cy={CY}
-              r={OUTER_RING_R}
-              fill="rgba(16, 12, 9, 0.22)"
-              stroke={`url(#${ids.copperRing})`}
-              strokeWidth="2.1"
-            />
-            <circle
-              cx={LEFT_CX}
-              cy={CY}
-              r={OUTER_RING_R - 4}
-              fill="none"
-              stroke="#E58C54"
-              strokeWidth="0.6"
-              opacity="0.52"
-            />
-            <circle
-              cx={LEFT_CX}
-              cy={CY}
-              r={INNER_RING_R}
-              fill="none"
-              stroke={`url(#${ids.copperRing})`}
-              strokeWidth="1.4"
-              opacity="0.88"
-            />
-            <circle
-              cx={LEFT_CX}
-              cy={CY}
-              r={INNER_RING_R - 5}
-              fill="none"
-              stroke="#D9B372"
-              strokeWidth="0.55"
-              strokeDasharray="2 4"
-              opacity="0.45"
-            />
+          {/* Counter-rotating outer astronomical vernier ticks — Partner A */}
+          <g className="ap-hf-ring-group" opacity={aDimmed ? 0.35 : 0.92} pointerEvents="none">
+            <g className="ap-hf-vernier-left">
+              {VERNIER_48.map((t) => (
+                <line
+                  key={`va-${t.idx}`}
+                  x1={(LEFT_CX + t.cos * t.r1).toFixed(1)}
+                  y1={(CY + t.sin * t.r1).toFixed(1)}
+                  x2={(LEFT_CX + t.cos * t.r2).toFixed(1)}
+                  y2={(CY + t.sin * t.r2).toFixed(1)}
+                  stroke="#F0B17A"
+                  strokeWidth={t.width}
+                  opacity={t.opacity}
+                />
+              ))}
+            </g>
           </g>
 
-          {/* Partner A 12-segment dividers & astronomical glyphs */}
-          <g opacity="0.74">
-            {SEGMENTS_12.map((seg) => {
-              const x1 = LEFT_CX + seg.sepCos * INNER_RING_R;
-              const y1 = CY + seg.sepSin * INNER_RING_R;
-              const x2 = LEFT_CX + seg.sepCos * OUTER_RING_R;
-              const y2 = CY + seg.sepSin * OUTER_RING_R;
-              const gx = LEFT_CX + seg.midCos * MID_GLYPH_R;
-              const gy = CY + seg.midSin * MID_GLYPH_R;
-              return (
-                <g key={`a-${seg.idx}`}>
-                  <line
-                    x1={x1}
-                    y1={y1}
-                    x2={x2}
-                    y2={y2}
-                    stroke="#D99B62"
-                    strokeWidth="0.7"
-                    opacity="0.52"
-                  />
-                  <g transform={`translate(${gx.toFixed(1)}, ${gy.toFixed(1)}) rotate(${seg.midDeg.toFixed(1)})`}>
-                    {renderSegmentGlyph(seg.idx, '#F0B680')}
+          {/* Counter-rotating outer astronomical vernier ticks — Partner B */}
+          <g className="ap-hf-ring-group" opacity={bDimmed ? 0.35 : 0.92} pointerEvents="none">
+            <g className="ap-hf-vernier-right">
+              {VERNIER_48.map((t) => (
+                <line
+                  key={`vb-${t.idx}`}
+                  x1={(RIGHT_CX + t.cos * t.r1).toFixed(1)}
+                  y1={(CY + t.sin * t.r1).toFixed(1)}
+                  x2={(RIGHT_CX + t.cos * t.r2).toFixed(1)}
+                  y2={(CY + t.sin * t.r2).toFixed(1)}
+                  stroke="#95D8C6"
+                  strokeWidth={t.width}
+                  opacity={t.opacity}
+                />
+              ))}
+            </g>
+          </g>
+
+          {/* LEFT RING: Partner A (Warm Burnished Copper-Gold — clickable!) */}
+          <g
+            className={`ap-hf-ring-group ${isRingInteractive ? 'ap-hf-interactive' : ''}`}
+            opacity={aDimmed ? 0.56 : 1}
+            role={isRingInteractive ? 'button' : undefined}
+            tabIndex={isRingInteractive ? 0 : undefined}
+            aria-label={`Spotlight ${labelA} ring (Core ${centerA})`}
+            aria-pressed={isRingInteractive ? aActive : undefined}
+            onClick={isRingInteractive ? () => handleSelectLens('A') : undefined}
+            onKeyDown={isRingInteractive ? (e) => handleKeyActivate(e, 'A') : undefined}
+          >
+            <g filter={`url(#${ids.glowCopper})`}>
+              {aActive && (
+                <circle
+                  cx={LEFT_CX}
+                  cy={CY}
+                  r={OUTER_RING_R + 7}
+                  fill="none"
+                  stroke="#FCE0AC"
+                  strokeWidth="1.4"
+                  strokeDasharray="4 4"
+                  opacity="0.82"
+                />
+              )}
+              <circle
+                cx={LEFT_CX}
+                cy={CY}
+                r={OUTER_RING_R}
+                fill="rgba(16, 12, 9, 0.22)"
+                stroke={`url(#${ids.copperRing})`}
+                strokeWidth={aActive ? 2.8 : 2.1}
+              />
+              <circle
+                cx={LEFT_CX}
+                cy={CY}
+                r={OUTER_RING_R - 4}
+                fill="none"
+                stroke="#E58C54"
+                strokeWidth="0.6"
+                opacity="0.52"
+              />
+              <circle
+                cx={LEFT_CX}
+                cy={CY}
+                r={INNER_RING_R}
+                fill="none"
+                stroke={`url(#${ids.copperRing})`}
+                strokeWidth="1.4"
+                opacity="0.88"
+              />
+              <circle
+                cx={LEFT_CX}
+                cy={CY}
+                r={INNER_RING_R - 5}
+                fill="none"
+                stroke="#D9B372"
+                strokeWidth="0.55"
+                strokeDasharray="2 4"
+                opacity="0.45"
+              />
+            </g>
+
+            {/* Partner A 12-segment dividers & astronomical glyphs */}
+            <g opacity="0.74">
+              {SEGMENTS_12.map((seg) => {
+                const x1 = LEFT_CX + seg.sepCos * INNER_RING_R;
+                const y1 = CY + seg.sepSin * INNER_RING_R;
+                const x2 = LEFT_CX + seg.sepCos * OUTER_RING_R;
+                const y2 = CY + seg.sepSin * OUTER_RING_R;
+                const gx = LEFT_CX + seg.midCos * MID_GLYPH_R;
+                const gy = CY + seg.midSin * MID_GLYPH_R;
+                return (
+                  <g key={`a-${seg.idx}`}>
+                    <line
+                      x1={x1}
+                      y1={y1}
+                      x2={x2}
+                      y2={y2}
+                      stroke="#D99B62"
+                      strokeWidth="0.7"
+                      opacity="0.52"
+                    />
+                    <g transform={`translate(${gx.toFixed(1)}, ${gy.toFixed(1)}) rotate(${seg.midDeg.toFixed(1)})`}>
+                      {renderSegmentGlyph(seg.idx, '#F0B680')}
+                    </g>
                   </g>
-                </g>
-              );
-            })}
+                );
+              })}
+            </g>
           </g>
 
-          {/* RIGHT RING: Partner B (Cool Moonlit Jade-Silver) */}
-          <g filter={`url(#${ids.glowJade})`}>
-            <circle
-              cx={RIGHT_CX}
-              cy={CY}
-              r={OUTER_RING_R}
-              fill="rgba(8, 17, 15, 0.22)"
-              stroke={`url(#${ids.jadeRing})`}
-              strokeWidth="2.1"
-            />
-            <circle
-              cx={RIGHT_CX}
-              cy={CY}
-              r={OUTER_RING_R - 4}
-              fill="none"
-              stroke="#72C4B0"
-              strokeWidth="0.6"
-              opacity="0.52"
-            />
-            <circle
-              cx={RIGHT_CX}
-              cy={CY}
-              r={INNER_RING_R}
-              fill="none"
-              stroke={`url(#${ids.jadeRing})`}
-              strokeWidth="1.4"
-              opacity="0.88"
-            />
-            <circle
-              cx={RIGHT_CX}
-              cy={CY}
-              r={INNER_RING_R - 5}
-              fill="none"
-              stroke="#C4D9D2"
-              strokeWidth="0.55"
-              strokeDasharray="2 4"
-              opacity="0.45"
-            />
-          </g>
+          {/* RIGHT RING: Partner B (Cool Moonlit Jade-Silver — clickable!) */}
+          <g
+            className={`ap-hf-ring-group ${isRingInteractive ? 'ap-hf-interactive' : ''}`}
+            opacity={bDimmed ? 0.56 : 1}
+            role={isRingInteractive ? 'button' : undefined}
+            tabIndex={isRingInteractive ? 0 : undefined}
+            aria-label={`Spotlight ${labelB} ring (Core ${centerB})`}
+            aria-pressed={isRingInteractive ? bActive : undefined}
+            onClick={isRingInteractive ? () => handleSelectLens('B') : undefined}
+            onKeyDown={isRingInteractive ? (e) => handleKeyActivate(e, 'B') : undefined}
+          >
+            <g filter={`url(#${ids.glowJade})`}>
+              {bActive && (
+                <circle
+                  cx={RIGHT_CX}
+                  cy={CY}
+                  r={OUTER_RING_R + 7}
+                  fill="none"
+                  stroke="#CFF5E9"
+                  strokeWidth="1.4"
+                  strokeDasharray="4 4"
+                  opacity="0.82"
+                />
+              )}
+              <circle
+                cx={RIGHT_CX}
+                cy={CY}
+                r={OUTER_RING_R}
+                fill="rgba(8, 17, 15, 0.22)"
+                stroke={`url(#${ids.jadeRing})`}
+                strokeWidth={bActive ? 2.8 : 2.1}
+              />
+              <circle
+                cx={RIGHT_CX}
+                cy={CY}
+                r={OUTER_RING_R - 4}
+                fill="none"
+                stroke="#72C4B0"
+                strokeWidth="0.6"
+                opacity="0.52"
+              />
+              <circle
+                cx={RIGHT_CX}
+                cy={CY}
+                r={INNER_RING_R}
+                fill="none"
+                stroke={`url(#${ids.jadeRing})`}
+                strokeWidth="1.4"
+                opacity="0.88"
+              />
+              <circle
+                cx={RIGHT_CX}
+                cy={CY}
+                r={INNER_RING_R - 5}
+                fill="none"
+                stroke="#C4D9D2"
+                strokeWidth="0.55"
+                strokeDasharray="2 4"
+                opacity="0.45"
+              />
+            </g>
 
-          {/* Partner B 12-segment dividers & astronomical glyphs */}
-          <g opacity="0.74">
-            {SEGMENTS_12.map((seg) => {
-              const x1 = RIGHT_CX + seg.sepCos * INNER_RING_R;
-              const y1 = CY + seg.sepSin * INNER_RING_R;
-              const x2 = RIGHT_CX + seg.sepCos * OUTER_RING_R;
-              const y2 = CY + seg.sepSin * OUTER_RING_R;
-              const gx = RIGHT_CX + seg.midCos * MID_GLYPH_R;
-              const gy = CY + seg.midSin * MID_GLYPH_R;
-              return (
-                <g key={`b-${seg.idx}`}>
-                  <line
-                    x1={x1}
-                    y1={y1}
-                    x2={x2}
-                    y2={y2}
-                    stroke="#84C5B4"
-                    strokeWidth="0.7"
-                    opacity="0.52"
-                  />
-                  <g transform={`translate(${gx.toFixed(1)}, ${gy.toFixed(1)}) rotate(${seg.midDeg.toFixed(1)})`}>
-                    {renderSegmentGlyph((seg.idx + 6) % 12, '#B6DDD3')}
+            {/* Partner B 12-segment dividers & astronomical glyphs */}
+            <g opacity="0.74">
+              {SEGMENTS_12.map((seg) => {
+                const x1 = RIGHT_CX + seg.sepCos * INNER_RING_R;
+                const y1 = CY + seg.sepSin * INNER_RING_R;
+                const x2 = RIGHT_CX + seg.sepCos * OUTER_RING_R;
+                const y2 = CY + seg.sepSin * OUTER_RING_R;
+                const gx = RIGHT_CX + seg.midCos * MID_GLYPH_R;
+                const gy = CY + seg.midSin * MID_GLYPH_R;
+                return (
+                  <g key={`b-${seg.idx}`}>
+                    <line
+                      x1={x1}
+                      y1={y1}
+                      x2={x2}
+                      y2={y2}
+                      stroke="#84C5B4"
+                      strokeWidth="0.7"
+                      opacity="0.52"
+                    />
+                    <g transform={`translate(${gx.toFixed(1)}, ${gy.toFixed(1)}) rotate(${seg.midDeg.toFixed(1)})`}>
+                      {renderSegmentGlyph((seg.idx + 6) % 12, '#B6DDD3')}
+                    </g>
                   </g>
-                </g>
-              );
-            })}
+                );
+              })}
+            </g>
           </g>
 
-          {/* CENTER VESICA PISCIS GOLDEN INTERFERENCE MANDALA */}
-          <g clipPath={`url(#${ids.clipLeft})`}>
+          {/* CENTER VESICA PISCIS GOLDEN INTERFERENCE MANDALA & DRIFTING SPARKS */}
+          <g clipPath={`url(#${ids.clipLeft})`} pointerEvents="none">
             <g clipPath={`url(#${ids.clipRight})`}>
-              {/* Soft warm gold interior fill inside intersection lens */}
-              <rect x="200" y="50" width="160" height="272" fill="#E8BA6B" opacity="0.065" />
+              <rect x="200" y="50" width="160" height="272" fill="#E8BA6B" opacity={sharedActive ? 0.085 : 0.045} />
 
-              {/* Clockwise interference orbital rosette */}
               <g className="ap-hf-rosette-cw" fill="none" stroke={`url(#${ids.goldRing})`}>
                 {[0, 30, 60, 90, 120, 150].map((angle) => (
                   <ellipse
@@ -487,13 +644,12 @@ export function HarmonicFusionViz({
                     rx="74"
                     ry="34"
                     strokeWidth="0.82"
-                    opacity="0.48"
+                    opacity="0.5"
                     transform={`rotate(${angle} 280 ${CY})`}
                   />
                 ))}
               </g>
 
-              {/* Counter-clockwise delicate harmonic inner weave */}
               <g className="ap-hf-rosette-ccw" fill="none" stroke="#F6E2B0">
                 {[15, 45, 75, 105, 135, 165].map((angle) => (
                   <ellipse
@@ -504,20 +660,45 @@ export function HarmonicFusionViz({
                     ry="24"
                     strokeWidth="0.65"
                     strokeDasharray="2 3"
-                    opacity="0.42"
+                    opacity="0.44"
                     transform={`rotate(${angle} 280 ${CY})`}
                   />
                 ))}
-                <circle cx="280" cy={CY} r="58" strokeWidth="0.75" opacity="0.46" />
-                <circle cx="280" cy={CY} r="42" strokeWidth="0.65" opacity="0.55" />
+                <circle cx="280" cy={CY} r="58" strokeWidth="0.75" opacity="0.48" />
+                <circle cx="280" cy={CY} r="42" strokeWidth="0.65" opacity="0.56" />
               </g>
+
+              {/* Luminous golden energy sparks gliding across Vesica Piscis */}
+              {!reducedMotion && (
+                <g filter={`url(#${ids.glowGold})`}>
+                  <circle r="2.3" fill="#FFF7DC">
+                    <animateMotion dur="7.2s" repeatCount="indefinite" begin="0s">
+                      <mpath href={`#${ids.sparkPathA}`} />
+                    </animateMotion>
+                  </circle>
+                  <circle r="1.9" fill="#F6C884" opacity="0.9">
+                    <animateMotion dur="7.2s" repeatCount="indefinite" begin="-3.6s">
+                      <mpath href={`#${ids.sparkPathA}`} />
+                    </animateMotion>
+                  </circle>
+                  <circle r="2.1" fill="#CBEFE4" opacity="0.86">
+                    <animateMotion dur="6.4s" repeatCount="indefinite" begin="-1.4s">
+                      <mpath href={`#${ids.sparkPathB}`} />
+                    </animateMotion>
+                  </circle>
+                  <circle r="1.8" fill="#FBE6B0" opacity="0.82">
+                    <animateMotion dur="6.4s" repeatCount="indefinite" begin="-4.6s">
+                      <mpath href={`#${ids.sparkPathB}`} />
+                    </animateMotion>
+                  </circle>
+                </g>
+              )}
             </g>
           </g>
 
           {/* Breathing warm golden sunburst radiance at intersection core */}
-          <g className="ap-hf-sun-pulse" filter={`url(#${ids.glowGold})`}>
+          <g className="ap-hf-sun-pulse" filter={`url(#${ids.glowGold})`} pointerEvents="none">
             <circle cx="280" cy={CY} r="64" fill={`url(#${ids.sunburst})`} />
-            {/* 8 subtle golden star rays */}
             {[0, 45, 90, 135].map((deg) => {
               const rad = (deg * Math.PI) / 180;
               const len = deg % 90 === 0 ? 52 : 38;
@@ -538,7 +719,7 @@ export function HarmonicFusionViz({
 
           {/* Vertex jewel markers around Partner A & Partner B outer rings */}
           {partnerAVertices.map((v) => (
-            <g key={`pa-${v.id}`} transform={`translate(${v.x}, ${v.y})`}>
+            <g key={`pa-${v.id}`} transform={`translate(${v.x}, ${v.y})`} opacity={aDimmed ? 0.56 : 1} pointerEvents="none">
               <circle cx="0" cy="0" r="12.2" fill="#0B110F" stroke="#E58C54" strokeWidth="1.25" />
               <text
                 x="0"
@@ -557,7 +738,7 @@ export function HarmonicFusionViz({
           ))}
 
           {partnerBVertices.map((v) => (
-            <g key={`pb-${v.id}`} transform={`translate(${v.x}, ${v.y})`}>
+            <g key={`pb-${v.id}`} transform={`translate(${v.x}, ${v.y})`} opacity={bDimmed ? 0.56 : 1} pointerEvents="none">
               <circle cx="0" cy="0" r="12.2" fill="#091210" stroke="#72C4B0" strokeWidth="1.25" />
               <text
                 x="0"
@@ -576,11 +757,12 @@ export function HarmonicFusionViz({
           ))}
 
           {/* Partner A & Partner B crescent labels */}
-          <g textAnchor="middle">
+          <g textAnchor="middle" pointerEvents="none">
             <text
               x={LEFT_CX - 50}
               y={CY - 9}
-              fill="#F5D9B5"
+              fill={aActive ? '#FFF1D2' : '#F5D9B5'}
+              opacity={aDimmed ? 0.62 : 1}
               fontFamily="Cormorant Garamond, Georgia, serif"
               fontWeight="600"
               fontSize="14.2"
@@ -591,6 +773,7 @@ export function HarmonicFusionViz({
               x={LEFT_CX - 50}
               y={CY + 11}
               fill="#D4A67A"
+              opacity={aDimmed ? 0.56 : 1}
               fontFamily="Source Sans 3, system-ui, sans-serif"
               fontSize="10"
               style={numeralStyle}
@@ -601,7 +784,8 @@ export function HarmonicFusionViz({
             <text
               x={RIGHT_CX + 50}
               y={CY - 9}
-              fill="#DDF2EB"
+              fill={bActive ? '#EEFCF7' : '#DDF2EB'}
+              opacity={bDimmed ? 0.62 : 1}
               fontFamily="Cormorant Garamond, Georgia, serif"
               fontWeight="600"
               fontSize="14.2"
@@ -612,6 +796,7 @@ export function HarmonicFusionViz({
               x={RIGHT_CX + 50}
               y={CY + 11}
               fill="#99C8BA"
+              opacity={bDimmed ? 0.56 : 1}
               fontFamily="Source Sans 3, system-ui, sans-serif"
               fontSize="10"
               style={numeralStyle}
@@ -620,16 +805,17 @@ export function HarmonicFusionViz({
             </text>
           </g>
 
-          {/* Interactive Shared Center Jewel Medallion (clickable -> FormulaDrawer on E) */}
+          {/* Interactive Shared Center Jewel Medallion */}
           <g
-            className={onInspectCenter ? 'ap-hf-center-btn' : undefined}
-            role={onInspectCenter ? 'button' : undefined}
-            tabIndex={onInspectCenter ? 0 : undefined}
+            className={onInspectCenter || onSelectPartner ? 'ap-hf-center-btn' : undefined}
+            role={onInspectCenter || onSelectPartner ? 'button' : undefined}
+            tabIndex={onInspectCenter || onSelectPartner ? 0 : undefined}
             aria-label={`Inspect Shared Center Arcana ${centerVal}, ${unionEntry.unionTitle}.`}
-            onClick={onInspectCenter}
-            onKeyDown={handleCenterKeyDown}
+            aria-pressed={onSelectPartner ? sharedActive : undefined}
+            onClick={() => handleSelectLens('shared')}
+            onKeyDown={(e) => handleKeyActivate(e, 'shared')}
           >
-            {onInspectCenter && <circle cx="280" cy={CY} r="38" fill="transparent" />}
+            {(onInspectCenter || onSelectPartner) && <circle cx="280" cy={CY} r="38" fill="transparent" />}
             <circle
               className="ap-hf-center-halo"
               cx="280"
@@ -637,9 +823,9 @@ export function HarmonicFusionViz({
               r="32.5"
               fill="none"
               stroke="#F7E2B0"
-              strokeWidth="1.2"
+              strokeWidth={sharedActive ? 1.55 : 1.15}
               strokeDasharray="2.5 3.5"
-              opacity="0.58"
+              opacity={sharedActive ? 0.9 : 0.55}
             />
             <circle
               cx="280"
@@ -647,7 +833,7 @@ export function HarmonicFusionViz({
               r="27"
               fill={`url(#${ids.medallionDome})`}
               stroke={`url(#${ids.goldRing})`}
-              strokeWidth="2.2"
+              strokeWidth={sharedActive ? 2.5 : 2.1}
             />
             <circle
               cx="280"
@@ -686,7 +872,6 @@ export function HarmonicFusionViz({
             </text>
           </g>
 
-          {/* Caption beneath interlocking rings (matching concept art) */}
           <text
             x="280"
             y="354"
@@ -702,7 +887,7 @@ export function HarmonicFusionViz({
         </svg>
       </div>
 
-      {/* Deterministic Rule v1.0 Resonance Readout Bar (100% mathematically grounded, zero invented percentages) */}
+      {/* Deterministic Rule v1.0 Resonance Readout Bar (zero invented percentages, zero mobile orphan wraps) */}
       <div
         style={{
           width: '100%',
@@ -713,24 +898,34 @@ export function HarmonicFusionViz({
       >
         <button
           type="button"
-          onClick={onInspectCenter}
-          disabled={!onInspectCenter}
+          onClick={() => handleSelectLens('shared')}
+          disabled={!onInspectCenter && !onSelectPartner}
           style={{
             textAlign: 'left',
             padding: '0.78rem 0.9rem',
             borderRadius: '6px',
-            background: 'rgba(13, 22, 19, 0.72)',
-            border: '1px solid rgba(217, 179, 114, 0.34)',
+            background: sharedActive ? 'rgba(22, 34, 29, 0.85)' : 'rgba(13, 22, 19, 0.72)',
+            border: sharedActive
+              ? '1px solid rgba(232, 194, 122, 0.56)'
+              : '1px solid rgba(217, 179, 114, 0.3)',
             color: '#F5EFE2',
-            cursor: onInspectCenter ? 'pointer' : 'default',
+            cursor: onInspectCenter || onSelectPartner ? 'pointer' : 'default',
             display: 'flex',
             flexDirection: 'column',
             gap: '0.2rem',
             opacity: 1,
           }}
         >
-          <span style={{ fontSize: '0.74rem', letterSpacing: '0.07em', textTransform: 'uppercase', color: '#B5A88F' }}>
-            Shared Center
+          <span
+            style={{
+              fontFamily: 'Cormorant Garamond, Georgia, serif',
+              fontStyle: 'italic',
+              fontSize: '0.94rem',
+              color: '#D9B372',
+              lineHeight: 1.2,
+            }}
+          >
+            Shared center
           </span>
           <span
             style={{
@@ -759,8 +954,16 @@ export function HarmonicFusionViz({
             gap: '0.2rem',
           }}
         >
-          <span style={{ fontSize: '0.74rem', letterSpacing: '0.07em', textTransform: 'uppercase', color: '#B5A88F' }}>
-            Merged Karmic Tail
+          <span
+            style={{
+              fontFamily: 'Cormorant Garamond, Georgia, serif',
+              fontStyle: 'italic',
+              fontSize: '0.94rem',
+              color: '#95D6C3',
+              lineHeight: 1.2,
+            }}
+          >
+            Merged karmic tail
           </span>
           <span
             style={{
@@ -789,8 +992,16 @@ export function HarmonicFusionViz({
             gap: '0.2rem',
           }}
         >
-          <span style={{ fontSize: '0.74rem', letterSpacing: '0.07em', textTransform: 'uppercase', color: '#B5A88F' }}>
-            Love &amp; Money Bridge
+          <span
+            style={{
+              fontFamily: 'Cormorant Garamond, Georgia, serif',
+              fontStyle: 'italic',
+              fontSize: '0.94rem',
+              color: '#EAB082',
+              lineHeight: 1.2,
+            }}
+          >
+            Love &amp; money bridge
           </span>
           <span
             style={{
@@ -809,12 +1020,14 @@ export function HarmonicFusionViz({
               color: '#C5BCAE',
               display: 'flex',
               flexWrap: 'wrap',
-              columnGap: '0.45rem',
+              alignItems: 'center',
+              columnGap: '0.36rem',
               rowGap: '0.1rem',
               ...numeralStyle,
             }}
           >
             <span style={{ whiteSpace: 'nowrap' }}>{`Love ${compatChart.loveLine.join('-')}`}</span>
+            <span aria-hidden="true" style={{ color: 'rgba(217, 179, 114, 0.55)' }}>/</span>
             <span style={{ whiteSpace: 'nowrap' }}>{`Money ${compatChart.moneyLine.join('-')}`}</span>
           </span>
         </div>
@@ -830,8 +1043,16 @@ export function HarmonicFusionViz({
             gap: '0.2rem',
           }}
         >
-          <span style={{ fontSize: '0.74rem', letterSpacing: '0.07em', textTransform: 'uppercase', color: '#B5A88F' }}>
-            Direct-Sum Comparison
+          <span
+            style={{
+              fontFamily: 'Cormorant Garamond, Georgia, serif',
+              fontStyle: 'italic',
+              fontSize: '0.94rem',
+              color: '#D9B372',
+              lineHeight: 1.2,
+            }}
+          >
+            Direct-sum comparison
           </span>
           <span
             style={{

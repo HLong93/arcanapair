@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BookOpen, Compass, Download, RotateCcw, Sun } from 'lucide-react';
+import { BookOpen, Compass, Download, Play, RotateCcw, Sparkles, Sun } from 'lucide-react';
 import { MAX_BIRTH_YEAR, MIN_BIRTH_YEAR } from '../lib/matrix';
 import { SAMPLE_PERSONAS } from '../data/compatibility';
 import { playDialTick, playPlateReveal, playSwitchDetent } from '../lib/atelierAudio';
@@ -114,6 +114,9 @@ export interface CommandDockProps {
   onOpenPoster: () => void;
   showReset?: boolean;
   onReset?: () => void;
+  isDefaultPreview?: boolean;
+  tourActive?: boolean;
+  onToggleTour?: () => void;
   inviteLockedName?: string | null;
   inviteDate?: DateFields;
   onInviteDateChange?: (next: DateFields) => void;
@@ -138,6 +141,9 @@ export function CommandDock({
   onOpenPoster,
   showReset = false,
   onReset,
+  isDefaultPreview = false,
+  tourActive = false,
+  onToggleTour,
   inviteLockedName = null,
   inviteDate,
   onInviteDateChange,
@@ -148,6 +154,7 @@ export function CommandDock({
   const [archiveOpen, setArchiveOpen] = useState(false);
 
   const dockRef = useRef<HTMLDivElement | null>(null);
+  const dayInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!monthOpen && !archiveOpen) return;
@@ -226,12 +233,29 @@ export function CommandDock({
     setMonthOpen(false);
   };
 
+  const showCastingCue = isDefaultPreview && !isInviteLive && !activeError && !tourActive;
+
   return (
     <div className="ap-dock-shell no-print" ref={dockRef}>
-      {activeError && (
+      {activeError ? (
         <div className="ap-dock-error" role="alert">
           {activeError}
         </div>
+      ) : (
+        showCastingCue && (
+          <button
+            type="button"
+            className="ap-casting-cue"
+            onClick={() => {
+              playSwitchDetent();
+              dayInputRef.current?.focus();
+              dayInputRef.current?.select();
+            }}
+          >
+            <Sparkles size={12} strokeWidth={1.8} />
+            <span>Preview Plate — Type your birth date below to cast yours</span>
+          </button>
+        )
       )}
 
       <div className="ap-command-dock" role="region" aria-label="Celestial Orrery Command Dock">
@@ -269,6 +293,7 @@ export function CommandDock({
           )}
 
           <input
+            ref={dayInputRef}
             type="text"
             inputMode="numeric"
             maxLength={2}
@@ -318,16 +343,18 @@ export function CommandDock({
                   style={{
                     display: 'flex',
                     justifyContent: 'space-between',
-                    alignItems: 'center',
+                    alignItems: 'baseline',
                     marginBottom: '0.58rem',
-                    fontSize: '0.78rem',
-                    color: 'var(--gold-muted)',
+                    fontSize: '0.84rem',
+                    color: 'var(--gold)',
                   }}
                 >
-                  <span className="font-lapidary" style={{ letterSpacing: '0.12em' }}>
-                    SELECT MONTH
+                  <span className="font-display" style={{ fontStyle: 'italic', fontSize: '0.98rem' }}>
+                    Select birth month
                   </span>
-                  <span>{currentMonth.name} ({currentMonth.roman})</span>
+                  <span style={{ fontSize: '0.78rem', color: 'var(--ivory-subtle)' }}>
+                    {currentMonth.name} ({currentMonth.roman})
+                  </span>
                 </div>
                 <div className="ap-month-grid">
                   {MONTHS.map((m) => {
@@ -437,8 +464,25 @@ export function CommandDock({
 
         <span className="ap-dock-sep" aria-hidden="true" />
 
-        {/* 4. Archive Popover + Orrery/Linen Toggle + Export 9:16 Print */}
+        {/* 4. Guided Tour + Archive Popover + Orrery/Linen Toggle + Export 9:16 Print */}
         <div className="ap-dock-tools">
+          {onToggleTour && (
+            <button
+              type="button"
+              className={tourActive ? 'ap-dock-icon-btn is-active' : 'ap-dock-icon-btn'}
+              aria-pressed={tourActive}
+              onClick={() => {
+                playSwitchDetent();
+                setMonthOpen(false);
+                setArchiveOpen(false);
+                onToggleTour();
+              }}
+            >
+              <Play size={13} strokeWidth={1.8} />
+              <span>Guided Tour</span>
+            </button>
+          )}
+
           {!isInviteLive && (
             <div style={{ position: 'relative' }}>
               <button
@@ -471,16 +515,16 @@ export function CommandDock({
                     }}
                   >
                     <span
-                      className="font-lapidary"
-                      style={{ fontSize: '0.74rem', letterSpacing: '0.12em', color: 'var(--gold-muted)' }}
+                      className="font-display"
+                      style={{ fontStyle: 'italic', fontSize: '0.98rem', color: 'var(--gold)' }}
                     >
-                      ARCHIVE SPECIMENS
+                      Archive specimens
                     </span>
                     {showReset && onReset && (
                       <button
                         type="button"
                         className="ap-btn ap-btn-sm ap-btn-quiet"
-                        style={{ minHeight: '26px', fontSize: '0.76rem', padding: '0 0.45rem' }}
+                        style={{ minHeight: '28px', fontSize: '0.78rem', padding: '0 0.5rem' }}
                         onClick={() => {
                           onReset();
                           setArchiveOpen(false);

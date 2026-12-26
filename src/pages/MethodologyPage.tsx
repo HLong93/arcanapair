@@ -43,8 +43,8 @@ export function MethodologyPage({ onInspectNode }: MethodologyPageProps) {
                 <ArcanaSigil number={8} size={36} tone="brass" decorative />
               </div>
               <div>
-                <span className="ap-act-eyebrow" style={{ marginBottom: '0.28rem' }}>
-                  Open Arithmetic Specification
+                <span className="ap-act-eyebrow" style={{ marginBottom: '0.24rem' }}>
+                  Open arithmetic specification
                 </span>
                 <h1 style={{ color: 'var(--ivory)' }}>Rule v1.0 methodology</h1>
                 <p style={{ marginTop: '0.45rem', fontSize: '0.98rem', color: 'var(--ivory-muted)', maxWidth: '60ch' }}>

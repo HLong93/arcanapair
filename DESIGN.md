@@ -67,3 +67,18 @@ V2 relied on a 3-column boxed dashboard with rectangular instrument docks and sh
 - ZERO native `<select>` elements anywhere in React components.
 - ZERO mentions of banned payment processors, `$4.99`, or predictive/medical/financial claims.
 - 100% local browser computation (`Rule v1.0`), zero birth date transmission, `#invite=ap1...` carries only 4 derived vertices (`A, B, C, D`), and full `prefers-reduced-motion: reduce` safety.
+
+---
+
+## 4. V4 Transcendent Architecture Milestones (10,000x Upgrade)
+
+Building on V3's five-act obsidian-and-gold museum world, **V4** elevates every optical, kinetic, and interactive layer:
+
+- **Real-Time WebGL2 GLSL Atmosphere (`CelestialCanvas.tsx`)**: Multi-octave volumetric cathedral god-rays, cursor-reactive candlelight warmth, molten-gold shockwaves on recalculation, and 150 stardust motes with silent zero-warning Canvas 2D fallback.
+- **Horological Depth & Specular Metal (`OrreryAstrolabe.tsx`)**: Cursor-driven rotating brushed-gold rim specular reflection, 3 physical optical depth planes inside the obsidian chamber, flowing molten-gold & jade energy beads, and 950ms watchmaker gear spin-lock on date change.
+- **Cinematic Guided Reading Tour (`GuidedReadingTour.tsx`) & Personal Casting Cue (`CommandDock.tsx`)**: 5-stop interactive gallery walkthrough synchronizing Orrery camera focus, Hero foil card diagonal gold glint sweep, and poetic dynamic narration, paired with an unobtrusive preview casting cue that vanishes the instant a visitor enters their own birth date.
+- **Aged Museum Cotton Parchment Foil & 22 Arcana Vault (`ArcanaFoilCard.tsx`, `ArcanaVaultModal.tsx`)**: Re-graded center `ivory-gold` plate to aged museum rag parchment (`#EDE4D1 -> #DFD1B5`) with chased bronze-gold engraving, pure corner turn glyph (zero floating text box over art), and a full 22-Arcana collector gallery cabinet highlighting active nodes in the user's chart.
+- **Interactive Synastry & Heirloom Couple Deck (`HarmonicFusionViz.tsx`, `CoupleConversationDeck.tsx`)**: Clickable Partner A, Partner B, and Shared Center lenses, deckled cotton rag envelope with embossed gold liner, category filter chips, 3D card-toss physics, Copy Question, and 1-click `1080×1350` Save Quote Card PNG export.
+- **Curved 120° Celestial Horizon (`CelestialHorizonArc.tsx`) & Luminous Reflection Meridian (`ReflectionMeridian.tsx`)**: Replaces flat Act IV rows with a sweeping curved astronomical horizon dial marking `"You are here — Age N"` and a 7-ring luminous vertical sacred-geometry meridian astrolabe.
+- **Openable 3D Hardcover Monograph (`InteractiveBookPreview.tsx`) & Harmonized Warm Parchment Folio**: Clickable hardcover book swinging open into a live-computed 2-page spread above warm cotton-parchment (`#F0E7D5 -> #E6DAC2`) and deep obsidian-crimson collector editions.
+- **Global Gallery Choreography (`ChapterRail.tsx`, Candlelight Cursor Halo, Refined Italic Serif Captions)**: Far-right desktop vertical brass meridian (`I`–`V`), subtle `260px` warm candlelight pointer halo (`opacity: 0.045`, pointer-fine & reduced-motion safe), scroll-choreographed Act II fan-open & Act III convergence entrances, and refined italic serif section captions replacing generic ALL-CAPS eyebrows.

@@ -176,14 +176,14 @@ const FOIL_CARD_CSS = `
   background-image:
     linear-gradient(
       var(--ap-sheen-angle, 126deg),
-      transparent 18%,
-      rgba(255, 246, 210, 0.14) 36%,
-      rgba(255, 252, 236, 0.44) 49%,
-      rgba(220, 176, 88, 0.24) 55%,
+      transparent 20%,
+      rgba(235, 211, 158, 0.1) 38%,
+      rgba(248, 234, 198, 0.28) 49%,
+      rgba(196, 152, 74, 0.18) 55%,
       transparent 74%
     );
-  mix-blend-mode: overlay;
-  opacity: var(--ap-sheen-opacity, 0.62);
+  mix-blend-mode: soft-light;
+  opacity: var(--ap-sheen-opacity, 0.56);
 }
 
 /* Cursor-tracking metallic hot-foil point catchlight */
@@ -204,48 +204,84 @@ const FOIL_CARD_CSS = `
 }
 
 .ap-foil-finish-ivory-gold .ap-foil-glint {
+  background: radial-gradient(
+    circle 150px at var(--ap-sheen-x, 38%) var(--ap-sheen-y, 34%),
+    rgba(248, 232, 190, 0.28) 0%,
+    rgba(186, 142, 68, 0.1) 44%,
+    transparent 74%
+  );
   mix-blend-mode: soft-light;
-  opacity: var(--ap-glint-opacity, 0.46);
+  opacity: var(--ap-glint-opacity, 0.42);
 }
 
-/* Whisper-quiet flip cue badge appearing on hover */
-.ap-foil-flip-cue {
+/* Ceremonial 680ms diagonal liquid-gold glint sweep when Arcana changes */
+.ap-foil-ceremony-sweep {
   position: absolute;
-  left: 50%;
-  bottom: 14px;
-  transform: translateX(-50%) translateY(4px);
-  padding: 0.22rem 0.64rem;
-  border-radius: 999px;
-  font-family: var(--font-sans, 'Source Sans 3', system-ui, sans-serif);
-  font-size: 0.69rem;
-  font-weight: 500;
-  letter-spacing: 0.05em;
-  color: #f6e7c4;
-  background: rgba(11, 16, 14, 0.84);
-  border: 1px solid rgba(224, 191, 128, 0.44);
-  backdrop-filter: blur(6px);
+  inset: -40%;
   pointer-events: none;
-  opacity: 0;
-  transition: opacity 220ms ease, transform 240ms ease;
-  white-space: nowrap;
+  background: linear-gradient(
+    118deg,
+    transparent 34%,
+    rgba(245, 221, 160, 0.14) 44%,
+    rgba(255, 249, 224, 0.58) 50%,
+    rgba(217, 175, 102, 0.24) 56%,
+    transparent 66%
+  );
+  mix-blend-mode: screen;
+  transform: translate3d(-95%, -30%, 0);
+  animation: apFoilCeremonySweep 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.ap-foil-flip-cue.is-top {
-  top: 16px;
+.ap-foil-finish-ivory-gold .ap-foil-ceremony-sweep {
+  mix-blend-mode: soft-light;
+}
+
+@keyframes apFoilCeremonySweep {
+  0% {
+    transform: translate3d(-95%, -28%, 0);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  82% {
+    opacity: 0.92;
+  }
+  100% {
+    transform: translate3d(105%, 30%, 0);
+    opacity: 0;
+  }
+}
+
+/* Ultra-subtle engraved corner turn glyph — zero floating box over artwork */
+.ap-foil-corner-turn {
+  position: absolute;
+  right: 19px;
+  bottom: 19px;
+  width: 14px;
+  height: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #e4c686;
+  opacity: 0.45;
+  pointer-events: none;
+  transition: opacity 220ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ap-foil-corner-turn.is-top {
+  top: 19px;
   bottom: auto;
-  transform: translateX(-50%) translateY(-4px);
 }
 
-.ap-foil-finish-ivory-gold .ap-foil-flip-cue {
-  color: #4f3714;
-  background: rgba(250, 244, 230, 0.92);
-  border-color: rgba(176, 134, 60, 0.48);
+.ap-foil-finish-ivory-gold .ap-foil-corner-turn {
+  color: #6e4e1b;
 }
 
-.ap-foil-scene:hover:not(.is-flipped) .ap-foil-flip-cue,
-.ap-foil-scene:focus-visible:not(.is-flipped) .ap-foil-flip-cue {
-  opacity: 0.95;
-  transform: translateX(-50%) translateY(0);
+.ap-foil-scene:hover:not(.is-flipped) .ap-foil-corner-turn,
+.ap-foil-scene:focus-visible:not(.is-flipped) .ap-foil-corner-turn {
+  opacity: 0.9;
+  transform: rotate(24deg) scale(1.06);
 }
 
 /* Back Face Bookplate Styling */
@@ -265,7 +301,7 @@ const FOIL_CARD_CSS = `
 }
 
 .ap-foil-wrap[data-size="compact"] .ap-foil-back-plate {
-  padding: 0.62rem 0.62rem 0.56rem;
+  padding: 0.42rem 0.42rem 0.4rem;
 }
 
 .ap-foil-back-obsidian-gold {
@@ -302,15 +338,15 @@ const FOIL_CARD_CSS = `
 }
 
 .ap-foil-back-ivory-gold {
-  background: linear-gradient(155deg, #fbf6ea 0%, #f3ead5 58%, #e9dec5 100%);
-  color: #211b14;
-  box-shadow: inset 0 0 0 5px #d2a656;
-  --ap-back-border: rgba(158, 118, 48, 0.52);
-  --ap-back-border-soft: rgba(158, 118, 48, 0.24);
-  --ap-back-accent: #7a571c;
-  --ap-back-muted: #584c3d;
-  --ap-back-btn-bg: rgba(158, 118, 48, 0.11);
-  --ap-back-btn-hover: rgba(158, 118, 48, 0.21);
+  background: linear-gradient(155deg, #efe7d5 0%, #e5d8bd 58%, #d7c5a5 100%);
+  color: #211a12;
+  box-shadow: inset 0 0 0 5px #b98d46;
+  --ap-back-border: rgba(124, 88, 32, 0.56);
+  --ap-back-border-soft: rgba(124, 88, 32, 0.26);
+  --ap-back-accent: #5e4114;
+  --ap-back-muted: #554736;
+  --ap-back-btn-bg: rgba(124, 88, 32, 0.12);
+  --ap-back-btn-hover: rgba(124, 88, 32, 0.22);
 }
 
 .ap-foil-back-frame {
@@ -324,9 +360,12 @@ const FOIL_CARD_CSS = `
   position: relative;
 }
 
-.ap-foil-wrap[data-size="spread"] .ap-foil-back-frame,
-.ap-foil-wrap[data-size="compact"] .ap-foil-back-frame {
+.ap-foil-wrap[data-size="spread"] .ap-foil-back-frame {
   padding: 0.56rem 0.6rem 0.5rem;
+}
+
+.ap-foil-wrap[data-size="compact"] .ap-foil-back-frame {
+  padding: 0.4rem 0.48rem 0.36rem;
 }
 
 .ap-foil-back-frame::before {
@@ -346,6 +385,11 @@ const FOIL_CARD_CSS = `
   flex-shrink: 0;
 }
 
+.ap-foil-wrap[data-size="compact"] .ap-foil-back-head {
+  padding-bottom: 0.24rem;
+  margin-bottom: 0.26rem;
+}
+
 .ap-foil-back-title {
   font-family: var(--font-lapidary, 'Cinzel', 'Cormorant Garamond', Georgia, serif);
   font-size: 0.75rem;
@@ -355,6 +399,15 @@ const FOIL_CARD_CSS = `
   line-height: 1.24;
 }
 
+.ap-foil-wrap[data-size="compact"] .ap-foil-back-title {
+  font-size: 0.65rem;
+  letter-spacing: 0.04em;
+  line-height: 1.18;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .ap-foil-back-keyword {
   font-family: var(--font-display, 'Cormorant Garamond', Georgia, serif);
   font-style: italic;
@@ -362,6 +415,11 @@ const FOIL_CARD_CSS = `
   color: var(--ap-back-muted);
   margin-top: 0.08rem;
   line-height: 1.18;
+}
+
+.ap-foil-wrap[data-size="compact"] .ap-foil-back-keyword {
+  font-size: 0.71rem;
+  margin-top: 0.04rem;
 }
 
 .ap-foil-back-scroll {
@@ -374,10 +432,18 @@ const FOIL_CARD_CSS = `
   gap: 0.44rem;
 }
 
+.ap-foil-wrap[data-size="compact"] .ap-foil-back-scroll {
+  gap: 0.28rem;
+}
+
 .ap-foil-back-block {
   display: flex;
   flex-direction: column;
   gap: 0.12rem;
+}
+
+.ap-foil-wrap[data-size="compact"] .ap-foil-back-block {
+  gap: 0.06rem;
 }
 
 .ap-foil-back-label {
@@ -389,6 +455,11 @@ const FOIL_CARD_CSS = `
   color: var(--ap-back-accent);
 }
 
+.ap-foil-wrap[data-size="compact"] .ap-foil-back-label {
+  font-size: 0.56rem;
+  letter-spacing: 0.06em;
+}
+
 .ap-foil-back-copy {
   font-family: var(--font-sans, 'Source Sans 3', system-ui, sans-serif);
   font-size: 0.75rem;
@@ -398,10 +469,14 @@ const FOIL_CARD_CSS = `
   margin: 0;
 }
 
-.ap-foil-wrap[data-size="spread"] .ap-foil-back-copy,
-.ap-foil-wrap[data-size="compact"] .ap-foil-back-copy {
+.ap-foil-wrap[data-size="spread"] .ap-foil-back-copy {
   font-size: 0.72rem;
   line-height: 1.33;
+}
+
+.ap-foil-wrap[data-size="compact"] .ap-foil-back-copy {
+  font-size: 0.65rem;
+  line-height: 1.24;
 }
 
 .ap-foil-back-prompt {
@@ -413,10 +488,14 @@ const FOIL_CARD_CSS = `
   margin: 0;
 }
 
-.ap-foil-wrap[data-size="spread"] .ap-foil-back-prompt,
-.ap-foil-wrap[data-size="compact"] .ap-foil-back-prompt {
+.ap-foil-wrap[data-size="spread"] .ap-foil-back-prompt {
   font-size: 0.82rem;
   line-height: 1.28;
+}
+
+.ap-foil-wrap[data-size="compact"] .ap-foil-back-prompt {
+  font-size: 0.72rem;
+  line-height: 1.22;
 }
 
 .ap-foil-back-actions {
@@ -424,13 +503,19 @@ const FOIL_CARD_CSS = `
   flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.32rem;
-  padding-top: 0.44rem;
-  margin-top: 0.36rem;
+  gap: 0.3rem;
+  padding-top: 0.4rem;
+  margin-top: 0.32rem;
   border-top: 1px solid var(--ap-back-border-soft);
   flex-shrink: 0;
   position: relative;
   z-index: 2;
+}
+
+.ap-foil-wrap[data-size="compact"] .ap-foil-back-actions {
+  padding-top: 0.26rem;
+  margin-top: 0.22rem;
+  gap: 0.24rem;
 }
 
 .ap-foil-action-btn {
@@ -439,8 +524,8 @@ const FOIL_CARD_CSS = `
   background: var(--ap-back-btn-bg);
   color: var(--ap-back-accent);
   border-radius: 5px;
-  padding: 0.22rem 0.48rem;
-  min-height: 28px;
+  padding: 0.22rem 0.5rem;
+  min-height: 34px;
   font-family: var(--font-sans, 'Source Sans 3', system-ui, sans-serif);
   font-size: 0.7rem;
   font-weight: 600;
@@ -453,7 +538,8 @@ const FOIL_CARD_CSS = `
 
 .ap-foil-wrap[data-size="compact"] .ap-foil-action-btn {
   font-size: 0.66rem;
-  padding: 0.2rem 0.38rem;
+  padding: 0.2rem 0.44rem;
+  min-height: 34px;
 }
 
 .ap-foil-action-btn:hover {
@@ -500,6 +586,10 @@ const FOIL_CARD_CSS = `
     opacity: 1;
     pointer-events: auto;
   }
+
+  .ap-foil-ceremony-sweep {
+    display: none;
+  }
 }
 `;
 
@@ -516,6 +606,98 @@ function ensureFoilStyles(): void {
 if (typeof document !== 'undefined') {
   ensureFoilStyles();
 }
+
+/** Concise complete-sentence cabinet notes for compact 22-Arcana Vault plates (zero vertical clipping). */
+const COMPACT_ARCANA_NOTES: Record<number, { essence: string; prompt: string }> = {
+  1: {
+    essence: 'Resourceful agency that turns an early sketch into real craft.',
+    prompt: 'Which small beginning is ready to step off the shelf today?',
+  },
+  2: {
+    essence: 'Composed discernment that hears nuance beneath hurried words.',
+    prompt: 'What quiet truth asks to be spoken simply and clearly?',
+  },
+  3: {
+    essence: 'Warm stewardship shaping lasting comfort and steady growth.',
+    prompt: 'Where can generosity leave room for others to rise?',
+  },
+  4: {
+    essence: 'Dependable structure that shelters peace and kept promises.',
+    prompt: 'Which duty grows stronger once structured and shared?',
+  },
+  5: {
+    essence: 'Living tradition translating tested craft into plain dialogue.',
+    prompt: 'Which inherited rule deserves renewal or gracious rest?',
+  },
+  6: {
+    essence: 'Heartfelt choice grounded in values rather than approval.',
+    prompt: 'Where can plain honesty bring deeper warmth than pleasing?',
+  },
+  7: {
+    essence: 'Directed momentum pairing bold travel with deliberate rest.',
+    prompt: 'Which single milestone truly deserves your focus this week?',
+  },
+  8: {
+    essence: 'Clear reciprocity rooted in explicit, compassionate fairness.',
+    prompt: 'What unspoken rule could be brought into calm daylight?',
+  },
+  9: {
+    essence: 'Earned solitude distilling patient study into quiet wisdom.',
+    prompt: 'Which private insight is ready for one trusted listener?',
+  },
+  10: {
+    essence: 'Attentive rhythm meeting turning seasons with calm grace.',
+    prompt: 'Which modest anchor keeps you steady in any weather?',
+  },
+  11: {
+    essence: 'Gentle endurance holding strong vitality in open hands.',
+    prompt: 'Where would softer pacing preserve more lasting strength?',
+  },
+  12: {
+    essence: 'Reframed empathy paired with clean, unhurried boundaries.',
+    prompt: 'Which habit feels lighter once freely chosen rather than owed?',
+  },
+  13: {
+    essence: 'Clean renewal closing finished chapters with calm clarity.',
+    prompt: 'What small routine has finished its season and can rest?',
+  },
+  14: {
+    essence: 'Measured synthesis blending contrasting needs into harmony.',
+    prompt: 'Which small daily proportion would invite calmer balance?',
+  },
+  15: {
+    essence: 'Lucid candor looking plainly at desire, humor, and motive.',
+    prompt: 'What recurring trigger mirrors a wish left unnamed?',
+  },
+  16: {
+    essence: 'Honest foundation clearing brittle habits before strain grows.',
+    prompt: 'Which small truth today quietly reinforces your bedrock?',
+  },
+  17: {
+    essence: 'Unforced clarity sharing sincere craft in open daylight.',
+    prompt: 'What genuine light are you ready to share without applause?',
+  },
+  18: {
+    essence: 'Nuanced imagination steadied by calm morning fact-checking.',
+    prompt: 'Which anxious story softens once checked gently in daylight?',
+  },
+  19: {
+    essence: 'Generous warmth lighting the shared table with candid joy.',
+    prompt: 'Whose quiet effort could your warmth brighten today?',
+  },
+  20: {
+    essence: 'Honest reckoning thanking history while answering today.',
+    prompt: 'Which past lesson are you ready to thank and release?',
+  },
+  21: {
+    essence: 'Expansive completion uniting wide horizons with home craft.',
+    prompt: 'Which nearly finished effort deserves one calm closing hour?',
+  },
+  22: {
+    essence: 'Open trust pairing beginner curiosity with simple footing.',
+    prompt: 'Where could playful wonder lighten an overly rigid rule?',
+  },
+};
 
 /**
  * Extracts one complete, clean sentence within maxChars with zero mid-sentence comma cuts or ellipses.
@@ -569,6 +751,7 @@ export function ArcanaFoilCard({
 }: ArcanaFoilCardProps) {
   const [isFlipped, setIsFlipped] = useState(false);
   const [isPointerActive, setIsPointerActive] = useState(false);
+  const [glintNonce, setGlintNonce] = useState(0);
   const [tilt, setTilt] = useState({
     rx: 0,
     ry: 0,
@@ -580,7 +763,17 @@ export function ArcanaFoilCard({
   });
 
   const sceneRef = useRef<HTMLDivElement | null>(null);
+  const prevArcanaRef = useRef<ArcanaNumber>(arcanaNumber);
   const reducedMotionRef = useRef(false);
+
+  useEffect(() => {
+    if (prevArcanaRef.current !== arcanaNumber) {
+      prevArcanaRef.current = arcanaNumber;
+      if (!reducedMotionRef.current) {
+        setGlintNonce((n) => n + 1);
+      }
+    }
+  }, [arcanaNumber]);
 
   useEffect(() => {
     ensureFoilStyles();
@@ -602,22 +795,30 @@ export function ArcanaFoilCard({
   const displayTitle = subtitle?.trim() || entry.title;
   const bannerPosition = size === 'spread' ? 'bottom' : 'top';
   const isHero = size === 'hero';
+  const isCompact = size === 'compact';
+  const compactNote = COMPACT_ARCANA_NOTES[arcanaNumber];
 
-  const constructiveText = fitCompleteSentence(
-    backSummary?.trim() || entry.upright,
-    isHero ? 124 : size === 'compact' ? 88 : 105,
-    entry.upright
-  );
+  const constructiveText =
+    isCompact && !backSummary?.trim() && compactNote
+      ? compactNote.essence
+      : fitCompleteSentence(
+          backSummary?.trim() || entry.upright,
+          isHero ? 124 : isCompact ? 68 : 105,
+          compactNote?.essence ?? entry.upright
+        );
   const practiceText = fitCompleteSentence(
     backPractice?.trim() || entry.firstAction,
     isHero ? 116 : 98,
     entry.firstAction
   );
-  const promptText = fitCompleteSentence(
-    backPrompt?.trim() || entry.reflectionPrompt,
-    isHero ? 122 : size === 'compact' ? 92 : 108,
-    entry.reflectionPrompt
-  );
+  const promptText =
+    isCompact && !backPrompt?.trim() && compactNote
+      ? compactNote.prompt
+      : fitCompleteSentence(
+          backPrompt?.trim() || entry.reflectionPrompt,
+          isHero ? 122 : isCompact ? 70 : 108,
+          compactNote?.prompt ?? entry.reflectionPrompt
+        );
 
   const handleToggleFlip = () => {
     playCardFlip();
@@ -744,11 +945,17 @@ export function ArcanaFoilCard({
               />
               <div className="ap-foil-sheen" aria-hidden="true" />
               <div className="ap-foil-glint" aria-hidden="true" />
+              {glintNonce > 0 && (
+                <div key={glintNonce} className="ap-foil-ceremony-sweep" aria-hidden="true" />
+              )}
               <span
-                className={bannerPosition === 'bottom' ? 'ap-foil-flip-cue is-top' : 'ap-foil-flip-cue'}
+                className={bannerPosition === 'bottom' ? 'ap-foil-corner-turn is-top' : 'ap-foil-corner-turn'}
                 aria-hidden="true"
               >
-                Flip card
+                <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M 12.8,7.4 A 5,5 0 1,1 9.6,3.2" />
+                  <polyline points="9.6,1.6 10.6,3.6 8.4,4.2" />
+                </svg>
               </span>
             </div>
 
@@ -788,9 +995,10 @@ export function ArcanaFoilCard({
                     <button
                       type="button"
                       className="ap-foil-action-btn"
+                      aria-label="Flip card back to engraving"
                       onClick={handleFlipBackClick}
                     >
-                      Flip back
+                      {isCompact ? 'Flip' : 'Flip back'}
                     </button>
                     {onInspectMath && (
                       <button
@@ -799,7 +1007,7 @@ export function ArcanaFoilCard({
                         aria-label="Inspect Rule v1.0 math"
                         onClick={handleInspectClick}
                       >
-                        Rule v1.0 math
+                        {isCompact ? 'Rule math' : 'Rule v1.0 math'}
                       </button>
                     )}
                   </div>

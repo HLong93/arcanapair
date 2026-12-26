@@ -16,8 +16,8 @@ export function LegalPage() {
                 <ArcanaSigil number={5} size={36} tone="brass" decorative />
               </div>
               <div>
-                <span className="ap-act-eyebrow" style={{ marginBottom: '0.28rem' }}>
-                  Disclosures &amp; Safeguards
+                <span className="ap-act-eyebrow" style={{ marginBottom: '0.24rem' }}>
+                  Disclosures &amp; safeguards
                 </span>
                 <h1 style={{ color: 'var(--ivory)' }}>Policies and notices</h1>
                 <p style={{ marginTop: '0.45rem', fontSize: '0.98rem', color: 'var(--ivory-muted)', maxWidth: '58ch' }}>

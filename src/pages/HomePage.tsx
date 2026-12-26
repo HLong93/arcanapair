@@ -1,16 +1,21 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   Check,
-  ChevronDown,
-  ChevronUp,
   Compass,
+  Grid2x2,
   Lock,
   ShieldCheck,
   Sparkles,
   Stamp,
 } from 'lucide-react';
-import type { CheckoutSku, InvitePayload, MatrixChart, NodeId } from '../types/matrix';
+import type {
+  ArcanaNumber,
+  CheckoutSku,
+  InvitePayload,
+  MatrixChart,
+  NodeId,
+} from '../types/matrix';
 import {
   computeCompatibilityFromCharts,
   computeCompatibilityFromInvite,
@@ -43,9 +48,21 @@ import {
   type OrreryVariant,
   type OrreryZone,
 } from '../components/OrreryAstrolabe';
-import { HarmonicFusionViz } from '../components/HarmonicFusionViz';
+import {
+  HarmonicFusionViz,
+  type HarmonicLens,
+} from '../components/HarmonicFusionViz';
+import { CelestialHorizonArc } from '../components/CelestialHorizonArc';
+import { ReflectionMeridian } from '../components/ReflectionMeridian';
 import { ArcanaFoilCard } from '../components/ArcanaFoilCard';
+import { ArcanaVaultModal } from '../components/ArcanaVaultModal';
 import { CoupleConversationDeck } from '../components/CoupleConversationDeck';
+import { InteractiveBookPreview } from '../components/InteractiveBookPreview';
+import {
+  GuidedReadingTour,
+  TOUR_STOP_IDS,
+} from '../components/GuidedReadingTour';
+import { ChapterRail } from '../components/ChapterRail';
 import {
   CommandDock,
   MONTHS,
@@ -60,6 +77,7 @@ import type { PosterEdition } from '../lib/posterCanvas';
 
 const DEFAULT_SOLO: DateFields = { name: '', day: '14', month: '7', year: '1988' };
 const DEFAULT_PARTNER_B: DateFields = { name: 'Partner B', day: '22', month: '11', year: '1991' };
+const CURRENT_REFERENCE_YEAR = 2026;
 
 type SpreadKey = 'karmic' | 'talents' | 'bridge';
 
@@ -103,10 +121,6 @@ function daysInMonth(year: number, month: number): number {
   return new Date(Date.UTC(safeYear, safeMonth, 0)).getUTCDate();
 }
 
-/**
- * Synthesizes a display MatrixChart for Partner A from an invite's 4 derived vertices
- * (without ever needing Partner A's hidden birth date) for HarmonicFusionViz.
- */
 function buildInvitePartnerAChart(invite: InvitePayload, template: MatrixChart): MatrixChart {
   const { A, B, C, D } = invite.vertices;
   const E = reduce22(A + B + C + D);
@@ -124,6 +138,17 @@ function buildInvitePartnerAChart(invite: InvitePayload, template: MatrixChart):
       E: { ...template.nodes.E, value: E },
     },
   };
+}
+
+function findChartNodeByArcana(chart: MatrixChart, arcanaNum: ArcanaNumber): NodeId {
+  const priority: NodeId[] = [
+    'E', 'D2', 'D1', 'D', 'L', 'M', 'K', 'B', 'B1', 'B2', 'A', 'C',
+    'personalPurpose', 'socialPurpose', 'spiritualPurpose',
+  ];
+  for (const id of priority) {
+    if (chart.nodes[id]?.value === arcanaNum) return id;
+  }
+  return 'E';
 }
 
 /**
@@ -288,9 +313,15 @@ export function HomePage({
   const [activeZone, setActiveZone] = useState<OrreryZone>('all');
   const [orreryVariant, setOrreryVariant] = useState<OrreryVariant>('orrery');
   const [activeSpread, setActiveSpread] = useState<SpreadKey>('karmic');
-  const [activeCycleIdx, setActiveCycleIdx] = useState(2);
-  const [openChakraIdx, setOpenChakraIdx] = useState<number | null>(4);
+  const [pairLens, setPairLens] = useState<HarmonicLens>('shared');
+  const [activeCycleIdx, setActiveCycleIdx] = useState(3);
+  const [selectedMeridianIdx, setSelectedMeridianIdx] = useState(3);
   const [showUnlockedReport, setShowUnlockedReport] = useState(true);
+  const [tourActive, setTourActive] = useState(false);
+  const [tourStopIndex, setTourStopIndex] = useState(0);
+  const [vaultOpen, setVaultOpen] = useState(false);
+  const [spreadInView, setSpreadInView] = useState(false);
+  const [fusionInView, setFusionInView] = useState(false);
   const [revealKey, setRevealKey] = useState(0);
   const [pulseNonce, setPulseNonce] = useState(0);
   const [isBreakingSeal, setIsBreakingSeal] = useState(false);
@@ -299,11 +330,95 @@ export function HomePage({
   const prevChartSigRef = useRef<string | null>(null);
   const breakTimerRef = useRef<number | null>(null);
   const burstTimerRef = useRef<number | null>(null);
+  const spreadSectionRef = useRef<HTMLElement | null>(null);
+  const fusionSectionRef = useRef<HTMLElement | null>(null);
+  const candleHaloRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     return () => {
       if (breakTimerRef.current !== null) window.clearTimeout(breakTimerRef.current);
       if (burstTimerRef.current !== null) window.clearTimeout(burstTimerRef.current);
+    };
+  }, []);
+
+  // Scroll-choreographed entrances for Act II (fan-open) and Act III (inward convergence)
+  useEffect(() => {
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    if (reduced || typeof IntersectionObserver === 'undefined') {
+      setSpreadInView(true);
+      setFusionInView(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          if (entry.target === spreadSectionRef.current) setSpreadInView(true);
+          if (entry.target === fusionSectionRef.current) setFusionInView(true);
+        }
+      },
+      { threshold: 0.14 }
+    );
+
+    if (spreadSectionRef.current) observer.observe(spreadSectionRef.current);
+    if (fusionSectionRef.current) observer.observe(fusionSectionRef.current);
+    return () => observer.disconnect();
+  }, []);
+
+  // Subtle GPU-composited Candlelight Cursor Halo (desktop pointer-fine only, zero React re-renders)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const finePointer = window.matchMedia?.('(hover: hover) and (pointer: fine)')?.matches;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    if (!finePointer || reduced) return;
+
+    const halo = candleHaloRef.current;
+    if (!halo) return;
+
+    let targetX = window.innerWidth * 0.5;
+    let targetY = window.innerHeight * 0.4;
+    let curX = targetX;
+    let curY = targetY;
+    let rafId = 0;
+    let visible = false;
+
+    const tick = () => {
+      curX += (targetX - curX) * 0.11;
+      curY += (targetY - curY) * 0.11;
+      halo.style.transform = `translate3d(${(curX - 130).toFixed(1)}px, ${(curY - 130).toFixed(1)}px, 0)`;
+      if (Math.abs(targetX - curX) > 0.35 || Math.abs(targetY - curY) > 0.35) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        rafId = 0;
+      }
+    };
+
+    const onMove = (event: PointerEvent) => {
+      targetX = event.clientX;
+      targetY = event.clientY;
+      if (!visible) {
+        visible = true;
+        halo.classList.add('is-visible');
+      }
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    const onLeave = () => {
+      visible = false;
+      halo.classList.remove('is-visible');
+    };
+
+    window.addEventListener('pointermove', onMove, { passive: true });
+    document.addEventListener('pointerleave', onLeave);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerleave', onLeave);
+      if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, []);
 
@@ -324,7 +439,6 @@ export function HomePage({
     []
   );
 
-  // Sample editorial pair for Act III preview when user is in Solo mode
   const sampleFusion = useMemo(() => {
     const a = computeSoloMatrix({
       year: SAMPLE_PERSONAS.partnerA.year,
@@ -411,6 +525,26 @@ export function HomePage({
     }
   }, [chartSig]);
 
+  // Compute current age deterministically against 2026 when viewing a solo chart
+  const currentAge = useMemo(() => {
+    if (displayedChart.kind !== 'solo') return null;
+    const birthYear =
+      mode === 'pair' && pairPlateTab === 'B' && parsedB.valid
+        ? parsedB.year
+        : parsedA.valid
+          ? parsedA.year
+          : 1988;
+    const age = CURRENT_REFERENCE_YEAR - birthYear;
+    return age >= 0 && age <= 80 ? age : null;
+  }, [displayedChart.kind, mode, pairPlateTab, parsedA, parsedB]);
+
+  // Sync default selected decade index to match currentAge when birth year changes
+  useEffect(() => {
+    if (currentAge === null) return;
+    const bucket = clampInt(Math.floor(currentAge / 10), 0, 7);
+    setActiveCycleIdx(bucket);
+  }, [currentAge]);
+
   const isPersonalUnlocked = useMemo(
     () => isReportUnlocked('personal'),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -439,13 +573,45 @@ export function HomePage({
     }
   };
 
-  const handleZoneChange = (nextZone: OrreryZone) => {
+  const handleZoneChange = useCallback((nextZone: OrreryZone) => {
     setActiveZone(nextZone);
     setPulseNonce((n) => n + 1);
     if (nextZone === 'karmic') setActiveSpread('karmic');
     if (nextZone === 'talents') setActiveSpread('talents');
     if (nextZone === 'love_money') setActiveSpread('bridge');
-  };
+  }, []);
+
+  const handleStartTour = useCallback(() => {
+    setTourActive(true);
+    setTourStopIndex(0);
+    setActiveZone(TOUR_STOP_IDS[0]);
+    setPulseNonce((n) => n + 1);
+    document.getElementById('calculator-top')?.scrollIntoView({ behavior: 'smooth' });
+  }, []);
+
+  const handleCloseTour = useCallback(() => {
+    setTourActive(false);
+    setActiveZone('all');
+  }, []);
+
+  const handleToggleTour = useCallback(() => {
+    if (tourActive) {
+      handleCloseTour();
+    } else {
+      handleStartTour();
+    }
+  }, [tourActive, handleCloseTour, handleStartTour]);
+
+  const handleChangeTourStop = useCallback((nextIdx: number) => {
+    const safeIdx = clampInt(nextIdx, 0, TOUR_STOP_IDS.length - 1);
+    setTourStopIndex(safeIdx);
+    const stopZone = TOUR_STOP_IDS[safeIdx];
+    setActiveZone(stopZone);
+    setPulseNonce((n) => n + 1);
+    if (stopZone === 'karmic') setActiveSpread('karmic');
+    if (stopZone === 'talents') setActiveSpread('talents');
+    if (stopZone === 'love_money') setActiveSpread('bridge');
+  }, []);
 
   const handleSelectPreset = (preset: ArchivePreset) => {
     setActivePresetId(preset.id);
@@ -474,6 +640,7 @@ export function HomePage({
     setPairPlateTab('pair');
     setActiveZone('all');
     setActiveSpread('karmic');
+    setTourActive(false);
     setPulseNonce((n) => n + 1);
   };
 
@@ -525,7 +692,6 @@ export function HomePage({
     document.getElementById('calculator-top')?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  // Derive Hero Right Card focus from displayedChart + activeZone
   const coreEntry = getArcana(displayedChart.nodes.E.value);
   const karmicEntry = describeKarmicTail(
     displayedChart.karmicTail.inner,
@@ -590,7 +756,6 @@ export function HomePage({
         backPrompt: pArcana.reflectionPrompt,
       };
     }
-    // Default ('all' or 'core')
     if (compatUnion) {
       return {
         nodeId: 'E' as NodeId,
@@ -630,7 +795,6 @@ export function HomePage({
           {
             nodeId: 'B' as NodeId,
             arcana: b,
-            eyebrow: 'Outer Gift',
             subtitle: aB.title,
             backSummary: aB.upright,
             backPractice: aB.firstAction,
@@ -639,7 +803,6 @@ export function HomePage({
           {
             nodeId: 'B1' as NodeId,
             arcana: b1,
-            eyebrow: 'Practiced Voice',
             subtitle: aB1.title,
             backSummary: aB1.essence,
             backPractice: aB1.firstAction,
@@ -648,7 +811,6 @@ export function HomePage({
           {
             nodeId: 'B2' as NodeId,
             arcana: b2,
-            eyebrow: 'Inner Compass',
             subtitle: aB2.title,
             backSummary: aB2.purposeTheme,
             backPractice: aB2.firstAction,
@@ -674,7 +836,6 @@ export function HomePage({
           {
             nodeId: 'L' as NodeId,
             arcana: l,
-            eyebrow: 'Partnership Entry',
             subtitle: aL.title,
             backSummary: aL.loveTheme,
             backPractice: aL.firstAction,
@@ -683,7 +844,6 @@ export function HomePage({
           {
             nodeId: 'M' as NodeId,
             arcana: m,
-            eyebrow: 'Central Hinge',
             subtitle: aM.title,
             backSummary: bridgeNote.integrationCue,
             backPractice: aM.firstAction,
@@ -692,7 +852,6 @@ export function HomePage({
           {
             nodeId: 'K' as NodeId,
             arcana: k,
-            eyebrow: 'Resource Flow',
             subtitle: aK.title,
             backSummary: aK.moneyTheme,
             backPractice: aK.firstAction,
@@ -701,7 +860,6 @@ export function HomePage({
         ],
       };
     }
-    // Default: Karmic Tail Triad
     const { inner, middle, outer } = displayedChart.karmicTail;
     const aInner = getArcana(inner);
     const aMiddle = getArcana(middle);
@@ -716,7 +874,6 @@ export function HomePage({
         {
           nodeId: 'D2' as NodeId,
           arcana: inner,
-          eyebrow: 'Inner Shadow',
           subtitle: aInner.title,
           backSummary: aInner.shadow,
           backPractice: aInner.firstAction,
@@ -725,7 +882,6 @@ export function HomePage({
         {
           nodeId: 'D1' as NodeId,
           arcana: middle,
-          eyebrow: 'Equilibrium Hinge',
           subtitle: aMiddle.title,
           backSummary: karmicEntry.growthInvitation,
           backPractice: karmicEntry.firstPractice,
@@ -734,7 +890,6 @@ export function HomePage({
         {
           nodeId: 'D' as NodeId,
           arcana: outer,
-          eyebrow: 'Root Foundation',
           subtitle: aOuter.title,
           backSummary: karmicEntry.relationalEcho,
           backPractice: aOuter.firstAction,
@@ -775,8 +930,34 @@ export function HomePage({
     };
   }, [compatChartFromInvite, activeInvite, inviteSelfChart, mode, compatChartManual, soloChartA, soloChartB, sampleFusion]);
 
-  const activeCycle = displayedChart.ageCycles[activeCycleIdx] ?? displayedChart.ageCycles[0];
-  const activeCycleArcana = getArcana(activeCycle.arcana);
+  const synastryFocusCopy = useMemo(() => {
+    if (pairLens === 'A') {
+      const arc = getArcana(fusionData.partnerA.nodes.E.value);
+      return {
+        heading: `${fusionData.labelA} — Core ${arc.roman} (${arc.title})`,
+        summary: firstSentence(arc.loveTheme),
+        cue: arc.firstAction,
+        accent: '#E58558',
+      };
+    }
+    if (pairLens === 'B') {
+      const arc = getArcana(fusionData.partnerB.nodes.E.value);
+      return {
+        heading: `${fusionData.labelB} — Core ${arc.roman} (${arc.title})`,
+        summary: firstSentence(arc.loveTheme),
+        cue: arc.firstAction,
+        accent: '#6AC2A8',
+      };
+    }
+    const union = COMPATIBILITY_DATA[fusionData.compat.nodes.E.value];
+    const arc = getArcana(fusionData.compat.nodes.E.value);
+    return {
+      heading: `Shared Union ${arc.roman} — ${union.unionTitle}`,
+      summary: firstSentence(union.gift),
+      cue: union.communicationCue,
+      accent: '#F2D9A2',
+    };
+  }, [pairLens, fusionData]);
 
   const isAwaitingUnseal = Boolean(activeInvite && !compatChartFromInvite);
 
@@ -790,10 +971,19 @@ export function HomePage({
 
   return (
     <div className="ap-v3-world">
+      {/* Subtle GPU-composited Candlelight Cursor Halo */}
+      <div ref={candleHaloRef} className="ap-candle-halo no-print" aria-hidden="true" />
+
+      {/* Far-Right Desktop Chapter Meridian Rail (I - V) */}
+      <ChapterRail />
+
       {/* ================================================================
           ACT I — FULL-BLEED CELESTIAL ORRERY HERO (100dvh)
           ================================================================ */}
-      <section id="calculator-top" className="ap-hero-act">
+      <section
+        id="calculator-top"
+        className={tourActive ? 'ap-hero-act is-tour-active' : 'ap-hero-act'}
+      >
         <div className="ap-hero-canvas-layer">
           <CelestialCanvas pulseNonce={pulseNonce} />
         </div>
@@ -907,7 +1097,7 @@ export function HomePage({
 
           {/* Right: Hovering 3D Gold-Foil Card OR Wax-Sealed Unseal Envelope Ceremony */}
           <div className="ap-hero-card-col">
-            {activeInvite && !compatChartFromInvite ? (
+            {isAwaitingUnseal && activeInvite ? (
               <form
                 onSubmit={handleRevealInviteCompat}
                 className={isBreakingSeal ? 'ap-unseal-envelope is-breaking' : 'ap-unseal-envelope'}
@@ -921,8 +1111,8 @@ export function HomePage({
                     label="Sealed partner invitation"
                   />
                   <div>
-                    <span className="ap-act-eyebrow" style={{ marginBottom: '0.2rem' }}>
-                      Private Fragment Vault
+                    <span className="ap-act-eyebrow" style={{ marginBottom: '0.16rem' }}>
+                      Private fragment vault
                     </span>
                     <h2 style={{ fontSize: '1.52rem', color: 'var(--ivory)', lineHeight: 1.12 }}>
                       Unseal {activeInvite.name}&apos;s Invitation
@@ -1046,12 +1236,37 @@ export function HomePage({
                     <Compass size={13} strokeWidth={1.7} />
                     Inspect math
                   </button>
-                  <span>Click card to flip in 3D</span>
+                  <button
+                    type="button"
+                    className="ap-hairline-link"
+                    style={{ fontSize: '0.82rem', color: 'var(--ivory-muted)', borderBottomColor: 'rgba(217, 179, 114, 0.3)' }}
+                    onClick={() => {
+                      playSwitchDetent();
+                      setVaultOpen(true);
+                    }}
+                  >
+                    <Grid2x2 size={13} strokeWidth={1.7} />
+                    Open 22 Arcana Vault
+                  </button>
                 </div>
               </>
             )}
           </div>
         </div>
+
+        {/* In-Flow Cinematic 5-Stop Guided Reading Tour Ribbon (directly above CommandDock, zero overlap) */}
+        {tourActive && (
+          <div className="ap-tour-stage-slot no-print">
+            <GuidedReadingTour
+              active={tourActive}
+              stopIndex={tourStopIndex}
+              chart={displayedChart}
+              onChangeStop={handleChangeTourStop}
+              onClose={handleCloseTour}
+              onInspectNode={(nid) => onInspectNode(displayedChart, nid)}
+            />
+          </div>
+        )}
 
         {/* Floating Smoked-Obsidian Glass Command Dock */}
         <CommandDock
@@ -1078,6 +1293,9 @@ export function HomePage({
           onOpenPoster={() => onOpenPoster(displayedChart, defaultPosterEdition)}
           showReset={hasEditedA || mode === 'pair'}
           onReset={handleResetSolo}
+          isDefaultPreview={!hasEditedA && mode === 'solo' && !activeInvite}
+          tourActive={tourActive}
+          onToggleTour={handleToggleTour}
           inviteLockedName={compatChartFromInvite ? activeInvite?.name ?? null : null}
           inviteDate={inviteDate}
           onInviteDateChange={setInviteDate}
@@ -1088,15 +1306,20 @@ export function HomePage({
       <hr className="ap-horizon-rule" />
 
       {/* ================================================================
-          ACT II — YOUR COLLECTIBLE ARCANA SPREAD (3 Fanned Foil Cards)
+          ACT II — YOUR COLLECTIBLE ARCANA SPREAD (3 Fanned Foil Cards + Vault)
           ================================================================ */}
-      <section className="ap-act-section" aria-labelledby="spread-act-heading">
+      <section
+        id="act-spread"
+        ref={spreadSectionRef}
+        className="ap-act-section"
+        aria-labelledby="spread-act-heading"
+      >
         <div className="ap-editorial-shell">
           <div className="ap-spread-grid">
             {/* Left Editorial Column */}
             <div className="ap-spread-editorial">
               <div>
-                <span className="ap-act-eyebrow">Your Collectible Arcana Spread</span>
+                <span className="ap-act-eyebrow">Your collectible Arcana spread</span>
                 <h2 id="spread-act-heading" className="ap-spread-title">
                   {spreadData.heading}
                   <span className="ap-spread-numbers">— {spreadData.numbers}</span>
@@ -1129,7 +1352,10 @@ export function HomePage({
 
               <p className="ap-spread-prose">{spreadData.prose}</p>
 
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.35rem', alignItems: 'center' }} className="no-print">
+              <div
+                style={{ display: 'flex', flexWrap: 'wrap', gap: '0.85rem 1.35rem', alignItems: 'center' }}
+                className="no-print"
+              >
                 <button
                   type="button"
                   className="ap-hairline-link"
@@ -1142,7 +1368,7 @@ export function HomePage({
                 <button
                   type="button"
                   className="ap-hairline-link"
-                  style={{ color: 'var(--ivory-muted)', borderBottomColor: 'rgba(217, 179, 114, 0.28)' }}
+                  style={{ color: 'var(--ivory-muted)', borderBottomColor: 'rgba(217, 179, 114, 0.3)' }}
                   onClick={() => {
                     playSwitchDetent();
                     handleZoneChange(spreadData.zone);
@@ -1151,11 +1377,26 @@ export function HomePage({
                 >
                   Spotlight on Orrery
                 </button>
+
+                <button
+                  type="button"
+                  className="ap-hairline-link"
+                  onClick={() => {
+                    playSwitchDetent();
+                    setVaultOpen(true);
+                  }}
+                >
+                  <Grid2x2 size={14} strokeWidth={1.7} />
+                  Open 22 Arcana Vault
+                </button>
               </div>
             </div>
 
             {/* Right 3-Card Fanned 3D Gold-Foil Showcase */}
-            <div className="ap-fanned-trio" aria-label="Interactive three-card gold-foil spread">
+            <div
+              className={spreadInView ? 'ap-fanned-trio is-in-view' : 'ap-fanned-trio'}
+              aria-label="Interactive three-card gold-foil spread"
+            >
               <div className="ap-fan-slot is-left">
                 <ArcanaFoilCard
                   arcanaNumber={spreadData.cards[0].arcana}
@@ -1207,20 +1448,25 @@ export function HomePage({
       {/* ================================================================
           ACT III — HARMONIC PAIR FUSION & COUPLE CONVERSATION DECK
           ================================================================ */}
-      <section className="ap-act-section" aria-labelledby="fusion-act-heading">
+      <section
+        id="act-fusion"
+        ref={fusionSectionRef}
+        className="ap-act-section"
+        aria-labelledby="fusion-act-heading"
+      >
         <div className="ap-editorial-shell">
           <div className="ap-fusion-header">
             <div>
               <span className="ap-act-eyebrow">
-                {isLivePairFusion ? 'Live Pair Resonance' : 'Couples Compatibility Atelier'}
+                {isLivePairFusion ? 'Live pair resonance' : 'Couples compatibility atelier'}
               </span>
               <h2 id="fusion-act-heading" style={{ color: 'var(--ivory)' }}>
                 Harmonic Pair Fusion
               </h2>
               <p style={{ marginTop: '0.45rem', color: 'var(--ivory-muted)', maxWidth: '58ch', fontSize: '0.98rem' }}>
                 {isLivePairFusion
-                  ? `Showing merged Rule v1.0 orbits for ${fusionData.labelA} & ${fusionData.labelB}. Draw from your deterministic conversation deck or inspect the shared center proof.`
-                  : `Previewing editorial specimen ${SAMPLE_PERSONAS.partnerA.name} & ${SAMPLE_PERSONAS.partnerB.name}. Switch to Pair mode or seal a private wax invitation to merge your own birth dates locally.`}
+                  ? `Showing merged Rule v1.0 orbits for ${fusionData.labelA} & ${fusionData.labelB}. Select either ring or the shared center, or draw from your conversation deck.`
+                  : `Previewing editorial specimen ${SAMPLE_PERSONAS.partnerA.name} & ${SAMPLE_PERSONAS.partnerB.name}. Click either ring to shift perspective, or load your own pair dates.`}
               </p>
             </div>
 
@@ -1246,17 +1492,22 @@ export function HomePage({
             </div>
           </div>
 
-          <div className="ap-fusion-grid">
+          <div className={fusionInView ? 'ap-fusion-grid is-in-view' : 'ap-fusion-grid'}>
             <div className="ap-fusion-viz-slot">
               <HarmonicFusionViz
                 partnerAChart={fusionData.partnerA}
                 partnerBChart={fusionData.partnerB}
                 compatChart={fusionData.compat}
+                activeLens={pairLens}
+                onSelectPartner={(lens) => {
+                  playSwitchDetent();
+                  setPairLens(lens);
+                }}
                 onInspectCenter={() => onInspectNode(fusionData.compat, 'E')}
               />
             </div>
 
-            <div>
+            <div className="ap-fusion-deck-slot">
               <CoupleConversationDeck
                 compatChart={fusionData.compat}
                 partnerAChart={fusionData.partnerA}
@@ -1267,227 +1518,176 @@ export function HomePage({
               />
             </div>
           </div>
+
+          {/* Interactive Synastry Spotlight Strip synced with HarmonicFusionViz rings */}
+          <div className="ap-synastry-lens-card" aria-live="polite">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.26rem', maxWidth: '64ch' }}>
+              <strong
+                className="font-display"
+                style={{ fontSize: '1.26rem', color: synastryFocusCopy.accent, fontWeight: 500 }}
+              >
+                {synastryFocusCopy.heading}
+              </strong>
+              <p style={{ fontSize: '0.92rem', color: 'var(--ivory)' }}>{synastryFocusCopy.summary}</p>
+              <p style={{ fontSize: '0.84rem', color: 'var(--ivory-muted)', fontStyle: 'italic' }}>
+                Practice cue: {synastryFocusCopy.cue}
+              </p>
+            </div>
+
+            <div className="ap-synastry-lens-pills no-print" role="tablist" aria-label="Synastry lens perspective">
+              {(
+                [
+                  { id: 'A', label: fusionData.labelA.split(' ')[0] || 'Partner A' },
+                  { id: 'shared', label: 'Shared Union' },
+                  { id: 'B', label: fusionData.labelB.split(' ')[0] || 'Partner B' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={pairLens === opt.id}
+                  className={pairLens === opt.id ? 'ap-pair-lens-btn is-active' : 'ap-pair-lens-btn'}
+                  onClick={() => {
+                    playSwitchDetent();
+                    setPairLens(opt.id);
+                  }}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 
       <hr className="ap-horizon-rule" />
 
       {/* ================================================================
-          ACT IV — 0–80 CELESTIAL HORIZON & 7 LUMINOUS REFLECTION CENTERS
+          ACT IV — CURVED CELESTIAL HORIZON ARC & 7-CENTER MERIDIAN
           ================================================================ */}
-      <section className="ap-act-section" aria-labelledby="horizon-act-heading">
+      <section id="act-horizon" className="ap-act-section" aria-labelledby="horizon-act-heading">
         <div className="ap-editorial-shell">
-          <div style={{ maxWidth: '64ch' }}>
-            <span className="ap-act-eyebrow">Orbital Cycles &amp; Reflection Spine</span>
+          <div style={{ maxWidth: '64ch', marginBottom: '1.8rem' }}>
+            <span className="ap-act-eyebrow">Orbital cycles &amp; reflection meridian</span>
             <h2 id="horizon-act-heading" style={{ color: 'var(--ivory)' }}>
               Celestial Horizon (0–80 Years)
             </h2>
-            <p style={{ marginTop: '0.5rem', color: 'var(--ivory-muted)', fontSize: '0.98rem' }}>
-              Each decade bridges two adjacent outer vertices of your octagram under Rule v1.0. Select any orbital node to read its symbolic reflection theme.
+            <p style={{ marginTop: '0.48rem', color: 'var(--ivory-muted)', fontSize: '0.98rem' }}>
+              Each decade bridges two adjacent outer vertices of your octagram under Rule v1.0. Sweep the curved astronomical horizon to read each season.
             </p>
           </div>
 
-          {/* Glowing Gold 8-Decade Orbital Rail */}
-          <div className="ap-orbital-track-wrap">
-            <div className="ap-orbital-rail" role="tablist" aria-label="Age cycles from 0 to 80 years">
-              {displayedChart.ageCycles.map((cycle, idx) => {
-                const active = idx === activeCycleIdx;
+          <CelestialHorizonArc
+            chart={displayedChart}
+            selectedIndex={activeCycleIdx}
+            onSelectIndex={(idx) => {
+              playDialTick();
+              setActiveCycleIdx(idx);
+            }}
+            currentAge={currentAge}
+            onInspectVertex={(nid) => onInspectNode(displayedChart, nid)}
+          />
+
+          <div className="ap-act4-meridian-wrap">
+            <div style={{ maxWidth: '64ch', marginBottom: '1.45rem' }}>
+              <h3 style={{ fontSize: '1.78rem', color: 'var(--ivory)' }}>
+                Seven luminous reflection centers
+              </h3>
+              <p style={{ marginTop: '0.32rem', fontSize: '0.92rem', color: 'var(--ivory-muted)' }}>
+                Cultural symbolism for personal journaling only — never medical or physical claims.
+              </p>
+            </div>
+
+            <ReflectionMeridian
+              chart={displayedChart}
+              selectedIndex={selectedMeridianIdx}
+              onSelectIndex={(idx) => {
+                playSwitchDetent();
+                setSelectedMeridianIdx(idx);
+              }}
+              onInspectNode={(nid) => onInspectNode(displayedChart, nid)}
+            />
+          </div>
+
+          {/* Transparent 5-Vertex Rule v1.0 Proof Strip */}
+          <aside className="ap-proof-strip" aria-label="Live Rule v1.0 derivation ledger">
+            <div className="ap-proof-strip-head">
+              <div>
+                <span className="ap-act-eyebrow" style={{ marginBottom: '0.2rem' }}>
+                  Transparent arithmetic
+                </span>
+                <h3 style={{ fontSize: '1.45rem', color: 'var(--ivory)' }}>
+                  Every number traceable to the birth date
+                </h3>
+              </div>
+
+              <a
+                href="/methodology"
+                className="ap-hairline-link no-print"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate('/methodology');
+                }}
+              >
+                Read complete Rule v1.0 methodology
+                <ArrowUpRight size={15} strokeWidth={1.7} />
+              </a>
+            </div>
+
+            <div className="ap-proof-strip-grid">
+              {(['A', 'B', 'C', 'D', 'E'] as const).map((nid) => {
+                const node = displayedChart.nodes[nid];
                 return (
                   <button
-                    key={`${cycle.startAge}-${cycle.endAge}`}
+                    key={nid}
                     type="button"
-                    role="tab"
-                    aria-selected={active}
-                    className={active ? 'ap-orbital-node-btn is-active' : 'ap-orbital-node-btn'}
-                    onClick={() => {
-                      playDialTick();
-                      setActiveCycleIdx(idx);
-                    }}
+                    className="ap-proof-plaque"
+                    onClick={() => onInspectNode(displayedChart, nid)}
                   >
-                    <span className="ap-orbital-medallion tabular">{cycle.arcana}</span>
-                    <span className="ap-orbital-span tabular">
-                      {cycle.startAge}–{cycle.endAge}
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                      <span className="ap-ledger-code">{nid}</span>
+                      <strong className="font-lapidary tabular" style={{ fontSize: '1.22rem', color: 'var(--gold-bright)' }}>
+                        {node.value}
+                      </strong>
+                    </div>
+                    <strong style={{ fontSize: '0.86rem', color: 'var(--ivory)' }}>
+                      {node.shortLabel}
+                    </strong>
+                    <span
+                      className="tabular"
+                      style={{
+                        fontSize: '0.78rem',
+                        lineHeight: 1.4,
+                        color: 'var(--ivory-subtle)',
+                        width: '100%',
+                      }}
+                    >
+                      {node.formula}
                     </span>
                   </button>
                 );
               })}
             </div>
-
-            {/* Active Decade Obsidian-Gold Reading Vitrine */}
-            <div className="ap-decade-vitrine" role="tabpanel">
-              <div className="ap-drawer-sigil" style={{ width: 68, height: 68 }} aria-hidden="true">
-                <ArcanaSigil number={activeCycle.arcana} size={42} tone="brass" decorative />
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
-                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: '0.5rem 1.2rem' }}>
-                  <h3 style={{ fontSize: '1.55rem', color: 'var(--ivory)' }}>
-                    Ages {activeCycle.startAge}–{activeCycle.endAge}: {activeCycleArcana.roman} — {activeCycleArcana.title}
-                  </h3>
-                  <span className="tabular font-lapidary" style={{ fontSize: '0.8rem', color: 'var(--gold-muted)' }}>
-                    {activeCycle.fromNode} ({displayedChart.nodes[activeCycle.fromNode].value}) + {activeCycle.toNode} ({displayedChart.nodes[activeCycle.toNode].value}) → {activeCycle.arcana}
-                  </span>
-                </div>
-                <p style={{ color: 'var(--ivory)', fontSize: '0.98rem' }}>{activeCycle.theme}</p>
-                <p style={{ color: 'var(--ivory-muted)', fontSize: '0.92rem' }}>
-                  {activeCycleArcana.upright}
-                </p>
-                <p style={{ color: 'var(--gold-bright)', fontSize: '0.89rem', fontStyle: 'italic' }}>
-                  Grounded practice: {activeCycleArcana.firstAction}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* 7 Symbolic Reflection Centers Meridian + Live Rule v1.0 Arithmetic Proof */}
-          <div className="ap-meridian-grid">
-            <div>
-              <div style={{ marginBottom: '1.15rem' }}>
-                <h3 style={{ fontSize: '1.58rem', color: 'var(--ivory)' }}>
-                  Seven luminous reflection centers
-                </h3>
-                <p style={{ marginTop: '0.32rem', fontSize: '0.9rem', color: 'var(--ivory-muted)' }}>
-                  Cultural symbolism for personal journaling only — never medical or physical claims.
-                </p>
-              </div>
-
-              <div className="ap-meridian-spine">
-                {displayedChart.chakras.map((row) => {
-                  const open = openChakraIdx === row.index;
-                  const synthArcana = getArcana(row.synthesisArcana);
-                  return (
-                    <div
-                      key={row.index}
-                      className={open ? 'ap-meridian-item is-open' : 'ap-meridian-item'}
-                    >
-                      <span className="ap-meridian-dot" aria-hidden="true" />
-                      <button
-                        type="button"
-                        className="ap-meridian-trigger"
-                        aria-expanded={open}
-                        onClick={() => {
-                          playSwitchDetent();
-                          setOpenChakraIdx((prev) => (prev === row.index ? null : row.index));
-                        }}
-                      >
-                        <div style={{ minWidth: 0 }}>
-                          <strong style={{ color: 'var(--ivory)', fontSize: '0.98rem' }}>
-                            {row.sanskrit}
-                          </strong>
-                          <span style={{ display: 'block', fontSize: '0.82rem', color: 'var(--ivory-subtle)' }}>
-                            {row.reflectionArea}
-                          </span>
-                        </div>
-
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.75rem', flexShrink: 0 }}>
-                          <span className="tabular font-lapidary" style={{ fontSize: '0.92rem', color: 'var(--gold-bright)' }}>
-                            {row.physicalArcana} / {row.emotionalArcana} → {row.synthesisArcana}
-                          </span>
-                          {open ? (
-                            <ChevronUp size={16} color="#D9B372" />
-                          ) : (
-                            <ChevronDown size={16} color="#8F8779" />
-                          )}
-                        </div>
-                      </button>
-
-                      {open && (
-                        <div className="ap-meridian-body">
-                          <p style={{ paddingTop: '0.68rem', color: 'var(--ivory)' }}>{row.reflectionNote}</p>
-                          <p style={{ fontSize: '0.86rem' }}>
-                            Synthesis {synthArcana.roman} ({synthArcana.title}): {synthArcana.chakraCue}
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Open Rule v1.0 Arithmetic Proof Ledger */}
-            <aside className="ap-ledger-card" aria-label="Live Rule v1.0 derivation ledger">
-              <div>
-                <span className="ap-act-eyebrow" style={{ marginBottom: '0.35rem' }}>
-                  Transparent Arithmetic
-                </span>
-                <h3 style={{ fontSize: '1.48rem', color: 'var(--ivory)' }}>
-                  Every number traceable to the birth date
-                </h3>
-                <p style={{ marginTop: '0.35rem', fontSize: '0.88rem', color: 'var(--ivory-muted)' }}>
-                  Click any vertex below to open its full step-by-step digit reduction trace.
-                </p>
-              </div>
-
-              <div>
-                {(['A', 'B', 'C', 'D', 'E'] as const).map((nid) => {
-                  const node = displayedChart.nodes[nid];
-                  return (
-                    <button
-                      key={nid}
-                      type="button"
-                      className="ap-ledger-row"
-                      onClick={() => onInspectNode(displayedChart, nid)}
-                    >
-                      <span className="ap-ledger-code">{nid}</span>
-                      <span style={{ minWidth: 0 }}>
-                        <strong style={{ display: 'block', fontSize: '0.9rem', color: 'var(--ivory)' }}>
-                          {node.label}
-                        </strong>
-                        <span
-                          className="tabular"
-                          style={{
-                            display: 'block',
-                            fontSize: '0.79rem',
-                            color: 'var(--ivory-subtle)',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          {node.formula}
-                        </span>
-                      </span>
-                      <strong className="font-lapidary tabular" style={{ fontSize: '1.14rem', color: 'var(--gold-bright)' }}>
-                        {node.value}
-                      </strong>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div style={{ paddingTop: '0.25rem' }}>
-                <a
-                  href="/methodology"
-                  className="ap-hairline-link"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onNavigate('/methodology');
-                  }}
-                >
-                  Read complete Rule v1.0 methodology
-                  <ArrowUpRight size={15} strokeWidth={1.7} />
-                </a>
-              </div>
-            </aside>
-          </div>
+          </aside>
         </div>
       </section>
 
       <hr className="ap-horizon-rule" />
 
       {/* ================================================================
-          ACT V — COLLECTOR PRINTED MONOGRAPH EDITIONS ($9.99 & $19.99)
+          ACT V — OPENABLE 3D HARDCOVER MONOGRAPH & COLLECTOR EDITIONS
           ================================================================ */}
-      <section className="ap-act-section no-print" aria-labelledby="editions-act-heading">
+      <section id="act-editions" className="ap-act-section no-print" aria-labelledby="editions-act-heading">
         <div className="ap-editorial-shell">
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: '1rem 2rem' }}>
             <div style={{ maxWidth: '62ch' }}>
-              <span className="ap-act-eyebrow">Archival Monograph Vitrine</span>
+              <span className="ap-act-eyebrow">Archival monograph vitrine</span>
               <h2 id="editions-act-heading" style={{ color: 'var(--ivory)' }}>
                 Collector Printed Monograph Editions
               </h2>
               <p style={{ marginTop: '0.48rem', color: 'var(--ivory-muted)', fontSize: '0.98rem' }}>
-                Every free Orrery calculation and 9:16 poster stays open. Upgrade only when you want the complete typeset A4 PDF monograph with full 31-node prose and open Rule v1.0 appendix.
+                Every free Orrery calculation and 9:16 poster stays open. Click the cloth-bound specimen below to swing open your live 2-page monograph preview, or inspect the complete 8-page A4 sample.
               </p>
             </div>
 
@@ -1504,78 +1704,28 @@ export function HomePage({
             </a>
           </div>
 
-          <div className="ap-editions-showcase">
-            {/* 3D-Tilted Physical Book Cover Artifact */}
-            <div className="ap-book-stage">
-              <a
-                href="/sample-report"
-                className="ap-book-object"
-                style={{ textDecoration: 'none' }}
-                onClick={(e) => {
-                  e.preventDefault();
-                  onNavigate('/sample-report');
-                }}
-                aria-label="Inspect complete 8-page sample monograph"
-              >
-                <span className="ap-book-spine" aria-hidden="true" />
-                <span
-                  className="font-lapidary"
-                  style={{ fontSize: '0.62rem', letterSpacing: '0.2em', color: 'var(--gold-muted)' }}
-                >
-                  ARCANAPAIR FOLIO
-                </span>
+          {/* Spacious Pedestal for the Openable 3D Hardcover Monograph */}
+          <div className="ap-book-vitrine-grid">
+            <InteractiveBookPreview
+              chart={displayedChart}
+              onOpenSample={() => onNavigate('/sample-report')}
+            />
+          </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.55rem' }}>
-                  <div
-                    style={{
-                      width: 66,
-                      height: 66,
-                      borderRadius: '50%',
-                      border: '1px solid rgba(217, 179, 114, 0.55)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      background: 'rgba(6, 11, 10, 0.72)',
-                    }}
-                  >
-                    <ArcanaSigil number={displayedChart.nodes.E.value} size={40} tone="brass" decorative />
-                  </div>
-                  <strong
-                    className="font-display"
-                    style={{ fontSize: '1.18rem', color: '#F5EAD5', lineHeight: 1.15 }}
-                  >
-                    Destiny Matrix Monograph
-                  </strong>
-                  <span style={{ fontSize: '0.72rem', color: 'var(--ivory-subtle)' }}>
-                    8-Page A4 Specimen
-                  </span>
-                </div>
-
-                <span
-                  className="font-lapidary"
-                  style={{ fontSize: '0.6rem', letterSpacing: '0.16em', color: 'var(--gold)' }}
-                >
-                  RULE V1.0 EDITION
-                </span>
-              </a>
-
-              <span style={{ fontSize: '0.8rem', color: 'var(--ivory-subtle)', textAlign: 'center' }}>
-                Typeset for print &amp; archival PDF
-              </span>
-            </div>
-
-            {/* Personal Folio ($9.99) — Radiant Ivory & Gold Collector Slab */}
+          {/* Balanced 2-Column Collector Edition Slabs */}
+          <div className="ap-editions-pair-grid">
+            {/* Personal Folio ($9.99) — Harmonized Aged Museum Cotton Parchment */}
             <article className="ap-edition-slab ap-edition-ivory">
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.85rem' }}>
                   <div>
                     <span
-                      className="font-lapidary"
-                      style={{ fontSize: '0.72rem', letterSpacing: '0.14em', color: 'var(--gold-deep)' }}
+                      className="font-display"
+                      style={{ fontStyle: 'italic', fontSize: '0.98rem', color: 'var(--gold-deep)' }}
                     >
-                      EDITION I
+                      Edition I — Solo Monograph
                     </span>
-                    <h3 style={{ fontSize: '1.78rem', color: 'var(--etch-ink)', marginTop: '0.14rem' }}>
+                    <h3 style={{ fontSize: '1.82rem', color: 'var(--etch-ink)', marginTop: '0.1rem' }}>
                       {SKU_CATALOG.personal.title}
                     </h3>
                   </div>
@@ -1617,18 +1767,18 @@ export function HomePage({
               </button>
             </article>
 
-            {/* Couples Edition ($19.99) — Deep Obsidian & Crimson Wax Collector Slab */}
+            {/* Couples Edition ($19.99) — Deep Obsidian & Crimson Wax */}
             <article className="ap-edition-slab ap-edition-obsidian">
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.85rem' }}>
                   <div>
                     <span
-                      className="font-lapidary"
-                      style={{ fontSize: '0.72rem', letterSpacing: '0.14em', color: 'var(--gold)' }}
+                      className="font-display"
+                      style={{ fontStyle: 'italic', fontSize: '0.98rem', color: 'var(--gold)' }}
                     >
-                      EDITION II
+                      Edition II — Combined Folio
                     </span>
-                    <h3 style={{ fontSize: '1.78rem', color: 'var(--ivory)', marginTop: '0.14rem' }}>
+                    <h3 style={{ fontSize: '1.82rem', color: 'var(--ivory)', marginTop: '0.1rem' }}>
                       {SKU_CATALOG.couples.title}
                     </h3>
                   </div>
@@ -1744,6 +1894,17 @@ export function HomePage({
           </div>
         </section>
       )}
+
+      {/* Full 22-Arcana Collector Gallery Cabinet Modal */}
+      <ArcanaVaultModal
+        open={vaultOpen}
+        onClose={() => setVaultOpen(false)}
+        chart={displayedChart}
+        onInspectArcana={(num) => {
+          setVaultOpen(false);
+          onInspectNode(displayedChart, findChartNodeByArcana(displayedChart, num));
+        }}
+      />
     </div>
   );
 }

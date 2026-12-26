@@ -15,10 +15,19 @@ export interface PosterOptions {
   edition?: PosterEdition;
 }
 
+export interface QuoteCardOptions {
+  prompt: string;
+  sourceLabel: string;
+  pairTitle: string;
+  footnote?: string;
+}
+
 const POSTER_W = 1080;
 const POSTER_H = 1920;
 const CARD_W = 1080;
 const CARD_H = 1500;
+const QUOTE_W = 1080;
+const QUOTE_H = 1350;
 
 interface PosterTheme {
   edition: PosterEdition;
@@ -1431,6 +1440,177 @@ export async function renderFoilCardDataUrl(options: PosterOptions): Promise<str
   ctx.fillStyle = theme.isDark ? theme.brassHi : theme.ink;
   ctx.font = '600 22px "Source Sans 3", system-ui, sans-serif';
   drawTrackedCenteredText(ctx, 'arcanapair.com', CARD_W / 2, 1408, 1.8);
+
+  return canvas.toDataURL('image/png');
+}
+
+/**
+ * Renders a collector 4:5 (1080 x 1350) heirloom ivory-cotton & hot-stamped gold
+ * Couple Reflection Quote Card PNG for CoupleConversationDeck sharing.
+ */
+export async function renderQuoteCardDataUrl(options: QuoteCardOptions): Promise<string> {
+  if (typeof document !== 'undefined' && document.fonts?.ready) {
+    await document.fonts.ready;
+  }
+
+  const { prompt, sourceLabel, pairTitle, footnote } = options;
+  const theme = THEMES.linen;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = QUOTE_W;
+  canvas.height = QUOTE_H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('Could not initialize Canvas 2D context.');
+  }
+
+  // Warm handmade cotton-rag parchment background with delicate rag texture
+  drawAtmosphericBackdrop(ctx, QUOTE_W, QUOTE_H, QUOTE_H * 0.48, theme);
+
+  // Subtle inner gilded paper mat warmth
+  const matGrad = ctx.createRadialGradient(
+    QUOTE_W / 2,
+    QUOTE_H * 0.45,
+    40,
+    QUOTE_W / 2,
+    QUOTE_H * 0.45,
+    620
+  );
+  matGrad.addColorStop(0, 'rgba(255, 253, 247, 0.56)');
+  matGrad.addColorStop(1, 'rgba(222, 206, 178, 0.14)');
+  ctx.fillStyle = matGrad;
+  ctx.fillRect(58, 58, QUOTE_W - 116, QUOTE_H - 116);
+
+  // Architectural double-notched hot-stamped antique brass border
+  drawNotchedMonographFrame(ctx, QUOTE_W, QUOTE_H, theme);
+
+  // Delicate inner gilded corner filigree arcs & celestial stars
+  ctx.save();
+  ctx.strokeStyle = theme.brassMid;
+  ctx.lineWidth = 1.25;
+  const drawFiligreeCorner = (x: number, y: number, sx: number, sy: number) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(sx, sy);
+    ctx.beginPath();
+    ctx.moveTo(0, 56);
+    ctx.quadraticCurveTo(0, 0, 56, 0);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(14, 42);
+    ctx.quadraticCurveTo(14, 14, 42, 14);
+    ctx.stroke();
+    ctx.fillStyle = theme.brassMid;
+    ctx.beginPath();
+    ctx.arc(24, 24, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  };
+  drawFiligreeCorner(86, 86, 1, 1);
+  drawFiligreeCorner(QUOTE_W - 86, 86, -1, 1);
+  drawFiligreeCorner(86, QUOTE_H - 86, 1, -1);
+  drawFiligreeCorner(QUOTE_W - 86, QUOTE_H - 86, -1, -1);
+  ctx.restore();
+
+  // Top quiet archival masthead
+  ctx.textAlign = 'center';
+  ctx.fillStyle = theme.brassLo;
+  ctx.font = '600 20px "Cinzel", Georgia, serif';
+  drawTrackedCenteredText(ctx, 'COUPLE REFLECTION DECK', QUOTE_W / 2, 152, 3.8);
+
+  drawOrnamentRule(ctx, QUOTE_W / 2, 186, 120, theme);
+
+  const safePair = (pairTitle || 'Shared Matrix').trim().slice(0, 44);
+  ctx.fillStyle = theme.ink;
+  ctx.font = '600 44px "Cormorant Garamond", Georgia, serif';
+  ctx.fillText(safePair, QUOTE_W / 2, 248);
+
+  // Source badge hairline pill
+  const safeSource = (sourceLabel || 'Rule v1.0 Reflection').trim().slice(0, 54);
+  ctx.font = '500 21px "Source Sans 3", system-ui, sans-serif';
+  const badgeW = Math.min(720, Math.max(260, ctx.measureText(safeSource).width + 64));
+  const badgeX = (QUOTE_W - badgeW) / 2;
+  const badgeY = 278;
+
+  const badgeH = 44;
+  const badgeR = badgeH / 2;
+  ctx.save();
+  ctx.fillStyle = 'rgba(255, 252, 244, 0.78)';
+  ctx.strokeStyle = theme.brassMid;
+  ctx.lineWidth = 1.25;
+  ctx.beginPath();
+  ctx.moveTo(badgeX + badgeR, badgeY);
+  ctx.lineTo(badgeX + badgeW - badgeR, badgeY);
+  ctx.arc(badgeX + badgeW - badgeR, badgeY + badgeR, badgeR, -Math.PI / 2, Math.PI / 2);
+  ctx.lineTo(badgeX + badgeR, badgeY + badgeH);
+  ctx.arc(badgeX + badgeR, badgeY + badgeR, badgeR, Math.PI / 2, (Math.PI * 3) / 2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.fillStyle = theme.brassLo;
+  ctx.font = '600 20px "Source Sans 3", system-ui, sans-serif';
+  ctx.fillText(safeSource, QUOTE_W / 2, badgeY + 29);
+
+  // Delicate engraved open-quotation star mark above the quote
+  ctx.save();
+  ctx.fillStyle = theme.brassMid;
+  ctx.font = 'italic 76px "Cormorant Garamond", Georgia, serif';
+  ctx.globalAlpha = 0.55;
+  ctx.fillText('\u201C', QUOTE_W / 2, 444);
+  ctx.restore();
+
+  // Main poetic conversation prompt (auto-calibrated editorial size, zero clipping)
+  const cleanPrompt = prompt.trim();
+  let quoteSize = 62;
+  ctx.font = `italic 600 ${quoteSize}px "Cormorant Garamond", Georgia, serif`;
+  let promptLines = wrapAllLines(ctx, cleanPrompt, 760);
+  while (promptLines.length > 5 && quoteSize > 42) {
+    quoteSize -= 4;
+    ctx.font = `italic 600 ${quoteSize}px "Cormorant Garamond", Georgia, serif`;
+    promptLines = wrapAllLines(ctx, cleanPrompt, 760);
+  }
+
+  const lineHeight = Math.round(quoteSize * 1.28);
+  const blockH = promptLines.length * lineHeight;
+  let quoteY = Math.round(646 - blockH / 2 + quoteSize * 0.72);
+  ctx.fillStyle = theme.ink;
+  for (const line of promptLines) {
+    ctx.fillText(line, QUOTE_W / 2, quoteY);
+    quoteY += lineHeight;
+  }
+
+  // Ornamental divider & optional complete-sentence editorial footnote
+  const ruleY = Math.max(888, quoteY + 34);
+  drawOrnamentRule(ctx, QUOTE_W / 2, ruleY, 150, theme);
+
+  if (footnote && footnote.trim()) {
+    ctx.fillStyle = theme.muted;
+    ctx.font = '400 24px "Source Sans 3", system-ui, sans-serif';
+    const noteLines = fitCompleteSentences(ctx, footnote.trim(), 740, 2);
+    let ny = ruleY + 56;
+    for (const line of noteLines) {
+      ctx.fillText(line, QUOTE_W / 2, ny);
+      ny += 34;
+    }
+  }
+
+  // Generous >= 84px clean breathing margin above colophon
+  ctx.strokeStyle = theme.ruleStrong;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(150, 1118);
+  ctx.lineTo(QUOTE_W - 150, 1118);
+  ctx.stroke();
+
+  ctx.fillStyle = theme.muted;
+  ctx.font = 'italic 22px "Cormorant Garamond", Georgia, serif';
+  ctx.fillText('Cultural numerology conversation keepsake — Rule v1.0', QUOTE_W / 2, 1204);
+
+  ctx.fillStyle = theme.ink;
+  ctx.font = '600 23px "Source Sans 3", system-ui, sans-serif';
+  drawTrackedCenteredText(ctx, 'arcanapair.com', QUOTE_W / 2, 1246, 1.8);
 
   return canvas.toDataURL('image/png');
 }
