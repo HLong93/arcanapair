@@ -1,8 +1,55 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { COMPATIBILITY_META } from './src/lib/routeMetadata';
+
+function escapeHtml(value: string): string {
+  return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+}
+
+function compatibilityHtml(): Plugin {
+  return {
+    name: 'arcanapair-compatibility-html',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle: {
+      order: 'post',
+      handler(_, bundle) {
+        // Reuse Vite's finished HTML, including its hashed scripts and styles.
+        const index = bundle['index.html'];
+        if (index?.type !== 'asset' || typeof index.source !== 'string') {
+          this.error('Expected the transformed index.html asset.');
+        }
+
+        const { title, description, canonical, ogTitle } = COMPATIBILITY_META;
+        let html = index.source;
+        const replacements: Array<[RegExp, string]> = [
+          [/(<title>)[^<]*(<\/title>)/g, title],
+          [/(<meta\s+name="description"\s+content=")[^"]*(")/g, description],
+          [/(<link\s+rel="canonical"\s+href=")[^"]*(")/g, canonical],
+          [/(<meta\s+property="og:url"\s+content=")[^"]*(")/g, canonical],
+          [/(<meta\s+property="og:title"\s+content=")[^"]*(")/g, ogTitle],
+          [/(<meta\s+property="og:description"\s+content=")[^"]*(")/g, description],
+          [/(<meta\s+name="twitter:title"\s+content=")[^"]*(")/g, ogTitle],
+          [/(<meta\s+name="twitter:description"\s+content=")[^"]*(")/g, description],
+        ];
+
+        for (const [pattern, value] of replacements) {
+          if (html.match(pattern)?.length !== 1) {
+            this.error(`Expected exactly one metadata field in index.html: ${pattern}`);
+          }
+          html = html.replace(pattern, (_, start: string, end: string) =>
+            `${start}${escapeHtml(value)}${end}`
+          );
+        }
+
+        this.emitFile({ type: 'asset', fileName: 'compatibility.html', source: html });
+      },
+    },
+  };
+}
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), compatibilityHtml()],
   build: {
     outDir: 'dist',
     sourcemap: false,

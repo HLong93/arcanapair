@@ -1,6 +1,7 @@
 import { getArcana } from '../data/arcana';
+import { COMPATIBILITY_META, SITE_ORIGIN } from './routeMetadata';
 
-export const SITE_ORIGIN = 'https://arcanapair.com';
+export { SITE_ORIGIN };
 export const SITE_NAME = 'ArcanaPair';
 export const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/og-cover.png`;
 
@@ -174,17 +175,10 @@ export function getRouteSeo(pathname: string): RouteSeoMeta {
       };
     }
 
-    case '/compatibility': {
-      const canonical = `${SITE_ORIGIN}/compatibility`;
-      const title = 'Destiny Matrix Compatibility Calculator for Couples | ArcanaPair';
-      const description =
-        'Compare two birth dates side-by-side or via wax-sealed invite to cast a merged Compatibility Matrix with union archetype, emotional safety cues, conflict repair scripts, and shared money rhythms.';
+    case COMPATIBILITY_META.path: {
+      const { canonical, description } = COMPATIBILITY_META;
       return {
-        path: '/compatibility',
-        title,
-        description,
-        canonical,
-        ogTitle: 'Couples Destiny Matrix Compatibility Calculator | ArcanaPair',
+        ...COMPATIBILITY_META,
         ogDescription: description,
         ogImage: DEFAULT_OG_IMAGE,
         jsonLd: [
@@ -466,7 +460,9 @@ function upsertMetaTag(attr: 'name' | 'property', key: string, content: string):
 }
 
 function upsertCanonicalLink(href: string): void {
-  let link = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  const [existing, ...duplicates] = document.head.querySelectorAll<HTMLLinkElement>('link[rel="canonical"]');
+  duplicates.forEach((duplicate) => duplicate.remove());
+  let link = existing;
   if (!link) {
     link = document.createElement('link');
     link.setAttribute('rel', 'canonical');
