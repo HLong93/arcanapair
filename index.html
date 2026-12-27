@@ -57,6 +57,19 @@
         }
       ]
     </script>
+    <!-- Start the counter independently of React. The app rechecks consent on changes. -->
+    <script>
+      (() => {
+        if (location.hostname !== 'arcanapair.com' || location.hash.includes('invite=') ||
+            navigator.doNotTrack === '1' || navigator.globalPrivacyControl === true) return;
+        const script = document.createElement('script');
+        script.src = 'https://plausible.shipsolo.io/js/script.js';
+        script.setAttribute('data-domain', 'arcanapair.com');
+        script.defer = true;
+        script.referrerPolicy = 'origin';
+        document.head.appendChild(script);
+      })();
+    </script>
   </head>
   <body style="margin:0;background-color:#060B0A;color:#F5F0E6;">
     <div id="root"></div>
