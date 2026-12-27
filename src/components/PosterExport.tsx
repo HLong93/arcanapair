@@ -13,7 +13,7 @@ import {
   downloadMatrixSvg,
   type SvgExportTheme,
 } from '../lib/svgExport';
-import { trackEvent } from '../lib/analytics';
+import { finishToolJob, track, trackEvent } from '../lib/analytics';
 
 export type ExportFormat = 'poster' | 'foil-card' | 'karmic-card' | 'vector-svg';
 
@@ -225,6 +225,8 @@ export function PosterExport({
         displayName,
         includeDateLabel: includeDate,
       });
+      finishToolJob('download');
+      track('export', { format: 'vector-svg' });
       trackEvent('poster_exported', {
         kind: chart.kind,
         edition: svgTheme,
@@ -250,6 +252,8 @@ export function PosterExport({
       dataUrl,
       `arcanapair-${chart.kind}-${edition}-${slug}-${dimSlug}.png`
     );
+    finishToolJob('download');
+    track('export', { format });
     trackEvent('poster_exported', { kind: chart.kind, edition, format, includeDate });
   };
 

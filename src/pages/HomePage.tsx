@@ -33,7 +33,7 @@ import {
 import { synthesizePersonalDossier } from '../lib/synthesis';
 import { listSavedCharts, saveChartRecord } from '../lib/vault';
 import type { ParseInviteResult } from '../lib/invite';
-import { trackEvent } from '../lib/analytics';
+import { finishChartTask, finishToolJob, startChartTask, trackEvent } from '../lib/analytics';
 import { isReportUnlocked } from '../lib/checkout';
 import {
   playDialTick,
@@ -290,6 +290,7 @@ export function HomePage({
   const [isBreakingSeal, setIsBreakingSeal] = useState(false);
   const [pairUnsealBurst, setPairUnsealBurst] = useState(false);
 
+  const pendingCalculation = useRef<'solo' | 'pair' | 'invite' | null>(null);
   const prevChartSigRef = useRef<string | null>(null);
   const breakTimerRef = useRef<number | null>(null);
   const burstTimerRef = useRef<number | null>(null);
@@ -309,6 +310,7 @@ export function HomePage({
   // Load chart(s) from Saved Charts Vault drawer
   useEffect(() => {
     if (!externalVaultLoad) return;
+    pendingCalculation.current = null;
     setDateA(externalVaultLoad.dateA);
     setHasEditedA(true);
     setActivePresetId(null);
@@ -565,7 +567,27 @@ export function HomePage({
     [unlockVersion]
   );
 
+  // A render alone, a restored chart, a preset or a label edit is not a task.
+  // Complete only after React has committed the result of an actual action.
+  useEffect(() => {
+    const pending = pendingCalculation.current;
+    if (!pending) return;
+    if (pending === 'invite' && !compatChartFromInvite) return;
+    if (pending === 'pair' && !compatChartManual) return;
+    if (pending === 'solo' && (!parsedA.valid || soloChartA === fallbackChart)) return;
+    pendingCalculation.current = null;
+    finishChartTask();
+  }, [compatChartFromInvite, compatChartManual, parsedA.valid, soloChartA, fallbackChart]);
+
+  const beginDateCalculation = (previous: DateFields, next: DateFields, otherValid: boolean) => {
+    if (previous.day === next.day && previous.month === next.month && previous.year === next.year) return;
+    if (compatChartFromInvite || !parseFields(next).valid || !otherValid) return;
+    pendingCalculation.current = mode;
+    startChartTask();
+  };
+
   const handleDateAChange = (next: DateFields) => {
+    beginDateCalculation(dateA, next, mode === 'solo' || parsedB.valid);
     setDateA(next);
     setHasEditedA(true);
     setActivePresetId(null);
@@ -575,6 +597,7 @@ export function HomePage({
   };
 
   const handleDateBChange = (next: DateFields) => {
+    if (mode === 'pair') beginDateCalculation(dateB, next, parsedA.valid);
     setDateB(next);
     setActivePresetId(null);
     if (parseFields(next).valid) {
@@ -605,6 +628,7 @@ export function HomePage({
   };
 
   const handleZoneChange = useCallback((nextZone: OrreryZone) => {
+    finishToolJob('play');
     setActiveZone(nextZone);
     setPulseNonce((n) => n + 1);
     if (nextZone === 'karmic') setActiveSpread('karmic');
@@ -679,6 +703,8 @@ export function HomePage({
     event.preventDefault();
     if (!activeInvite || !parsedInviteB.valid || isBreakingSeal) return;
 
+    pendingCalculation.current = 'invite';
+    startChartTask();
     playSealBreak();
 
     const reduced =
@@ -1056,7 +1082,16 @@ export function HomePage({
             onDateBChange={handleDateBChange}
             errorA={parsedA.valid ? null : parsedA.error}
             errorB={parsedB.valid ? null : parsedB.error}
-            onCast={() => setPulseNonce((n) => n + 1)}
+            onCast={() => {
+              // A valid date already recalculates live; Cast only reveals that result.
+              if (!pendingCalculation.current && (!parsedA.valid || (mode === 'pair' && !parsedB.valid))) {
+                startChartTask();
+                finishChartTask('invalid_date');
+              } else {
+                finishToolJob('play');
+              }
+              setPulseNonce((n) => n + 1);
+            }}
           />
         )}
 
