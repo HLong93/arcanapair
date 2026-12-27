@@ -9,7 +9,7 @@ import type {
 } from './types/matrix';
 import { computeSoloMatrix, parseBirthDateIso } from './lib/matrix';
 import { parseInviteHash, type ParseInviteResult } from './lib/invite';
-import { trackEvent } from './lib/analytics';
+import { reportPageView, trackEvent } from './lib/analytics';
 import { applyRouteSeo } from './lib/seo';
 import { listSavedCharts } from './lib/vault';
 import { Header, type AppRoute } from './components/Header';
@@ -147,6 +147,7 @@ export default function App() {
   // Dynamic route SEO & JSON-LD manager on every route mount & navigation
   useEffect(() => {
     applyRouteSeo(route);
+    reportPageView(route);
   }, [route]);
 
   useEffect(() => {
