@@ -69,7 +69,7 @@ function loadPlausible(): void {
     const script = document.createElement('script');
     script.src = src;
     script.defer = true;
-    script.dataset.domain = domain;
+    script.setAttribute('data-domain', domain);
     script.referrerPolicy = 'origin';
     document.head.appendChild(script);
   } catch {
