@@ -579,6 +579,7 @@ describe('Dynamic SEO & JSON-LD Route Manager (src/lib/seo.ts)', () => {
       textContent: string;
       attrs: Record<string, string>;
       setAttribute: (k: string, v: string) => void;
+      remove: () => void;
     };
     const elements: FakeEl[] = [];
     const makeEl = (tag: string): FakeEl => {
@@ -591,6 +592,10 @@ describe('Dynamic SEO & JSON-LD Route Manager (src/lib/seo.ts)', () => {
         setAttribute(k: string, v: string) {
           this.attrs[k] = v;
         },
+        remove() {
+          const i = elements.indexOf(this);
+          if (i >= 0) elements.splice(i, 1);
+        },
       };
       return el;
     };
@@ -600,6 +605,10 @@ describe('Dynamic SEO & JSON-LD Route Manager (src/lib/seo.ts)', () => {
         appendChild(el: FakeEl) {
           elements.push(el);
           return el;
+        },
+        querySelectorAll(selector: string) {
+          if (selector !== 'link[rel="canonical"]') throw new Error(selector);
+          return elements.filter((e) => e.tagName === 'LINK' && e.attrs.rel === 'canonical');
         },
         querySelector(selector: string) {
           if (selector === 'link[rel="canonical"]') {
@@ -634,6 +643,13 @@ describe('Dynamic SEO & JSON-LD Route Manager (src/lib/seo.ts)', () => {
       expect(fakeDocument.title).toContain('Justice');
       const canonical = elements.find((e) => e.tagName === 'LINK');
       expect(canonical?.attrs.href).toBe(`${SITE_ORIGIN}/arcana/8`);
+
+      const duplicate = makeEl('link');
+      duplicate.setAttribute('rel', 'canonical');
+      fakeDocument.head.appendChild(duplicate);
+      applyRouteSeo('/compatibility');
+      expect(fakeDocument.head.querySelectorAll('link[rel="canonical"]')).toHaveLength(1);
+      expect(canonical?.attrs.href).toBe(`${SITE_ORIGIN}/compatibility`);
     } finally {
       vi.unstubAllGlobals();
     }

@@ -1,2 +1,2 @@
-/compatibility /compatibility.html 200
-/* /index.html 200
+# Cloudflare Pages serves compatibility.html at /compatibility.
+# Leave unmatched paths to its native SPA fallback (no root 404.html).

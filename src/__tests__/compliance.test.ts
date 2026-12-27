@@ -148,7 +148,11 @@ describe('ArcanaPair compliance & data integrity audit', () => {
   });
 
   it('ships required Cloudflare Pages, full 30-URL sitemap, SEO, and Google Fonts config files', () => {
-    expect(RAW_PROJECT_FILES['../../public/_redirects']).toContain('/* /index.html 200');
+    const rules = RAW_PROJECT_FILES['../../public/_redirects'].split(/\r?\n/)
+      .map(line => line.trim()).filter(line => line && !line.startsWith('#'));
+    // Pages canonicalizes .html URLs. A rewrite back to .html loops, and
+    // an index rewrite would hide the dedicated compatibility metadata.
+    expect(rules.some(rule => /^(?:\/compatibility|\/\*)\s/.test(rule))).toBe(false);
     expect(RAW_PROJECT_FILES['../../wrangler.toml']).toContain('pages_build_output_dir = "dist"');
     expect(RAW_PROJECT_FILES['../../public/robots.txt']).toContain('Sitemap:');
 
