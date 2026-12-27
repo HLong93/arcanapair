@@ -38,15 +38,23 @@ describe('ArcanaPair compliance & data integrity audit', () => {
     expect(hits).toEqual([]);
   });
 
-  it('avoids predictive, doom, medical, financial, anti-refund, and $4.99 red-line claims', () => {
+  it('avoids predictive, doom, medical, clinical, financial, anti-refund, and $4.99 red-line claims', () => {
     const hardRedLines = [
       /guaranteed\s+divorce/i,
       /will\s+cheat/i,
       /will\s+become\s+rich/i,
       /predict\s+your\s+future/i,
+      /will\s+happen/i,
+      /best\s+time\s+to\s+negotiate/i,
+      /cosmic\s+window/i,
       /\bcures\s/i,
       /prescription/i,
       /investment\s+advice/i,
+      /\bADHD\b/i,
+      /\bautism\b/i,
+      /trauma\s+therapy/i,
+      /body\s+karma/i,
+      /\bdiagnose\b/i,
       /all\s+sales\s+are\s+final/i,
       /no\s+refunds/i,
       /\$4\.99/,
@@ -64,10 +72,31 @@ describe('ArcanaPair compliance & data integrity audit', () => {
     expect(hits).toEqual([]);
   });
 
+  it('ensures childMatrix.ts (when present) contains zero clinical or diagnostic wording', () => {
+    const childFile = RAW_PROJECT_FILES['../data/childMatrix.ts'];
+    expect(childFile).toBeDefined();
+    const clinicalPatterns = [
+      /\bADHD\b/i,
+      /\bautism\b/i,
+      /trauma\s+therapy/i,
+      /\bdiagnose\b/i,
+      /body\s+karma/i,
+      /disorder/i,
+      /psychiatric/i,
+    ];
+    const hits: string[] = [];
+    for (const pattern of clinicalPatterns) {
+      if (childFile && pattern.test(childFile)) {
+        hits.push(`childMatrix.ts matched ${pattern}`);
+      }
+    }
+    expect(hits).toEqual([]);
+  });
+
   it('contains zero middle-dot meta separators across UI and config strings', () => {
     const hits: string[] = [];
     for (const [file, content] of Object.entries(RAW_PROJECT_FILES)) {
-      if (content.includes('·')) {
+      if (content.includes('\u00B7')) {
         hits.push(file);
       }
     }
@@ -87,7 +116,7 @@ describe('ArcanaPair compliance & data integrity audit', () => {
     expect(ARCANA_DATA[11].title.toLowerCase()).toContain('strength');
   });
 
-  it('defines 26 unique verified Karmic Tails satisfying both Rule v1.0 invariants', () => {
+  it('defines 26 unique verified Karmic Tails satisfying both Rule v1.1 invariants', () => {
     expect(KARMIC_TAILS).toHaveLength(26);
 
     const uniqueKeys = new Set(KARMIC_TAILS.map((t) => t.key));
@@ -108,27 +137,47 @@ describe('ArcanaPair compliance & data integrity audit', () => {
     expect(SAMPLE_PERSONAS.partnerB.name).toBeTruthy();
   });
 
-  it('configures Personal ($9.99) and Couples ($19.99) SKUs cleanly', () => {
+  it('configures Personal ($9.99), Couples ($19.99), and Family ($29.99) SKUs cleanly', () => {
     expect(SKU_CATALOG.personal.priceUsd).toBe(9.99);
     expect(SKU_CATALOG.personal.formattedPrice).toBe('$9.99');
     expect(SKU_CATALOG.couples.priceUsd).toBe(19.99);
     expect(SKU_CATALOG.couples.formattedPrice).toBe('$19.99');
+    expect(SKU_CATALOG.family.priceUsd).toBe(29.99);
+    expect(SKU_CATALOG.family.formattedPrice).toBe('$29.99');
     expect(['waffo', 'paypal', 'creem', 'demo']).toContain(getCheckoutConfig().provider);
   });
 
-  it('ships required Cloudflare Pages, SEO, and Google Fonts config files', () => {
+  it('ships required Cloudflare Pages, full 30-URL sitemap, SEO, and Google Fonts config files', () => {
     expect(RAW_PROJECT_FILES['../../public/_redirects']).toContain('/* /index.html 200');
     expect(RAW_PROJECT_FILES['../../wrangler.toml']).toContain('pages_build_output_dir = "dist"');
     expect(RAW_PROJECT_FILES['../../public/robots.txt']).toContain('Sitemap:');
+
     const sitemap = RAW_PROJECT_FILES['../../public/sitemap.xml'] ?? '';
-    for (const route of ['/sample-report', '/methodology', '/legal']) {
-      expect(sitemap).toContain(route);
+    const locs = Array.from(sitemap.matchAll(/<loc>(.*?)<\/loc>/g), (m) => m[1]);
+    expect(locs).toHaveLength(30);
+    expect(new Set(locs).size).toBe(30);
+
+    for (const route of [
+      'https://arcanapair.com/',
+      'https://arcanapair.com/compatibility',
+      'https://arcanapair.com/karmic-tail',
+      'https://arcanapair.com/child-matrix',
+      'https://arcanapair.com/arcana',
+      'https://arcanapair.com/sample-report',
+      'https://arcanapair.com/methodology',
+      'https://arcanapair.com/legal',
+    ]) {
+      expect(locs).toContain(route);
     }
+    for (let num = 1; num <= 22; num++) {
+      expect(locs).toContain(`https://arcanapair.com/arcana/${num}`);
+    }
+
     const indexHtml = RAW_PROJECT_FILES['../../index.html'] ?? '';
     expect(indexHtml).toContain('Cinzel');
     expect(indexHtml).toContain('Cormorant+Garamond');
     expect(indexHtml).toContain('Source+Sans+3');
-    expect(indexHtml).toContain('#101A17');
+    expect(indexHtml).toMatch(/#(?:060B0A|101A17)/);
     expect(indexHtml).toContain('#F5F0E6');
   });
 

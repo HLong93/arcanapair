@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { memo, useId } from 'react';
 import type { ReactNode } from 'react';
 import { getArcana } from '../data/arcana';
 import type { ArcanaNumber } from '../types/matrix';
@@ -54,21 +54,21 @@ const FINISH_PALETTES: Record<FoilFinish, FinishPalette> = {
     glowColor: '#F3DC9F',
   },
   'ivory-gold': {
-    bgTop: '#FBF7EC',
-    bgMid: '#F4ECDA',
-    bgBot: '#EAE0C9',
-    foilA: '#8D6626',
-    foilB: '#C39644',
-    foilBright: '#DDB462',
-    foilDeep: '#6D4C19',
-    hairline: '#AD8238',
-    accentFill: '#A3782E',
-    textFill: '#6A4B1A',
-    bannerFill: 'rgba(250, 244, 230, 0.85)',
-    bannerStroke: '#B5893D',
+    bgTop: '#EFE7D4',
+    bgMid: '#E6D9BF',
+    bgBot: '#D8C7A8',
+    foilA: '#6E4E1B',
+    foilB: '#956D2C',
+    foilBright: '#B88D40',
+    foilDeep: '#523810',
+    hairline: '#835E24',
+    accentFill: '#74511B',
+    textFill: '#4C330D',
+    bannerFill: 'rgba(232, 220, 195, 0.9)',
+    bannerStroke: '#8C6627',
     hasMetallicRim: true,
-    outerRimColor: '#CFA353',
-    glowColor: '#D6AA55',
+    outerRimColor: '#B58940',
+    glowColor: '#C39A4F',
   },
   'copper-espresso': {
     bgTop: '#3E2B21',
@@ -1377,7 +1377,7 @@ function renderArcanaPlate(num: number, ctx: PlateRenderCtx): ReactNode {
   }
 }
 
-export function ArcanaCardArt({
+export const ArcanaCardArt = memo(function ArcanaCardArt({
   number,
   finish = 'obsidian-gold',
   titleOverride,
@@ -1434,18 +1434,18 @@ export function ArcanaCardArt({
           <stop offset="100%" stopColor={palette.foilDeep} />
         </linearGradient>
 
-        {/* Brushed-gold outer metallic frame bevel (used on ivory-gold edition) */}
+        {/* Brushed antique-brass outer metallic frame bevel (used on aged parchment ivory-gold edition) */}
         <linearGradient id={rimGradId} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#B88B3D" />
-          <stop offset="24%" stopColor="#F4DE9F" />
-          <stop offset="52%" stopColor="#CFA04E" />
-          <stop offset="78%" stopColor="#EBD08A" />
-          <stop offset="100%" stopColor="#8E6524" />
+          <stop offset="0%" stopColor="#9C7230" />
+          <stop offset="24%" stopColor="#E5C88B" />
+          <stop offset="52%" stopColor="#B98D46" />
+          <stop offset="78%" stopColor="#D3B16E" />
+          <stop offset="100%" stopColor="#7C5922" />
         </linearGradient>
 
         {/* Soft luminous center aura behind engraving */}
         <radialGradient id={radialGlowId} cx="50%" cy="50%" r="48%">
-          <stop offset="0%" stopColor={palette.glowColor} stopOpacity={finish === 'ivory-gold' ? '0.16' : '0.12'} />
+          <stop offset="0%" stopColor={palette.glowColor} stopOpacity={finish === 'ivory-gold' ? '0.11' : '0.12'} />
           <stop offset="60%" stopColor={palette.glowColor} stopOpacity="0.03" />
           <stop offset="100%" stopColor={palette.glowColor} stopOpacity="0" />
         </radialGradient>
@@ -1614,4 +1614,4 @@ export function ArcanaCardArt({
       </g>
     </svg>
   );
-}
+});

@@ -5,6 +5,7 @@ import { playCardFlip } from '../lib/atelierAudio';
 import type { ArcanaNumber } from '../types/matrix';
 import { ArcanaCardArt } from './ArcanaCardArt';
 import type { FoilFinish } from './ArcanaCardArt';
+import '../styles/foil-cards.css';
 
 export type { FoilFinish };
 export type FoilCardSize = 'hero' | 'spread' | 'compact';
@@ -23,499 +24,97 @@ export interface ArcanaFoilCardProps {
   className?: string;
 }
 
-const FOIL_STYLE_ID = 'ap-foil-card-v3-styles';
-
-const FOIL_CARD_CSS = `
-.ap-foil-wrap {
-  position: relative;
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.65rem;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.ap-foil-wrap[data-size="hero"] {
-  width: min(296px, 100%);
-}
-
-.ap-foil-wrap[data-size="spread"] {
-  width: min(232px, 100%);
-}
-
-.ap-foil-wrap[data-size="compact"] {
-  width: min(196px, 100%);
-}
-
-.ap-foil-eyebrow {
-  font-family: var(--font-sans, 'Source Sans 3', system-ui, sans-serif);
-  font-size: 0.78rem;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  color: rgba(234, 214, 174, 0.82);
-  text-align: center;
-  line-height: 1.25;
-}
-
-.ap-foil-scene {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 260 / 360;
-  perspective: 1350px;
-  cursor: pointer;
-  outline: none;
-  transform: rotateZ(var(--ap-rest-tilt, 0deg));
-  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1), filter 420ms ease;
-  will-change: transform;
-}
-
-.ap-foil-scene:hover {
-  transform: rotateZ(var(--ap-hover-tilt, 0deg)) translateY(-6px);
-}
-
-.ap-foil-scene.is-flipped {
-  transform: rotateZ(0deg) translateY(-4px);
-}
-
-.ap-foil-scene:focus-visible .ap-foil-card-shell {
-  box-shadow:
-    0 0 0 2px #0a110f,
-    0 0 0 4px #e5c47f,
-    0 28px 60px -14px rgba(0, 0, 0, 0.78);
-}
-
-.ap-foil-tilt {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  transform-style: preserve-3d;
-  transform: rotateX(var(--ap-rx, 0deg)) rotateY(var(--ap-ry, 0deg)) scale(var(--ap-scale, 1));
-  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
-}
-
-.ap-foil-scene.is-pointer-active .ap-foil-tilt {
-  transition: transform 90ms linear;
-}
-
-.ap-foil-flipper {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  transform-style: preserve-3d;
-  transition: transform 640ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
-}
-
-.ap-foil-scene.is-flipped .ap-foil-flipper {
-  transform: rotateY(180deg);
-}
-
-.ap-foil-face {
-  position: absolute;
-  inset: 0;
-  border-radius: 13px;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  overflow: hidden;
-}
-
-.ap-foil-card-shell {
-  box-shadow:
-    0 30px 64px -16px rgba(0, 0, 0, 0.78),
-    0 12px 26px -8px rgba(0, 0, 0, 0.54),
-    0 0 0 1px rgba(226, 194, 130, 0.24),
-    inset 0 1px 0 rgba(255, 245, 214, 0.22);
-  transition: box-shadow 360ms ease;
-}
-
-.ap-foil-scene:hover .ap-foil-card-shell {
-  box-shadow:
-    0 38px 76px -14px rgba(0, 0, 0, 0.84),
-    0 14px 32px -8px rgba(0, 0, 0, 0.58),
-    0 0 28px -6px rgba(217, 179, 114, 0.24),
-    0 0 0 1px rgba(242, 214, 152, 0.42),
-    inset 0 1px 0 rgba(255, 246, 219, 0.34);
-}
-
-.ap-foil-face-front {
-  transform: rotateY(0deg);
-}
-
-.ap-foil-face-back {
-  transform: rotateY(180deg);
-  display: flex;
-  flex-direction: column;
-}
-
-/* Live diagonal 24k metallic gold specular sheen overlay */
-.ap-foil-sheen {
-  position: absolute;
-  inset: 0;
-  border-radius: 13px;
-  pointer-events: none;
-  background-image:
-    linear-gradient(
-      var(--ap-sheen-angle, 126deg),
-      transparent 16%,
-      rgba(246, 224, 168, 0.05) 33%,
-      rgba(255, 241, 198, 0.24) 47%,
-      rgba(255, 250, 232, 0.42) 51%,
-      rgba(225, 186, 116, 0.16) 56%,
-      transparent 74%
-    );
-  background-size: 220% 220%;
-  background-position: var(--ap-sheen-bg-x, 42%) var(--ap-sheen-bg-y, 44%);
-  mix-blend-mode: screen;
-  opacity: var(--ap-sheen-opacity, 0.56);
-  transition: opacity 280ms ease;
-}
-
-.ap-foil-finish-ivory-gold .ap-foil-sheen {
-  background-image:
-    linear-gradient(
-      var(--ap-sheen-angle, 126deg),
-      transparent 18%,
-      rgba(255, 246, 210, 0.14) 36%,
-      rgba(255, 252, 236, 0.44) 49%,
-      rgba(220, 176, 88, 0.24) 55%,
-      transparent 74%
-    );
-  mix-blend-mode: overlay;
-  opacity: var(--ap-sheen-opacity, 0.62);
-}
-
-/* Cursor-tracking metallic hot-foil point catchlight */
-.ap-foil-glint {
-  position: absolute;
-  inset: 0;
-  border-radius: 13px;
-  pointer-events: none;
-  background: radial-gradient(
-    circle 155px at var(--ap-sheen-x, 38%) var(--ap-sheen-y, 34%),
-    rgba(255, 245, 206, 0.24) 0%,
-    rgba(217, 179, 114, 0.09) 42%,
-    transparent 74%
-  );
-  mix-blend-mode: color-dodge;
-  opacity: var(--ap-glint-opacity, 0.38);
-  transition: opacity 260ms ease;
-}
-
-.ap-foil-finish-ivory-gold .ap-foil-glint {
-  mix-blend-mode: soft-light;
-  opacity: var(--ap-glint-opacity, 0.46);
-}
-
-/* Whisper-quiet flip cue badge appearing on hover */
-.ap-foil-flip-cue {
-  position: absolute;
-  left: 50%;
-  bottom: 14px;
-  transform: translateX(-50%) translateY(4px);
-  padding: 0.22rem 0.64rem;
-  border-radius: 999px;
-  font-family: var(--font-sans, 'Source Sans 3', system-ui, sans-serif);
-  font-size: 0.69rem;
-  font-weight: 500;
-  letter-spacing: 0.05em;
-  color: #f6e7c4;
-  background: rgba(11, 16, 14, 0.84);
-  border: 1px solid rgba(224, 191, 128, 0.44);
-  backdrop-filter: blur(6px);
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 220ms ease, transform 240ms ease;
-  white-space: nowrap;
-}
-
-.ap-foil-flip-cue.is-top {
-  top: 16px;
-  bottom: auto;
-  transform: translateX(-50%) translateY(-4px);
-}
-
-.ap-foil-finish-ivory-gold .ap-foil-flip-cue {
-  color: #4f3714;
-  background: rgba(250, 244, 230, 0.92);
-  border-color: rgba(176, 134, 60, 0.48);
-}
-
-.ap-foil-scene:hover:not(.is-flipped) .ap-foil-flip-cue,
-.ap-foil-scene:focus-visible:not(.is-flipped) .ap-foil-flip-cue {
-  opacity: 0.95;
-  transform: translateX(-50%) translateY(0);
-}
-
-/* Back Face Bookplate Styling */
-.ap-foil-back-plate {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  padding: 0.82rem 0.82rem 0.72rem;
-  box-sizing: border-box;
-  border-radius: 13px;
-}
-
-.ap-foil-wrap[data-size="spread"] .ap-foil-back-plate {
-  padding: 0.72rem 0.72rem 0.66rem;
-}
-
-.ap-foil-wrap[data-size="compact"] .ap-foil-back-plate {
-  padding: 0.62rem 0.62rem 0.56rem;
-}
-
-.ap-foil-back-obsidian-gold {
-  background: linear-gradient(155deg, #1b1e1b 0%, #121513 55%, #0c0f0e 100%);
-  color: #efe7d8;
-  --ap-back-border: rgba(217, 179, 114, 0.42);
-  --ap-back-border-soft: rgba(217, 179, 114, 0.2);
-  --ap-back-accent: #e5c687;
-  --ap-back-muted: #bdb4a4;
-  --ap-back-btn-bg: rgba(217, 179, 114, 0.11);
-  --ap-back-btn-hover: rgba(217, 179, 114, 0.22);
-}
-
-.ap-foil-back-copper-espresso {
-  background: linear-gradient(155deg, #37251c 0%, #261913 55%, #1a100c 100%);
-  color: #f3e6da;
-  --ap-back-border: rgba(217, 165, 118, 0.44);
-  --ap-back-border-soft: rgba(217, 165, 118, 0.22);
-  --ap-back-accent: #ecc297;
-  --ap-back-muted: #c8b2a0;
-  --ap-back-btn-bg: rgba(217, 165, 118, 0.12);
-  --ap-back-btn-hover: rgba(217, 165, 118, 0.24);
-}
-
-.ap-foil-back-emerald-gold {
-  background: linear-gradient(155deg, #213830 0%, #162822 55%, #0f1d18 100%);
-  color: #eff0e6;
-  --ap-back-border: rgba(218, 194, 134, 0.44);
-  --ap-back-border-soft: rgba(218, 194, 134, 0.22);
-  --ap-back-accent: #ebd49a;
-  --ap-back-muted: #b6c2ba;
-  --ap-back-btn-bg: rgba(218, 194, 134, 0.12);
-  --ap-back-btn-hover: rgba(218, 194, 134, 0.24);
-}
-
-.ap-foil-back-ivory-gold {
-  background: linear-gradient(155deg, #fbf6ea 0%, #f3ead5 58%, #e9dec5 100%);
-  color: #211b14;
-  box-shadow: inset 0 0 0 5px #d2a656;
-  --ap-back-border: rgba(158, 118, 48, 0.52);
-  --ap-back-border-soft: rgba(158, 118, 48, 0.24);
-  --ap-back-accent: #7a571c;
-  --ap-back-muted: #584c3d;
-  --ap-back-btn-bg: rgba(158, 118, 48, 0.11);
-  --ap-back-btn-hover: rgba(158, 118, 48, 0.21);
-}
-
-.ap-foil-back-frame {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--ap-back-border);
-  border-radius: 7px;
-  padding: 0.68rem 0.72rem 0.58rem;
-  position: relative;
-}
-
-.ap-foil-wrap[data-size="spread"] .ap-foil-back-frame,
-.ap-foil-wrap[data-size="compact"] .ap-foil-back-frame {
-  padding: 0.56rem 0.6rem 0.5rem;
-}
-
-.ap-foil-back-frame::before {
-  content: '';
-  position: absolute;
-  inset: 3px;
-  border: 1px solid var(--ap-back-border-soft);
-  border-radius: 5px;
-  pointer-events: none;
-}
-
-.ap-foil-back-head {
-  text-align: center;
-  padding-bottom: 0.42rem;
-  border-bottom: 1px solid var(--ap-back-border-soft);
-  margin-bottom: 0.48rem;
-  flex-shrink: 0;
-}
-
-.ap-foil-back-title {
-  font-family: var(--font-lapidary, 'Cinzel', 'Cormorant Garamond', Georgia, serif);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  color: var(--ap-back-accent);
-  line-height: 1.24;
-}
-
-.ap-foil-back-keyword {
-  font-family: var(--font-display, 'Cormorant Garamond', Georgia, serif);
-  font-style: italic;
-  font-size: 0.82rem;
-  color: var(--ap-back-muted);
-  margin-top: 0.08rem;
-  line-height: 1.18;
-}
-
-.ap-foil-back-scroll {
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-evenly;
-  gap: 0.44rem;
-}
-
-.ap-foil-back-block {
-  display: flex;
-  flex-direction: column;
-  gap: 0.12rem;
-}
-
-.ap-foil-back-label {
-  font-family: var(--font-sans, 'Source Sans 3', system-ui, sans-serif);
-  font-size: 0.62rem;
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--ap-back-accent);
-}
-
-.ap-foil-back-copy {
-  font-family: var(--font-sans, 'Source Sans 3', system-ui, sans-serif);
-  font-size: 0.75rem;
-  line-height: 1.36;
-  color: inherit;
-  opacity: 0.92;
-  margin: 0;
-}
-
-.ap-foil-wrap[data-size="spread"] .ap-foil-back-copy,
-.ap-foil-wrap[data-size="compact"] .ap-foil-back-copy {
-  font-size: 0.72rem;
-  line-height: 1.33;
-}
-
-.ap-foil-back-prompt {
-  font-family: var(--font-display, 'Cormorant Garamond', Georgia, serif);
-  font-style: italic;
-  font-size: 0.86rem;
-  line-height: 1.3;
-  color: var(--ap-back-accent);
-  margin: 0;
-}
-
-.ap-foil-wrap[data-size="spread"] .ap-foil-back-prompt,
-.ap-foil-wrap[data-size="compact"] .ap-foil-back-prompt {
-  font-size: 0.82rem;
-  line-height: 1.28;
-}
-
-.ap-foil-back-actions {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.32rem;
-  padding-top: 0.44rem;
-  margin-top: 0.36rem;
-  border-top: 1px solid var(--ap-back-border-soft);
-  flex-shrink: 0;
-  position: relative;
-  z-index: 2;
-}
-
-.ap-foil-action-btn {
-  appearance: none;
-  border: 1px solid var(--ap-back-border);
-  background: var(--ap-back-btn-bg);
-  color: var(--ap-back-accent);
-  border-radius: 5px;
-  padding: 0.22rem 0.48rem;
-  min-height: 28px;
-  font-family: var(--font-sans, 'Source Sans 3', system-ui, sans-serif);
-  font-size: 0.7rem;
-  font-weight: 600;
-  line-height: 1.1;
-  white-space: nowrap;
-  flex-shrink: 0;
-  cursor: pointer;
-  transition: background 160ms ease, border-color 160ms ease;
-}
-
-.ap-foil-wrap[data-size="compact"] .ap-foil-action-btn {
-  font-size: 0.66rem;
-  padding: 0.2rem 0.38rem;
-}
-
-.ap-foil-action-btn:hover {
-  background: var(--ap-back-btn-hover);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ap-foil-scene,
-  .ap-foil-scene:hover,
-  .ap-foil-scene.is-flipped {
-    transform: rotateZ(var(--ap-rest-tilt, 0deg));
-    transition: none;
-  }
-
-  .ap-foil-tilt {
-    transform: none !important;
-    transition: none;
-  }
-
-  .ap-foil-flipper {
-    transform: none !important;
-    transition: none;
-  }
-
-  .ap-foil-face-front {
-    opacity: 1;
-    transition: opacity 200ms ease;
-    pointer-events: auto;
-  }
-
-  .ap-foil-face-back {
-    transform: none;
-    opacity: 0;
-    transition: opacity 200ms ease;
-    pointer-events: none;
-  }
-
-  .ap-foil-scene.is-flipped .ap-foil-face-front {
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .ap-foil-scene.is-flipped .ap-foil-face-back {
-    opacity: 1;
-    pointer-events: auto;
-  }
-}
-`;
-
-function ensureFoilStyles(): void {
-  if (typeof document === 'undefined') return;
-  if (!document.getElementById(FOIL_STYLE_ID)) {
-    const style = document.createElement('style');
-    style.id = FOIL_STYLE_ID;
-    style.textContent = FOIL_CARD_CSS;
-    document.head.appendChild(style);
-  }
-}
-
-if (typeof document !== 'undefined') {
-  ensureFoilStyles();
-}
+/** Concise complete-sentence cabinet notes for compact 22-Arcana Vault plates (zero vertical clipping). */
+const COMPACT_ARCANA_NOTES: Record<number, { essence: string; prompt: string }> = {
+  1: {
+    essence: 'Resourceful agency that turns an early sketch into real craft.',
+    prompt: 'Which small beginning is ready to step off the shelf today?',
+  },
+  2: {
+    essence: 'Composed discernment that hears nuance beneath hurried words.',
+    prompt: 'What quiet truth asks to be spoken simply and clearly?',
+  },
+  3: {
+    essence: 'Warm stewardship shaping lasting comfort and steady growth.',
+    prompt: 'Where can generosity leave room for others to rise?',
+  },
+  4: {
+    essence: 'Dependable structure that shelters peace and kept promises.',
+    prompt: 'Which duty grows stronger once structured and shared?',
+  },
+  5: {
+    essence: 'Living tradition translating tested craft into plain dialogue.',
+    prompt: 'Which inherited rule deserves renewal or gracious rest?',
+  },
+  6: {
+    essence: 'Heartfelt choice grounded in values rather than approval.',
+    prompt: 'Where can plain honesty bring deeper warmth than pleasing?',
+  },
+  7: {
+    essence: 'Directed momentum pairing bold travel with deliberate rest.',
+    prompt: 'Which single milestone truly deserves your focus this week?',
+  },
+  8: {
+    essence: 'Clear reciprocity rooted in explicit, compassionate fairness.',
+    prompt: 'What unspoken rule could be brought into calm daylight?',
+  },
+  9: {
+    essence: 'Earned solitude distilling patient study into quiet wisdom.',
+    prompt: 'Which private insight is ready for one trusted listener?',
+  },
+  10: {
+    essence: 'Attentive rhythm meeting turning seasons with calm grace.',
+    prompt: 'Which modest anchor keeps you steady in any weather?',
+  },
+  11: {
+    essence: 'Gentle endurance holding strong vitality in open hands.',
+    prompt: 'Where would softer pacing preserve more lasting strength?',
+  },
+  12: {
+    essence: 'Reframed empathy paired with clean, unhurried boundaries.',
+    prompt: 'Which habit feels lighter once freely chosen rather than owed?',
+  },
+  13: {
+    essence: 'Clean renewal closing finished chapters with calm clarity.',
+    prompt: 'What small routine has finished its season and can rest?',
+  },
+  14: {
+    essence: 'Measured synthesis blending contrasting needs into harmony.',
+    prompt: 'Which small daily proportion would invite calmer balance?',
+  },
+  15: {
+    essence: 'Lucid candor looking plainly at desire, humor, and motive.',
+    prompt: 'What recurring trigger mirrors a wish left unnamed?',
+  },
+  16: {
+    essence: 'Honest foundation clearing brittle habits before strain grows.',
+    prompt: 'Which small truth today quietly reinforces your bedrock?',
+  },
+  17: {
+    essence: 'Unforced clarity sharing sincere craft in open daylight.',
+    prompt: 'What genuine light are you ready to share without applause?',
+  },
+  18: {
+    essence: 'Nuanced imagination steadied by calm morning fact-checking.',
+    prompt: 'Which anxious story softens once checked gently in daylight?',
+  },
+  19: {
+    essence: 'Generous warmth lighting the shared table with candid joy.',
+    prompt: 'Whose quiet effort could your warmth brighten today?',
+  },
+  20: {
+    essence: 'Honest reckoning thanking history while answering today.',
+    prompt: 'Which past lesson are you ready to thank and release?',
+  },
+  21: {
+    essence: 'Expansive completion uniting wide horizons with home craft.',
+    prompt: 'Which nearly finished effort deserves one calm closing hour?',
+  },
+  22: {
+    essence: 'Open trust pairing beginner curiosity with simple footing.',
+    prompt: 'Where could playful wonder lighten an overly rigid rule?',
+  },
+};
 
 /**
  * Extracts one complete, clean sentence within maxChars with zero mid-sentence comma cuts or ellipses.
@@ -568,22 +167,50 @@ export function ArcanaFoilCard({
   className,
 }: ArcanaFoilCardProps) {
   const [isFlipped, setIsFlipped] = useState(false);
-  const [isPointerActive, setIsPointerActive] = useState(false);
-  const [tilt, setTilt] = useState({
-    rx: 0,
-    ry: 0,
-    sheenX: 38,
-    sheenY: 34,
-    sheenBgX: 42,
-    sheenBgY: 44,
-    sheenAngle: 126,
-  });
+  const [glintNonce, setGlintNonce] = useState(0);
 
   const sceneRef = useRef<HTMLDivElement | null>(null);
+  const prevArcanaRef = useRef<ArcanaNumber>(arcanaNumber);
   const reducedMotionRef = useRef(false);
+  const isFlippedRef = useRef(false);
+  isFlippedRef.current = isFlipped;
+
+  // rAF-damped 3D tilt & metallic glint physics (0 React re-renders on pointermove!)
+  const physicsRef = useRef({
+    curRx: 0,
+    curRy: 0,
+    curScale: 1,
+    curGlintX: 38,
+    curGlintY: 34,
+    curBgX: 42,
+    curBgY: 44,
+    curAngle: 126,
+    curSheenOp: 0.58,
+    curGlintOp: 0.34,
+    targetRx: 0,
+    targetRy: 0,
+    targetScale: 1,
+    targetGlintX: 38,
+    targetGlintY: 34,
+    targetBgX: 42,
+    targetBgY: 44,
+    targetAngle: 126,
+    targetSheenOp: 0.58,
+    targetGlintOp: 0.34,
+    rafId: 0,
+  });
 
   useEffect(() => {
-    ensureFoilStyles();
+    if (prevArcanaRef.current !== arcanaNumber) {
+      prevArcanaRef.current = arcanaNumber;
+      if (!reducedMotionRef.current) {
+        setGlintNonce((n) => n + 1);
+      }
+    }
+  }, [arcanaNumber]);
+
+  useEffect(() => {
+    const physics = physicsRef.current;
     if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
       const mql = window.matchMedia('(prefers-reduced-motion: reduce)');
       reducedMotionRef.current = mql.matches;
@@ -592,32 +219,126 @@ export function ArcanaFoilCard({
       };
       if (typeof mql.addEventListener === 'function') {
         mql.addEventListener('change', onChange);
-        return () => mql.removeEventListener('change', onChange);
+        return () => {
+          mql.removeEventListener('change', onChange);
+          if (physics.rafId) {
+            window.cancelAnimationFrame(physics.rafId);
+            physics.rafId = 0;
+          }
+        };
       }
     }
-    return undefined;
+    return () => {
+      if (physics.rafId) {
+        window.cancelAnimationFrame(physics.rafId);
+        physics.rafId = 0;
+      }
+    };
   }, []);
+
+  const schedulePhysics = () => {
+    const p = physicsRef.current;
+    if (p.rafId || typeof window === 'undefined' || typeof window.requestAnimationFrame !== 'function') {
+      return;
+    }
+
+    const step = () => {
+      const el = sceneRef.current;
+      if (!el) {
+        p.rafId = 0;
+        return;
+      }
+
+      const ease = 0.14;
+      p.curRx += (p.targetRx - p.curRx) * ease;
+      p.curRy += (p.targetRy - p.curRy) * ease;
+      p.curScale += (p.targetScale - p.curScale) * ease;
+      p.curGlintX += (p.targetGlintX - p.curGlintX) * ease;
+      p.curGlintY += (p.targetGlintY - p.curGlintY) * ease;
+      p.curBgX += (p.targetBgX - p.curBgX) * ease;
+      p.curBgY += (p.targetBgY - p.curBgY) * ease;
+      p.curAngle += (p.targetAngle - p.curAngle) * ease;
+      p.curSheenOp += (p.targetSheenOp - p.curSheenOp) * ease;
+      p.curGlintOp += (p.targetGlintOp - p.curGlintOp) * ease;
+
+      el.style.setProperty('--card-rx', `${p.curRx.toFixed(2)}deg`);
+      el.style.setProperty('--card-ry', `${p.curRy.toFixed(2)}deg`);
+      el.style.setProperty('--card-scale', p.curScale.toFixed(4));
+      el.style.setProperty('--glint-x', `${p.curGlintX.toFixed(1)}%`);
+      el.style.setProperty('--glint-y', `${p.curGlintY.toFixed(1)}%`);
+      el.style.setProperty('--sheen-bg-x', `${p.curBgX.toFixed(1)}%`);
+      el.style.setProperty('--sheen-bg-y', `${p.curBgY.toFixed(1)}%`);
+      el.style.setProperty('--sheen-angle', `${p.curAngle.toFixed(1)}deg`);
+      el.style.setProperty('--sheen-opacity', p.curSheenOp.toFixed(3));
+      el.style.setProperty('--glint-opacity', p.curGlintOp.toFixed(3));
+
+      const settled =
+        Math.abs(p.targetRx - p.curRx) < 0.015 &&
+        Math.abs(p.targetRy - p.curRy) < 0.015 &&
+        Math.abs(p.targetScale - p.curScale) < 0.0008 &&
+        Math.abs(p.targetGlintX - p.curGlintX) < 0.1 &&
+        Math.abs(p.targetGlintY - p.curGlintY) < 0.1 &&
+        Math.abs(p.targetSheenOp - p.curSheenOp) < 0.005;
+
+      if (settled) {
+        p.curRx = p.targetRx;
+        p.curRy = p.targetRy;
+        p.curScale = p.targetScale;
+        p.curGlintX = p.targetGlintX;
+        p.curGlintY = p.targetGlintY;
+        p.curBgX = p.targetBgX;
+        p.curBgY = p.targetBgY;
+        p.curAngle = p.targetAngle;
+        p.curSheenOp = p.targetSheenOp;
+        p.curGlintOp = p.targetGlintOp;
+        el.style.setProperty('--card-rx', `${p.curRx.toFixed(2)}deg`);
+        el.style.setProperty('--card-ry', `${p.curRy.toFixed(2)}deg`);
+        el.style.setProperty('--card-scale', p.curScale.toFixed(4));
+        el.style.setProperty('--glint-x', `${p.curGlintX.toFixed(1)}%`);
+        el.style.setProperty('--glint-y', `${p.curGlintY.toFixed(1)}%`);
+        el.style.setProperty('--sheen-bg-x', `${p.curBgX.toFixed(1)}%`);
+        el.style.setProperty('--sheen-bg-y', `${p.curBgY.toFixed(1)}%`);
+        el.style.setProperty('--sheen-angle', `${p.curAngle.toFixed(1)}deg`);
+        el.style.setProperty('--sheen-opacity', p.curSheenOp.toFixed(3));
+        el.style.setProperty('--glint-opacity', p.curGlintOp.toFixed(3));
+        p.rafId = 0;
+        return;
+      }
+
+      p.rafId = window.requestAnimationFrame(step);
+    };
+
+    p.rafId = window.requestAnimationFrame(step);
+  };
 
   const entry = getArcana(arcanaNumber);
   const displayTitle = subtitle?.trim() || entry.title;
   const bannerPosition = size === 'spread' ? 'bottom' : 'top';
   const isHero = size === 'hero';
+  const isCompact = size === 'compact';
+  const compactNote = COMPACT_ARCANA_NOTES[arcanaNumber];
 
-  const constructiveText = fitCompleteSentence(
-    backSummary?.trim() || entry.upright,
-    isHero ? 124 : size === 'compact' ? 88 : 105,
-    entry.upright
-  );
+  const constructiveText =
+    isCompact && !backSummary?.trim() && compactNote
+      ? compactNote.essence
+      : fitCompleteSentence(
+          backSummary?.trim() || entry.upright,
+          isHero ? 124 : isCompact ? 68 : 105,
+          compactNote?.essence ?? entry.upright
+        );
   const practiceText = fitCompleteSentence(
     backPractice?.trim() || entry.firstAction,
     isHero ? 116 : 98,
     entry.firstAction
   );
-  const promptText = fitCompleteSentence(
-    backPrompt?.trim() || entry.reflectionPrompt,
-    isHero ? 122 : size === 'compact' ? 92 : 108,
-    entry.reflectionPrompt
-  );
+  const promptText =
+    isCompact && !backPrompt?.trim() && compactNote
+      ? compactNote.prompt
+      : fitCompleteSentence(
+          backPrompt?.trim() || entry.reflectionPrompt,
+          isHero ? 122 : isCompact ? 70 : 108,
+          compactNote?.prompt ?? entry.reflectionPrompt
+        );
 
   const handleToggleFlip = () => {
     playCardFlip();
@@ -635,33 +356,37 @@ export function ArcanaFoilCard({
     const px = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
     const py = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
 
-    const nx = (px - 0.5) * 2; // -1..1
-    const ny = (py - 0.5) * 2; // -1..1
-    const maxDeg = isFlipped ? 4.5 : 11;
+    const nx = (px - 0.5) * 2;
+    const ny = (py - 0.5) * 2;
+    const maxDeg = isFlippedRef.current ? 4.5 : 11;
 
-    setIsPointerActive(true);
-    setTilt({
-      rx: Number((-ny * maxDeg).toFixed(2)),
-      ry: Number((nx * maxDeg).toFixed(2)),
-      sheenX: Number((px * 100).toFixed(1)),
-      sheenY: Number((py * 100).toFixed(1)),
-      sheenBgX: Number((18 + px * 64).toFixed(1)),
-      sheenBgY: Number((18 + py * 64).toFixed(1)),
-      sheenAngle: Number((110 + px * 34).toFixed(1)),
-    });
+    const p = physicsRef.current;
+    p.targetRx = -ny * maxDeg;
+    p.targetRy = nx * maxDeg;
+    p.targetScale = isFlippedRef.current ? 1 : 1.022;
+    p.targetGlintX = px * 100;
+    p.targetGlintY = py * 100;
+    p.targetBgX = 18 + px * 64;
+    p.targetBgY = 18 + py * 64;
+    p.targetAngle = 110 + px * 34;
+    p.targetSheenOp = 0.96;
+    p.targetGlintOp = 0.92;
+    schedulePhysics();
   };
 
   const handlePointerLeave = () => {
-    setIsPointerActive(false);
-    setTilt({
-      rx: 0,
-      ry: 0,
-      sheenX: 38,
-      sheenY: 34,
-      sheenBgX: 42,
-      sheenBgY: 44,
-      sheenAngle: 126,
-    });
+    const p = physicsRef.current;
+    p.targetRx = 0;
+    p.targetRy = 0;
+    p.targetScale = 1;
+    p.targetGlintX = 38;
+    p.targetGlintY = 34;
+    p.targetBgX = 42;
+    p.targetBgY = 44;
+    p.targetAngle = 126;
+    p.targetSheenOp = 0.58;
+    p.targetGlintOp = 0.34;
+    schedulePhysics();
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -687,23 +412,12 @@ export function ArcanaFoilCard({
   const sceneVars = {
     '--ap-rest-tilt': `${initialTiltDeg}deg`,
     '--ap-hover-tilt': `${hoverTiltDeg}deg`,
-    '--ap-rx': `${tilt.rx}deg`,
-    '--ap-ry': `${tilt.ry}deg`,
-    '--ap-scale': isPointerActive && !isFlipped ? '1.022' : '1',
-    '--ap-sheen-x': `${tilt.sheenX}%`,
-    '--ap-sheen-y': `${tilt.sheenY}%`,
-    '--ap-sheen-bg-x': `${tilt.sheenBgX}%`,
-    '--ap-sheen-bg-y': `${tilt.sheenBgY}%`,
-    '--ap-sheen-angle': `${tilt.sheenAngle}deg`,
-    '--ap-sheen-opacity': isPointerActive ? '0.96' : '0.58',
-    '--ap-glint-opacity': isPointerActive ? '0.92' : '0.34',
   } as CSSProperties;
 
   const sceneClasses = [
     'ap-foil-scene',
     `ap-foil-finish-${finish}`,
     isFlipped ? 'is-flipped' : '',
-    isPointerActive ? 'is-pointer-active' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -744,11 +458,17 @@ export function ArcanaFoilCard({
               />
               <div className="ap-foil-sheen" aria-hidden="true" />
               <div className="ap-foil-glint" aria-hidden="true" />
+              {glintNonce > 0 && (
+                <div key={glintNonce} className="ap-foil-ceremony-sweep" aria-hidden="true" />
+              )}
               <span
-                className={bannerPosition === 'bottom' ? 'ap-foil-flip-cue is-top' : 'ap-foil-flip-cue'}
+                className={bannerPosition === 'bottom' ? 'ap-foil-corner-turn is-top' : 'ap-foil-corner-turn'}
                 aria-hidden="true"
               >
-                Flip card
+                <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M 12.8,7.4 A 5,5 0 1,1 9.6,3.2" />
+                  <polyline points="9.6,1.6 10.6,3.6 8.4,4.2" />
+                </svg>
               </span>
             </div>
 
@@ -788,18 +508,19 @@ export function ArcanaFoilCard({
                     <button
                       type="button"
                       className="ap-foil-action-btn"
+                      aria-label="Flip card back to engraving"
                       onClick={handleFlipBackClick}
                     >
-                      Flip back
+                      {isCompact ? 'Flip' : 'Flip back'}
                     </button>
                     {onInspectMath && (
                       <button
                         type="button"
                         className="ap-foil-action-btn"
-                        aria-label="Inspect Rule v1.0 math"
+                        aria-label="Inspect Rule v1.1 math"
                         onClick={handleInspectClick}
                       >
-                        Rule v1.0 math
+                        {isCompact ? 'Rule math' : 'Rule v1.1 math'}
                       </button>
                     )}
                   </div>

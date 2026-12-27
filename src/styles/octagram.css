@@ -1,0 +1,243 @@
+/* ArcanaPair V5 — Copperplate Octagram Print & Specimen Plate Stylesheet */
+
+.ap-plate-layer {
+  transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ap-plate-node {
+  transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  outline: none;
+}
+
+.ap-plate-node[role='button'] {
+  cursor: pointer;
+}
+
+.ap-plate-node:focus-visible .ap-node-focus-halo {
+  opacity: 0.95;
+}
+
+.ap-plate-living .ap-lantern-glow {
+  animation: apLanternBreath 10s ease-in-out infinite;
+}
+
+.ap-plate-living .ap-plate-flow-dash {
+  stroke-dasharray: 5 7;
+  animation: apPlateFlow 2.3s linear infinite;
+}
+
+/* Copperplate ink-etching reveal */
+.ap-plate-reveal-a .ap-etch-diamond {
+  stroke-dasharray: 100;
+  animation: apEtchDrawA 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ap-plate-reveal-b .ap-etch-diamond {
+  stroke-dasharray: 100;
+  animation: apEtchDrawB 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ap-plate-reveal-a .ap-etch-ancestral {
+  animation: apEtchDashA 520ms cubic-bezier(0.22, 1, 0.36, 1) 45ms both;
+}
+
+.ap-plate-reveal-b .ap-etch-ancestral {
+  animation: apEtchDashB 520ms cubic-bezier(0.22, 1, 0.36, 1) 45ms both;
+}
+
+.ap-plate-reveal-a .ap-etch-channel {
+  stroke-dasharray: 100;
+  animation: apEtchDrawA 360ms cubic-bezier(0.22, 1, 0.36, 1) 210ms both;
+}
+
+.ap-plate-reveal-b .ap-etch-channel {
+  stroke-dasharray: 100;
+  animation: apEtchDrawB 360ms cubic-bezier(0.22, 1, 0.36, 1) 210ms both;
+}
+
+.ap-plate-reveal-a .ap-settle-cardinal {
+  animation: apNodeSettleA 320ms cubic-bezier(0.22, 1, 0.36, 1) 110ms both;
+}
+
+.ap-plate-reveal-b .ap-settle-cardinal {
+  animation: apNodeSettleB 320ms cubic-bezier(0.22, 1, 0.36, 1) 110ms both;
+}
+
+.ap-plate-reveal-a .ap-settle-center {
+  animation: apNodeSettleA 340ms cubic-bezier(0.22, 1, 0.36, 1) 200ms both;
+}
+
+.ap-plate-reveal-b .ap-settle-center {
+  animation: apNodeSettleB 340ms cubic-bezier(0.22, 1, 0.36, 1) 200ms both;
+}
+
+.ap-plate-reveal-a .ap-settle-pathway {
+  animation: apNodeSettleA 320ms cubic-bezier(0.22, 1, 0.36, 1) 260ms both;
+}
+
+.ap-plate-reveal-b .ap-settle-pathway {
+  animation: apNodeSettleB 320ms cubic-bezier(0.22, 1, 0.36, 1) 260ms both;
+}
+
+/* Partner B Dual-Orbit Convergence */
+.ap-plate-unseal-burst .ap-orbit-converge-neg {
+  transform-origin: 320px 320px;
+  animation: apOrbitConvergeNeg 850ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ap-plate-unseal-burst .ap-orbit-converge-pos {
+  transform-origin: 320px 320px;
+  animation: apOrbitConvergePos 850ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ap-plate-unseal-burst .ap-unseal-halo {
+  transform-origin: 320px 320px;
+  animation: apUnsealHalo 850ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes apLanternBreath {
+  0%,
+  100% {
+    opacity: 0.86;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes apPlateFlow {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes apEtchDrawA {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 0.28;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes apEtchDrawB {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 0.28;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes apEtchDashA {
+  0% {
+    stroke-dashoffset: 34;
+    opacity: 0.25;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes apEtchDashB {
+  0% {
+    stroke-dashoffset: 34;
+    opacity: 0.25;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes apNodeSettleA {
+  0% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes apNodeSettleB {
+  0% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes apOrbitConvergeNeg {
+  0% {
+    transform: rotate(-18deg) scale(1.06);
+    opacity: 0.22;
+  }
+  100% {
+    transform: rotate(0deg) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes apOrbitConvergePos {
+  0% {
+    transform: rotate(18deg) scale(1.06);
+    opacity: 0.22;
+  }
+  100% {
+    transform: rotate(0deg) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes apUnsealHalo {
+  0% {
+    transform: scale(0.78);
+    opacity: 0;
+  }
+  38% {
+    transform: scale(1.16);
+    opacity: 0.88;
+  }
+  100% {
+    transform: scale(1.02);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce), print {
+  .ap-plate-layer,
+  .ap-plate-node {
+    transition: none !important;
+  }
+
+  .ap-lantern-glow,
+  .ap-plate-flow-dash,
+  .ap-etch-diamond,
+  .ap-etch-ancestral,
+  .ap-etch-channel,
+  .ap-settle-cardinal,
+  .ap-settle-center,
+  .ap-settle-pathway,
+  .ap-orbit-converge-neg,
+  .ap-orbit-converge-pos,
+  .ap-unseal-halo {
+    animation: none !important;
+  }
+
+  .ap-lantern-glow {
+    opacity: 1 !important;
+  }
+
+  .ap-unseal-halo {
+    opacity: 0 !important;
+  }
+}

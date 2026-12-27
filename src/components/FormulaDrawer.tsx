@@ -1,10 +1,17 @@
 import { Fragment, useEffect, useRef } from 'react';
-import { ArrowRight, X } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import type { MatrixChart, NodeId } from '../types/matrix';
+import { ALL_NODE_IDS } from '../lib/matrix';
 import { getArcana } from '../data/arcana';
 import { COMPATIBILITY_DATA } from '../data/compatibility';
 import { ArcanaSigil } from './ArcanaSigils';
 import { playSwitchDetent } from '../lib/atelierAudio';
+
+const ANCESTRAL_DISCLOSURE_NODES = new Set<NodeId>([
+  'F', 'G', 'H', 'I',
+  'F1', 'F2', 'G1', 'G2', 'H1', 'H2', 'I1', 'I2',
+  'S',
+]);
 
 export interface FormulaDrawerProps {
   chart: MatrixChart;
@@ -45,6 +52,14 @@ export function FormulaDrawer({ chart, nodeId, onClose, onSelectNode }: FormulaD
     chart.kind === 'compatibility' && nodeId === 'E' ? COMPATIBILITY_DATA[node.value] : null;
   const parentSum = node.parents.reduce((sum, pid) => sum + (chart.nodes[pid]?.value ?? 0), 0);
 
+  const currentIdx = ALL_NODE_IDS.indexOf(nodeId);
+  const safeIdx = currentIdx >= 0 ? currentIdx : 0;
+  const prevNodeId = ALL_NODE_IDS[(safeIdx - 1 + ALL_NODE_IDS.length) % ALL_NODE_IDS.length];
+  const nextNodeId = ALL_NODE_IDS[(safeIdx + 1) % ALL_NODE_IDS.length];
+  const showAncestralDisclosure =
+    ANCESTRAL_DISCLOSURE_NODES.has(nodeId) && Boolean(chart.ancestralTriads?.alternateAncestralNote);
+  const altAncestral = chart.ancestralTriads?.alternateAncestralNote;
+
   return (
     <div
       className="ap-backdrop no-print"
@@ -66,15 +81,15 @@ export function FormulaDrawer({ chart, nodeId, onClose, onSelectNode }: FormulaD
             </div>
             <div style={{ minWidth: 0 }}>
               <span
-                className="tabular font-lapidary"
+                className="tabular font-display"
                 style={{
-                  fontSize: '0.74rem',
-                  letterSpacing: '0.12em',
-                  color: 'var(--gold-muted)',
+                  fontStyle: 'italic',
+                  fontSize: '0.94rem',
+                  color: 'var(--gold)',
                   display: 'block',
                 }}
               >
-                NODE {node.id} — ARCANA {arcana.roman} ({node.value})
+                Vertex {node.id} — Arcana {arcana.roman} ({node.value})
               </span>
               <h2
                 id="formula-drawer-title"
@@ -102,13 +117,65 @@ export function FormulaDrawer({ chart, nodeId, onClose, onSelectNode }: FormulaD
           </button>
         </div>
 
+        {/* 39-Node Prev / Next Vertex Stepper Bar */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '0.5rem',
+            padding: '0.5rem 0',
+            borderBottom: '1px solid rgba(217, 179, 114, 0.2)',
+          }}
+        >
+          <button
+            type="button"
+            className="ap-parent-chip"
+            style={{ minHeight: '40px', padding: '0.35rem 0.78rem', gap: '0.32rem' }}
+            onClick={() => {
+              playSwitchDetent();
+              onSelectNode(prevNodeId);
+            }}
+            aria-label={`Previous vertex ${prevNodeId}`}
+          >
+            <ChevronLeft size={15} strokeWidth={1.8} />
+            <span>Prev ({prevNodeId})</span>
+          </button>
+
+          <span
+            className="tabular"
+            style={{
+              fontSize: '0.8rem',
+              color: 'var(--ivory-subtle)',
+              fontWeight: 500,
+              whiteSpace: 'nowrap',
+            }}
+          >
+            Vertex {safeIdx + 1} of {ALL_NODE_IDS.length}
+          </span>
+
+          <button
+            type="button"
+            className="ap-parent-chip"
+            style={{ minHeight: '40px', padding: '0.35rem 0.78rem', gap: '0.32rem' }}
+            onClick={() => {
+              playSwitchDetent();
+              onSelectNode(nextNodeId);
+            }}
+            aria-label={`Next vertex ${nextNodeId}`}
+          >
+            <span>Next ({nextNodeId})</span>
+            <ChevronRight size={15} strokeWidth={1.8} />
+          </button>
+        </div>
+
         {/* Visual Equation Proof */}
         <section aria-labelledby="math-derivation-heading">
           <h3
             id="math-derivation-heading"
             style={{ fontSize: '1.16rem', color: 'var(--ivory)', marginBottom: '0.6rem' }}
           >
-            Rule v1.0 arithmetic proof
+            Rule v1.1 arithmetic proof
           </h3>
 
           {node.parents.length > 0 ? (
@@ -179,12 +246,28 @@ export function FormulaDrawer({ chart, nodeId, onClose, onSelectNode }: FormulaD
             </ol>
           ) : (
             <p style={{ marginTop: '0.6rem', fontSize: '0.88rem' }}>
-              Already between 1 and 22, so no further digit reduction is needed under Rule v1.0.
+              Already between 1 and 22, so no further digit reduction is needed under Rule v1.1.
             </p>
           )}
 
           {node.note && (
             <p style={{ marginTop: '0.6rem', fontSize: '0.88rem' }}>{node.note}</p>
+          )}
+
+          {showAncestralDisclosure && altAncestral && (
+            <div className="ap-v3-inlay is-emerald" style={{ marginTop: '0.9rem' }}>
+              <strong style={{ fontSize: '0.85rem', color: 'var(--emerald-glow)', display: 'block' }}>
+                Ancestral center transparency (S = {altAncestral.anchorCenterS} vs E = {altAncestral.coreCenterE})
+              </strong>
+              <p style={{ fontSize: '0.84rem', marginTop: '0.28rem', lineHeight: 1.52 }}>
+                {altAncestral.explanation}
+              </p>
+              {altAncestral.differs && (
+                <p className="tabular" style={{ fontSize: '0.8rem', marginTop: '0.35rem', color: 'var(--ivory-subtle)' }}>
+                  E-anchored variant inner nodes: F2 = {altAncestral.eAnchoredTriads.F2} | G2 = {altAncestral.eAnchoredTriads.G2} | H2 = {altAncestral.eAnchoredTriads.H2} | I2 = {altAncestral.eAnchoredTriads.I2}
+                </p>
+              )}
+            </div>
           )}
 
           {chart.kind === 'compatibility' && nodeId === 'E' && chart.alternateCenterNote && (

@@ -15,10 +15,19 @@ export interface PosterOptions {
   edition?: PosterEdition;
 }
 
+export interface QuoteCardOptions {
+  prompt: string;
+  sourceLabel: string;
+  pairTitle: string;
+  footnote?: string;
+}
+
 const POSTER_W = 1080;
 const POSTER_H = 1920;
 const CARD_W = 1080;
 const CARD_H = 1500;
+const QUOTE_W = 1080;
+const QUOTE_H = 1350;
 
 interface PosterTheme {
   edition: PosterEdition;
@@ -181,6 +190,7 @@ const THEMES: Record<PosterEdition, PosterTheme> = {
 };
 
 const NODE_DRAW_LIST: NodeId[] = [
+  'F1', 'F2', 'G1', 'G2', 'H1', 'H2', 'I1', 'I2',
   'A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'D1', 'D2',
   'leftHeart', 'topHeart',
   'L', 'M', 'K',
@@ -892,15 +902,19 @@ function drawHorologicalAstrolabe(
 
     const isPrimary = coord.tier === 'primary';
     const isCenter = id === 'E';
+    const isAncInner = coord.tier === 'ancestral_inner';
     const isKarmic = KARMIC_SET.has(id);
     const isBridge = BRIDGE_SET.has(id);
-    const r = isCenter ? coord.radius + 2 : coord.radius;
-    const bezelR = r + (isCenter ? 4.8 : isPrimary ? 3.6 : 2.1);
+    const r = isCenter ? coord.radius + 2 : isAncInner ? 7.8 : coord.radius;
+    const bezelR = r + (isCenter ? 4.8 : isPrimary ? 3.6 : isAncInner ? 1.4 : 2.1);
 
     ctx.save();
+    if (isAncInner) {
+      ctx.globalAlpha = 0.82;
+    }
     ctx.shadowColor = isDark ? 'rgba(0, 0, 0, 0.72)' : 'rgba(24, 22, 20, 0.16)';
-    ctx.shadowBlur = isDark ? 6 : 3;
-    ctx.shadowOffsetY = isDark ? 2.4 : 1.2;
+    ctx.shadowBlur = isDark ? (isAncInner ? 3 : 6) : 3;
+    ctx.shadowOffsetY = isDark ? (isAncInner ? 1.4 : 2.4) : 1.2;
 
     // Outer sculpted gold bezel
     ctx.beginPath();
@@ -909,6 +923,10 @@ function drawHorologicalAstrolabe(
     ctx.fill();
     ctx.restore();
 
+    ctx.save();
+    if (isAncInner) {
+      ctx.globalAlpha = 0.86;
+    }
     // Inner convex jewel dome
     const medGrad = ctx.createRadialGradient(
       coord.x - r * 0.28,
@@ -934,15 +952,24 @@ function drawHorologicalAstrolabe(
           : isPrimary
             ? theme.medallionPrimary
             : theme.medallionStroke;
-    ctx.lineWidth = isPrimary ? 1.55 : 1.1;
+    ctx.lineWidth = isPrimary ? 1.55 : isAncInner ? 0.85 : 1.1;
     ctx.stroke();
 
-    const fontSize = isCenter ? 21.5 : isPrimary ? 15.8 : coord.tier === 'corner' ? 13 : 11.2;
+    const fontSize = isCenter
+      ? 21.5
+      : isPrimary
+        ? 15.8
+        : coord.tier === 'corner'
+          ? 13
+          : isAncInner
+            ? 8.4
+            : 11.2;
     ctx.fillStyle = isDark ? (isPrimary ? '#FFF1CA' : theme.ink) : theme.ink;
     ctx.font = `600 ${fontSize}px "Cinzel", "Source Sans 3", serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(String(node.value), coord.x, coord.y + 0.6);
+    ctx.fillText(String(node.value), coord.x, coord.y + 0.5);
+    ctx.restore();
   }
 
   ctx.restore();
@@ -972,9 +999,32 @@ function wrapAllLines(
   return lines;
 }
 
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function resolvePrivacySafeSubject(
+  chart: MatrixChart,
+  displayName: string | undefined,
+  includeDateLabel: boolean,
+  fallback: string,
+  maxLen = 42
+): string {
+  const explicit = (displayName ?? '').trim();
+  if (explicit) {
+    const trimmed = explicit.slice(0, maxLen);
+    return trimmed.toLowerCase() === 'preview plate' ? 'Preview Plate' : trimmed;
+  }
+  const chartLabel = (chart.label ?? '').trim();
+  const isRawDate =
+    Boolean(chartLabel) &&
+    (chartLabel === chart.birthDateSummary || ISO_DATE_RE.test(chartLabel));
+  const candidate = !chartLabel || (isRawDate && !includeDateLabel) ? fallback : chartLabel;
+  const trimmed = candidate.slice(0, maxLen);
+  return trimmed.toLowerCase() === 'preview plate' ? 'Preview Plate' : trimmed;
+}
+
 /**
  * Fits 1 to 2 complete sentences cleanly within maxLines, ALWAYS ending on real sentence punctuation
- * (zero awkward mid-sentence "..." ellipsis on collector prints).
+ * (zero awkward mid-sentence "..." ellipsis on collector prints, preserving closing quotation marks).
  */
 function fitCompleteSentences(
   ctx: CanvasRenderingContext2D,
@@ -985,7 +1035,7 @@ function fitCompleteSentences(
   const cleaned = text.trim();
   if (!cleaned) return [];
 
-  const sentences = cleaned.match(/[^.!?]+[.!?]+/g)?.map((s) => s.trim()) ?? [cleaned];
+  const sentences = cleaned.match(/[^.!?]+[.!?]+[\u201D"']*/g)?.map((s) => s.trim()) ?? [cleaned];
   let bestLines: string[] | null = null;
   let accumulated = '';
 
@@ -1050,8 +1100,13 @@ export async function renderPosterDataUrl(options: PosterOptions): Promise<strin
   ctx.fillText('ArcanaPair', POSTER_W / 2, 222);
 
   // Subject heading (respect privacy: no raw birth date unless explicitly toggled on)
-  const rawHeading = (displayName?.trim() || chart.label || (isCompat ? 'Shared Matrix' : 'Destiny Matrix')).slice(0, 42);
-  const heading = rawHeading.toLowerCase() === 'preview plate' ? 'Preview Plate' : rawHeading;
+  const heading = resolvePrivacySafeSubject(
+    chart,
+    displayName,
+    includeDateLabel,
+    isCompat ? 'Shared Matrix' : 'Destiny Matrix',
+    42
+  );
   ctx.fillStyle = theme.isDark ? theme.brassHi : theme.ink;
   ctx.font = '500 40px "Cormorant Garamond", Georgia, serif';
   ctx.fillText(heading, POSTER_W / 2, 274);
@@ -1062,7 +1117,7 @@ export async function renderPosterDataUrl(options: PosterOptions): Promise<strin
     ctx.fillText(chart.birthDateSummary, POSTER_W / 2, 310);
   } else {
     ctx.fillText(
-      isCompat ? 'Merged-Vertices Rule v1.0' : '22 Arcana Cultural Numerology — Rule v1.0',
+      isCompat ? 'Merged-Vertices Rule v1.1' : '22 Arcana Cultural Numerology — Rule v1.1',
       POSTER_W / 2,
       310
     );
@@ -1387,9 +1442,14 @@ export async function renderFoilCardDataUrl(options: PosterOptions): Promise<str
     ctx.restore();
   }
 
-  // Subject Name & Optional Birth Date (consistent title-case normalization with 9:16 posters)
-  const rawSubject = (displayName?.trim() || chart.label || 'Destiny Matrix').slice(0, 42);
-  const subject = rawSubject.toLowerCase() === 'preview plate' ? 'Preview Plate' : rawSubject;
+  // Subject Name & Optional Birth Date (consistent privacy-safe normalization with 9:16 posters)
+  const subject = resolvePrivacySafeSubject(
+    chart,
+    displayName,
+    includeDateLabel,
+    isCompat ? 'Shared Matrix' : 'Destiny Matrix',
+    42
+  );
   ctx.fillStyle = theme.ink;
   ctx.font = '600 44px "Cormorant Garamond", Georgia, serif';
   ctx.textAlign = 'center';
@@ -1426,13 +1486,421 @@ export async function renderFoilCardDataUrl(options: PosterOptions): Promise<str
 
   ctx.fillStyle = theme.muted;
   ctx.font = 'italic 20px "Cormorant Garamond", Georgia, serif';
-  ctx.fillText('Collector Foil Keepsake — 22 Arcana Rule v1.0', CARD_W / 2, 1368);
+  ctx.fillText('Collector Foil Keepsake — 22 Arcana Rule v1.1', CARD_W / 2, 1368);
 
   ctx.fillStyle = theme.isDark ? theme.brassHi : theme.ink;
   ctx.font = '600 22px "Source Sans 3", system-ui, sans-serif';
   drawTrackedCenteredText(ctx, 'arcanapair.com', CARD_W / 2, 1408, 1.8);
 
   return canvas.toDataURL('image/png');
+}
+
+/**
+ * Renders a collector 4:5 (1080 x 1350) heirloom ivory-cotton & hot-stamped gold
+ * Couple Reflection Quote Card PNG for CoupleConversationDeck sharing.
+ */
+export async function renderQuoteCardDataUrl(options: QuoteCardOptions): Promise<string> {
+  if (typeof document !== 'undefined' && document.fonts?.ready) {
+    await document.fonts.ready;
+  }
+
+  const { prompt, sourceLabel, pairTitle, footnote } = options;
+  const theme = THEMES.linen;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = QUOTE_W;
+  canvas.height = QUOTE_H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('Could not initialize Canvas 2D context.');
+  }
+
+  // Warm handmade cotton-rag parchment background with delicate rag texture
+  drawAtmosphericBackdrop(ctx, QUOTE_W, QUOTE_H, QUOTE_H * 0.48, theme);
+
+  // Subtle inner gilded paper mat warmth
+  const matGrad = ctx.createRadialGradient(
+    QUOTE_W / 2,
+    QUOTE_H * 0.45,
+    40,
+    QUOTE_W / 2,
+    QUOTE_H * 0.45,
+    620
+  );
+  matGrad.addColorStop(0, 'rgba(255, 253, 247, 0.56)');
+  matGrad.addColorStop(1, 'rgba(222, 206, 178, 0.14)');
+  ctx.fillStyle = matGrad;
+  ctx.fillRect(58, 58, QUOTE_W - 116, QUOTE_H - 116);
+
+  // Architectural double-notched hot-stamped antique brass border
+  drawNotchedMonographFrame(ctx, QUOTE_W, QUOTE_H, theme);
+
+  // Delicate inner gilded corner filigree arcs & celestial stars
+  ctx.save();
+  ctx.strokeStyle = theme.brassMid;
+  ctx.lineWidth = 1.25;
+  const drawFiligreeCorner = (x: number, y: number, sx: number, sy: number) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(sx, sy);
+    ctx.beginPath();
+    ctx.moveTo(0, 56);
+    ctx.quadraticCurveTo(0, 0, 56, 0);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(14, 42);
+    ctx.quadraticCurveTo(14, 14, 42, 14);
+    ctx.stroke();
+    ctx.fillStyle = theme.brassMid;
+    ctx.beginPath();
+    ctx.arc(24, 24, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  };
+  drawFiligreeCorner(86, 86, 1, 1);
+  drawFiligreeCorner(QUOTE_W - 86, 86, -1, 1);
+  drawFiligreeCorner(86, QUOTE_H - 86, 1, -1);
+  drawFiligreeCorner(QUOTE_W - 86, QUOTE_H - 86, -1, -1);
+  ctx.restore();
+
+  // Top quiet archival masthead
+  ctx.textAlign = 'center';
+  ctx.fillStyle = theme.brassLo;
+  ctx.font = '600 20px "Cinzel", Georgia, serif';
+  drawTrackedCenteredText(ctx, 'COUPLE REFLECTION DECK', QUOTE_W / 2, 152, 3.8);
+
+  drawOrnamentRule(ctx, QUOTE_W / 2, 186, 120, theme);
+
+  const safePair = (pairTitle || 'Shared Matrix').trim().slice(0, 44);
+  ctx.fillStyle = theme.ink;
+  ctx.font = '600 44px "Cormorant Garamond", Georgia, serif';
+  ctx.fillText(safePair, QUOTE_W / 2, 248);
+
+  // Source badge hairline pill
+  const safeSource = (sourceLabel || 'Rule v1.1 Reflection').trim().slice(0, 54);
+  ctx.font = '500 21px "Source Sans 3", system-ui, sans-serif';
+  const badgeW = Math.min(720, Math.max(260, ctx.measureText(safeSource).width + 64));
+  const badgeX = (QUOTE_W - badgeW) / 2;
+  const badgeY = 278;
+
+  const badgeH = 44;
+  const badgeR = badgeH / 2;
+  ctx.save();
+  ctx.fillStyle = 'rgba(255, 252, 244, 0.78)';
+  ctx.strokeStyle = theme.brassMid;
+  ctx.lineWidth = 1.25;
+  ctx.beginPath();
+  ctx.moveTo(badgeX + badgeR, badgeY);
+  ctx.lineTo(badgeX + badgeW - badgeR, badgeY);
+  ctx.arc(badgeX + badgeW - badgeR, badgeY + badgeR, badgeR, -Math.PI / 2, Math.PI / 2);
+  ctx.lineTo(badgeX + badgeR, badgeY + badgeH);
+  ctx.arc(badgeX + badgeR, badgeY + badgeR, badgeR, Math.PI / 2, (Math.PI * 3) / 2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.fillStyle = theme.brassLo;
+  ctx.font = '600 20px "Source Sans 3", system-ui, sans-serif';
+  ctx.fillText(safeSource, QUOTE_W / 2, badgeY + 29);
+
+  // Delicate engraved open-quotation star mark above the quote
+  ctx.save();
+  ctx.fillStyle = theme.brassMid;
+  ctx.font = 'italic 76px "Cormorant Garamond", Georgia, serif';
+  ctx.globalAlpha = 0.55;
+  ctx.fillText('\u201C', QUOTE_W / 2, 444);
+  ctx.restore();
+
+  // Main poetic conversation prompt (auto-calibrated editorial size, zero clipping)
+  const cleanPrompt = prompt.trim();
+  let quoteSize = 62;
+  ctx.font = `italic 600 ${quoteSize}px "Cormorant Garamond", Georgia, serif`;
+  let promptLines = wrapAllLines(ctx, cleanPrompt, 760);
+  while (promptLines.length > 5 && quoteSize > 42) {
+    quoteSize -= 4;
+    ctx.font = `italic 600 ${quoteSize}px "Cormorant Garamond", Georgia, serif`;
+    promptLines = wrapAllLines(ctx, cleanPrompt, 760);
+  }
+
+  const lineHeight = Math.round(quoteSize * 1.28);
+  const blockH = promptLines.length * lineHeight;
+  let quoteY = Math.round(646 - blockH / 2 + quoteSize * 0.72);
+  ctx.fillStyle = theme.ink;
+  for (const line of promptLines) {
+    ctx.fillText(line, QUOTE_W / 2, quoteY);
+    quoteY += lineHeight;
+  }
+
+  // Ornamental divider & optional complete-sentence editorial footnote
+  const ruleY = Math.max(888, quoteY + 34);
+  drawOrnamentRule(ctx, QUOTE_W / 2, ruleY, 150, theme);
+
+  if (footnote && footnote.trim()) {
+    ctx.fillStyle = theme.muted;
+    ctx.font = '400 24px "Source Sans 3", system-ui, sans-serif';
+    const noteLines = fitCompleteSentences(ctx, footnote.trim(), 740, 2);
+    let ny = ruleY + 56;
+    for (const line of noteLines) {
+      ctx.fillText(line, QUOTE_W / 2, ny);
+      ny += 34;
+    }
+  }
+
+  // Generous >= 84px clean breathing margin above colophon
+  ctx.strokeStyle = theme.ruleStrong;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(150, 1118);
+  ctx.lineTo(QUOTE_W - 150, 1118);
+  ctx.stroke();
+
+  ctx.fillStyle = theme.muted;
+  ctx.font = 'italic 22px "Cormorant Garamond", Georgia, serif';
+  ctx.fillText('Cultural numerology conversation keepsake — Rule v1.1', QUOTE_W / 2, 1204);
+
+  ctx.fillStyle = theme.ink;
+  ctx.font = '600 23px "Source Sans 3", system-ui, sans-serif';
+  drawTrackedCenteredText(ctx, 'arcanapair.com', QUOTE_W / 2, 1246, 1.8);
+
+  return canvas.toDataURL('image/png');
+}
+
+export interface KarmicTailCardOptions {
+  displayName?: string;
+  includeDateLabel?: boolean;
+  edition?: PosterEdition;
+}
+
+/**
+ * Renders a striking 1080 x 1350 obsidian-and-gold Karmic Tail Code Card PNG
+ * showcasing the giant serif triple (e.g. 15 — 8 — 11), original ArcanaPair title,
+ * shadow insight, weekly micro-step, and reflection anchor.
+ */
+export async function renderKarmicTailCard(
+  chart: MatrixChart,
+  width = 1080,
+  height = 1350,
+  options?: KarmicTailCardOptions
+): Promise<string> {
+  if (typeof document !== 'undefined' && document.fonts?.ready) {
+    await document.fonts.ready;
+  }
+
+  const edition = options?.edition ?? 'midnight';
+  const theme = THEMES[edition] ?? THEMES.midnight;
+  const tail = describeKarmicTail(
+    chart.karmicTail.inner,
+    chart.karmicTail.middle,
+    chart.karmicTail.outer
+  );
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('Could not initialize Canvas 2D context.');
+  }
+
+  const scaleX = width / 1080;
+  const scaleY = height / 1350;
+  ctx.save();
+  ctx.scale(scaleX, scaleY);
+
+  const W = 1080;
+  const H = 1350;
+
+  drawAtmosphericBackdrop(ctx, W, H, 450, theme);
+
+  // Subtle emerald-gold sanctuary glow behind the Karmic Tail triple
+  if (theme.isDark) {
+    const karmicGlow = ctx.createRadialGradient(W / 2, 415, 24, W / 2, 415, 420);
+    karmicGlow.addColorStop(0, 'rgba(82, 199, 160, 0.16)');
+    karmicGlow.addColorStop(0.55, 'rgba(217, 179, 114, 0.08)');
+    karmicGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = karmicGlow;
+    ctx.fillRect(58, 58, W - 116, H - 116);
+  }
+
+  drawNotchedMonographFrame(ctx, W, H, theme);
+
+  // Top Masthead
+  ctx.textAlign = 'center';
+  ctx.fillStyle = theme.isDark ? theme.brassMid : theme.muted;
+  ctx.font = '600 20px "Cinzel", Georgia, serif';
+  drawTrackedCenteredText(ctx, 'KARMIC TAIL CODE CARD', W / 2, 132, 4.0);
+
+  drawOrnamentRule(ctx, W / 2, 164, 150, theme);
+
+  const subject = resolvePrivacySafeSubject(
+    chart,
+    options?.displayName,
+    Boolean(options?.includeDateLabel),
+    chart.kind === 'compatibility' ? 'Shared Matrix' : 'Destiny Matrix',
+    40
+  );
+  ctx.fillStyle = theme.muted;
+  ctx.font = '500 24px "Source Sans 3", system-ui, sans-serif';
+  const subjectMeta =
+    options?.includeDateLabel && chart.birthDateSummary
+      ? `${subject}  |  ${chart.birthDateSummary}`
+      : `${subject}  |  Rule v1.1`;
+  ctx.fillText(subjectMeta, W / 2, 212);
+
+  // Ornamental circular compass halo framing the Giant Serif Karmic Triple
+  ctx.save();
+  ctx.strokeStyle = theme.ruleStrong;
+  ctx.lineWidth = 1.25;
+  ctx.beginPath();
+  ctx.arc(W / 2, 392, 164, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.setLineDash([3, 6]);
+  ctx.strokeStyle = theme.rule;
+  ctx.lineWidth = 1.0;
+  ctx.beginPath();
+  ctx.arc(W / 2, 392, 184, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // Giant Serif Karmic Triple (e.g. 15 — 8 — 11)
+  const tripleText = `${chart.karmicTail.inner} \u2014 ${chart.karmicTail.middle} \u2014 ${chart.karmicTail.outer}`;
+  const goldGrad = ctx.createLinearGradient(W / 2 - 280, 320, W / 2 + 280, 440);
+  goldGrad.addColorStop(0, theme.isDark ? '#E8C57B' : theme.brassLo);
+  goldGrad.addColorStop(0.5, theme.isDark ? '#FFF2CA' : theme.ink);
+  goldGrad.addColorStop(1, theme.isDark ? '#CFA254' : theme.brassLo);
+
+  ctx.save();
+  if (theme.isDark) {
+    ctx.shadowColor = 'rgba(242, 206, 132, 0.32)';
+    ctx.shadowBlur = 24;
+  }
+  ctx.fillStyle = goldGrad;
+  ctx.font = '600 124px "Cinzel", "Cormorant Garamond", Georgia, serif';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(tripleText, W / 2, 394);
+  ctx.restore();
+
+  // Arcana subtitle labels for the 3 nodes (D2 | D1 | D)
+  ctx.textBaseline = 'alphabetic';
+  const aInner = getArcana(chart.karmicTail.inner);
+  const aMid = getArcana(chart.karmicTail.middle);
+  const aOuter = getArcana(chart.karmicTail.outer);
+  ctx.fillStyle = theme.sageHi;
+  ctx.font = '500 20px "Source Sans 3", system-ui, sans-serif';
+  ctx.fillText(
+    `${aInner.roman} ${aInner.title}  |  ${aMid.roman} ${aMid.title}  |  ${aOuter.roman} ${aOuter.title}`,
+    W / 2,
+    494
+  );
+
+  // Original ArcanaPair Karmic Tail Title
+  ctx.fillStyle = theme.ink;
+  let titleFont = 52;
+  ctx.font = `600 ${titleFont}px "Cormorant Garamond", Georgia, serif`;
+  while (titleFont > 34 && ctx.measureText(tail.title).width > 820) {
+    titleFont -= 2;
+    ctx.font = `600 ${titleFont}px "Cormorant Garamond", Georgia, serif`;
+  }
+  ctx.fillText(tail.title, W / 2, 578);
+
+  drawOrnamentRule(ctx, W / 2, 616, 180, theme);
+
+  // Shadow Insight Block
+  const colX = 128;
+  const colW = W - 256;
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = theme.isDark ? theme.copperHi : theme.copperMid;
+  ctx.font = '600 18px "Cinzel", Georgia, serif';
+  drawTrackedLeftText(ctx, 'SHADOW HABIT TO NOTICE', colX, 676, 2.2);
+
+  ctx.fillStyle = theme.ink;
+  ctx.font = '400 24px "Source Sans 3", system-ui, sans-serif';
+  const shadowLines = fitCompleteSentences(ctx, tail.shadowLoop, colW, 3);
+  let yCursor = 716;
+  for (const line of shadowLines) {
+    ctx.fillText(line, colX, yCursor);
+    yCursor += 34;
+  }
+
+  // Hairline divider
+  const stepBoxY = Math.max(844, yCursor + 22);
+  ctx.strokeStyle = theme.ruleStrong;
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(colX, stepBoxY);
+  ctx.lineTo(W - colX, stepBoxY);
+  ctx.stroke();
+
+  // One Step This Week Block
+  ctx.fillStyle = theme.isDark ? theme.sageHi : theme.sageMid;
+  ctx.font = '600 18px "Cinzel", Georgia, serif';
+  drawTrackedLeftText(ctx, 'ONE STEP THIS WEEK', colX, stepBoxY + 42, 2.2);
+
+  ctx.fillStyle = theme.ink;
+  ctx.font = '400 24px "Source Sans 3", system-ui, sans-serif';
+  const weeklyLines = fitCompleteSentences(ctx, tail.weeklyStep, colW, 3);
+  let wY = stepBoxY + 82;
+  for (const line of weeklyLines) {
+    ctx.fillText(line, colX, wY);
+    wY += 34;
+  }
+
+  // Closing Affirmation & Colophon
+  const affY = Math.min(1126, Math.max(wY + 34, 1052));
+  ctx.textAlign = 'center';
+  ctx.fillStyle = theme.isDark ? theme.brassHi : theme.brassLo;
+  ctx.font = 'italic 26px "Cormorant Garamond", Georgia, serif';
+  const affLines = fitCompleteSentences(ctx, `\u201C${tail.affirmation}\u201D`, 800, 2);
+  let aY = affY;
+  for (const line of affLines) {
+    ctx.fillText(line, W / 2, aY);
+    aY += 34;
+  }
+
+  ctx.strokeStyle = theme.ruleStrong;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(150, 1184);
+  ctx.lineTo(W - 150, 1184);
+  ctx.stroke();
+
+  ctx.fillStyle = theme.muted;
+  ctx.font = 'italic 21px "Cormorant Garamond", Georgia, serif';
+  ctx.fillText('Cultural numerology self-reflection keepsake — zero birth dates stored.', W / 2, 1236);
+
+  ctx.fillStyle = theme.isDark ? theme.brassHi : theme.ink;
+  ctx.font = '600 22px "Source Sans 3", system-ui, sans-serif';
+  drawTrackedCenteredText(ctx, 'arcanapair.com', W / 2, 1276, 1.8);
+
+  ctx.restore();
+  return canvas.toDataURL('image/png');
+}
+
+export async function downloadKarmicTailCard(
+  chart: MatrixChart,
+  options?: KarmicTailCardOptions
+): Promise<void> {
+  const dataUrl = await renderKarmicTailCard(chart, 1080, 1350, options);
+  const safeLabel = resolvePrivacySafeSubject(
+    chart,
+    options?.displayName,
+    Boolean(options?.includeDateLabel),
+    'matrix',
+    32
+  );
+  const slug =
+    safeLabel
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 32) || 'matrix';
+  triggerPosterDownload(
+    dataUrl,
+    `arcanapair-karmic-tail-${chart.karmicTail.key}-${slug}-1080x1350.png`
+  );
 }
 
 export function triggerPosterDownload(dataUrl: string, filename: string): void {

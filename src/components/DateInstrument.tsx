@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import type { ClipboardEvent as ReactClipboardEvent } from 'react';
 import { Lock, Minus, Plus, RotateCcw } from 'lucide-react';
 import type { OctagramZone } from './OctagramSvg';
-import { MAX_BIRTH_YEAR, MIN_BIRTH_YEAR } from '../lib/matrix';
+import { MAX_BIRTH_YEAR, MIN_BIRTH_YEAR, validateBirthDate } from '../lib/matrix';
 import { SAMPLE_PERSONAS } from '../data/compatibility';
 import { playDialTick, playPlateReveal, playSwitchDetent } from '../lib/atelierAudio';
 
@@ -25,28 +26,28 @@ export const ARCHIVE_PRESETS: readonly ArchivePreset[] = [
   {
     id: 'kahlo',
     label: 'Frida Kahlo',
-    sublabel: '1907',
+    sublabel: '1907 — Core VI',
     kind: 'solo',
     dateA: { name: 'Frida Kahlo', day: '6', month: '7', year: '1907' },
   },
   {
     id: 'turing',
     label: 'Alan Turing',
-    sublabel: '1912',
+    sublabel: '1912 — Core III',
     kind: 'solo',
     dateA: { name: 'Alan Turing', day: '23', month: '6', year: '1912' },
   },
   {
     id: 'sagan',
     label: 'Carl Sagan',
-    sublabel: '1934',
+    sublabel: '1934 — Core XI',
     kind: 'solo',
     dateA: { name: 'Carl Sagan', day: '9', month: '11', year: '1934' },
   },
   {
     id: 'pair',
     label: 'Claire & Julian',
-    sublabel: 'Pair',
+    sublabel: 'Pair — Shared VIII',
     kind: 'pair',
     dateA: {
       name: SAMPLE_PERSONAS.partnerA.name,
@@ -63,7 +64,7 @@ export const ARCHIVE_PRESETS: readonly ArchivePreset[] = [
   },
 ];
 
-const MONTHS = [
+export const MONTHS = [
   { num: 1, name: 'January', dial: 'Jan', short: 'Jan', roman: 'I' },
   { num: 2, name: 'February', dial: 'Feb', short: 'Feb', roman: 'II' },
   { num: 3, name: 'March', dial: 'March', short: 'Mar', roman: 'III' },
@@ -91,19 +92,439 @@ const ZONES: ReadonlyArray<{
   { id: 'purposes', label: 'Purposes', tone: 'brass' },
 ];
 
-function clampInt(n: number, min: number, max: number): number {
+export function clampInt(n: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, Math.trunc(n)));
 }
 
-function daysInMonth(year: number, month: number): number {
-  const safeYear = Number.isInteger(year) && year >= MIN_BIRTH_YEAR && year <= MAX_BIRTH_YEAR ? year : 2000;
+export function daysInMonth(year: number, month: number): number {
+  const safeYear =
+    Number.isInteger(year) && year >= MIN_BIRTH_YEAR && year <= MAX_BIRTH_YEAR ? year : 2000;
   const safeMonth = clampInt(Number.isInteger(month) ? month : 1, 1, 12);
   return new Date(Date.UTC(safeYear, safeMonth, 0)).getUTCDate();
 }
 
 /**
+ * Matches typed month strings such as "09", "9", "sep", "september", or Roman "ix".
+ */
+export function matchMonthQuery(raw: string): number | null {
+  const cleaned = raw.trim().toLowerCase();
+  if (!cleaned) return null;
+
+  if (/^\d{1,2}$/.test(cleaned)) {
+    const n = Number(cleaned);
+    if (n >= 1 && n <= 12) return n;
+    return null;
+  }
+
+  for (const m of MONTHS) {
+    if (
+      m.name.toLowerCase().startsWith(cleaned) ||
+      m.short.toLowerCase() === cleaned ||
+      m.dial.toLowerCase() === cleaned ||
+      m.roman.toLowerCase() === cleaned
+    ) {
+      return m.num;
+    }
+  }
+  return null;
+}
+
+/**
+ * Parses whole-date pasted strings in ISO, European, US, or written month formats:
+ *   - 1994-09-23 / 1994.09.23 / 1994/09/23
+ *   - 23.09.1994 / 23/09/1994 / 23-09-1994
+ *   - 09/23/1994 / 09-23-1994
+ *   - 23 Sep 1994 / September 23, 1994
+ */
+export function parsePastedBirthDate(
+  raw: string
+): { day: string; month: string; year: string } | null {
+  const text = raw.trim();
+  if (!text) return null;
+
+  // 1. YYYY-MM-DD / YYYY/MM/DD / YYYY.MM.DD
+  const isoMatch = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/.exec(text);
+  if (isoMatch) {
+    const year = Number(isoMatch[1]);
+    const month = Number(isoMatch[2]);
+    const day = Number(isoMatch[3]);
+    if (validateBirthDate(year, month, day).valid) {
+      return { day: String(day), month: String(month), year: String(year) };
+    }
+  }
+
+  // 2. DD.MM.YYYY / DD/MM/YYYY / MM/DD/YYYY / DD-MM-YYYY
+  const dmyMatch = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(text);
+  if (dmyMatch) {
+    const first = Number(dmyMatch[1]);
+    const second = Number(dmyMatch[2]);
+    const year = Number(dmyMatch[3]);
+
+    // Unambiguous MM/DD/YYYY when second > 12 and first <= 12
+    if (first <= 12 && second > 12 && validateBirthDate(year, first, second).valid) {
+      return { day: String(second), month: String(first), year: String(year) };
+    }
+    // Standard DD/MM/YYYY or DD.MM.YYYY
+    if (validateBirthDate(year, second, first).valid) {
+      return { day: String(first), month: String(second), year: String(year) };
+    }
+    // Fallback MM/DD/YYYY
+    if (validateBirthDate(year, first, second).valid) {
+      return { day: String(second), month: String(first), year: String(year) };
+    }
+  }
+
+  // 3. Text month: "23 Sep 1994" or "September 23, 1994"
+  const dayMonYear = /^(\d{1,2})\s+([A-Za-z]+),?\s+(\d{4})$/.exec(text);
+  if (dayMonYear) {
+    const day = Number(dayMonYear[1]);
+    const month = matchMonthQuery(dayMonYear[2]);
+    const year = Number(dayMonYear[3]);
+    if (month && validateBirthDate(year, month, day).valid) {
+      return { day: String(day), month: String(month), year: String(year) };
+    }
+  }
+
+  const monDayYear = /^([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})$/.exec(text);
+  if (monDayYear) {
+    const month = matchMonthQuery(monDayYear[1]);
+    const day = Number(monDayYear[2]);
+    const year = Number(monDayYear[3]);
+    if (month && validateBirthDate(year, month, day).valid) {
+      return { day: String(day), month: String(month), year: String(year) };
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Shared compact zero-friction DD / Month / YYYY input bar with:
+ *   - Auto-select on focus
+ *   - Auto-advance Day (2 digits) -> Month -> Year (4 digits)
+ *   - Whole-date onPaste handler
+ *   - Typeable month ("09", "sep", ArrowUp/Down) + Roman 12-month grid popover (ZERO <select>)
+ */
+export interface SmartDateBarProps {
+  idPrefix: string;
+  fields: DateFields;
+  onChange: (next: DateFields) => void;
+  error?: string | null;
+  showName?: boolean;
+  namePlaceholder?: string;
+  compact?: boolean;
+  popoverPlacement?: 'top' | 'bottom';
+  onCommitComplete?: () => void;
+}
+
+export function SmartDateBar({
+  idPrefix,
+  fields,
+  onChange,
+  error,
+  showName = false,
+  namePlaceholder = 'Name or label (optional)',
+  compact = false,
+  popoverPlacement = 'bottom',
+  onCommitComplete,
+}: SmartDateBarProps) {
+  const [monthOpen, setMonthOpen] = useState(false);
+  const [monthDraft, setMonthDraft] = useState<string | null>(null);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const dayRef = useRef<HTMLInputElement | null>(null);
+  const monthInputRef = useRef<HTMLInputElement | null>(null);
+  const yearRef = useRef<HTMLInputElement | null>(null);
+  const monthPopoverId = useId();
+
+  useEffect(() => {
+    if (!monthOpen) return;
+    const onDown = (event: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) {
+        setMonthOpen(false);
+      }
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMonthOpen(false);
+    };
+    window.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [monthOpen]);
+
+  const monthNum = clampInt(Number(fields.month) || 7, 1, 12);
+  const currentMonth = MONTHS[monthNum - 1] ?? MONTHS[6];
+
+  const handlePaste = (event: ReactClipboardEvent<HTMLInputElement>) => {
+    const pasted = event.clipboardData?.getData('text') ?? '';
+    const parsed = parsePastedBirthDate(pasted);
+    if (!parsed) return;
+    event.preventDefault();
+    playPlateReveal();
+    setMonthDraft(null);
+    setMonthOpen(false);
+    onChange({
+      ...fields,
+      day: parsed.day,
+      month: parsed.month,
+      year: parsed.year,
+    });
+    onCommitComplete?.();
+  };
+
+  const stepDay = (delta: number) => {
+    const yearNum = Number(fields.year) || 1988;
+    const maxDay = daysInMonth(yearNum, monthNum);
+    const cur = clampInt(Number(fields.day) || 1, 1, maxDay);
+    const next = ((cur - 1 + delta + maxDay) % maxDay) + 1;
+    playDialTick();
+    onChange({ ...fields, day: String(next) });
+  };
+
+  const stepMonth = (delta: number) => {
+    const yearNum = Number(fields.year) || 1988;
+    const nextMonth = ((monthNum - 1 + delta + 12) % 12) + 1;
+    const maxDay = daysInMonth(yearNum, nextMonth);
+    const curDay = Number(fields.day) || 1;
+    playDialTick();
+    setMonthDraft(null);
+    onChange({
+      ...fields,
+      month: String(nextMonth),
+      day: curDay > maxDay ? String(maxDay) : fields.day,
+    });
+  };
+
+  const stepYear = (delta: number) => {
+    const cur = clampInt(Number(fields.year) || 1988, MIN_BIRTH_YEAR, MAX_BIRTH_YEAR);
+    const nextYear = clampInt(cur + delta, MIN_BIRTH_YEAR, MAX_BIRTH_YEAR);
+    const maxDay = daysInMonth(nextYear, monthNum);
+    const curDay = Number(fields.day) || 1;
+    playDialTick();
+    onChange({
+      ...fields,
+      year: String(nextYear),
+      day: curDay > maxDay ? String(maxDay) : fields.day,
+    });
+  };
+
+  const handleSelectMonth = (num: number, advanceToYear = true) => {
+    const yearNum = Number(fields.year) || 1988;
+    const maxDay = daysInMonth(yearNum, num);
+    const curDay = Number(fields.day) || 1;
+    playDialTick();
+    setMonthDraft(null);
+    setMonthOpen(false);
+    onChange({
+      ...fields,
+      month: String(num),
+      day: curDay > maxDay ? String(maxDay) : fields.day,
+    });
+    if (advanceToYear) {
+      window.setTimeout(() => {
+        yearRef.current?.focus();
+        yearRef.current?.select();
+      }, 0);
+    }
+  };
+
+  const monthDisplayValue = monthDraft !== null ? monthDraft : compact ? currentMonth.short : currentMonth.name;
+
+  return (
+    <div ref={wrapRef} className="ap-smart-date-wrap">
+      <div className={compact ? 'ap-smart-date-pill is-compact' : 'ap-smart-date-pill'}>
+        <input
+          ref={dayRef}
+          id={`${idPrefix}-day`}
+          type="text"
+          inputMode="numeric"
+          maxLength={2}
+          className="ap-smart-num is-day"
+          aria-label="Birth day (DD)"
+          placeholder="DD"
+          value={fields.day}
+          onFocus={(e) => e.currentTarget.select()}
+          onPaste={handlePaste}
+          onChange={(e) => {
+            const digits = e.target.value.replace(/\D/g, '').slice(0, 2);
+            onChange({ ...fields, day: digits });
+            if (digits.length === 2) {
+              playDialTick();
+              monthInputRef.current?.focus();
+              monthInputRef.current?.select();
+            }
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowUp') {
+              e.preventDefault();
+              stepDay(1);
+            } else if (e.key === 'ArrowDown') {
+              e.preventDefault();
+              stepDay(-1);
+            }
+          }}
+        />
+
+        <span className="ap-dock-slash" aria-hidden="true">/</span>
+
+        <div className="ap-smart-month-box">
+          <input
+            ref={monthInputRef}
+            id={`${idPrefix}-month`}
+            type="text"
+            role="combobox"
+            aria-label="Birth month (type 01-12 or month name, or click to pick)"
+            aria-expanded={monthOpen}
+            aria-controls={monthPopoverId}
+            aria-autocomplete="list"
+            className={compact ? 'ap-smart-month-input is-compact' : 'ap-smart-month-input'}
+            value={monthDisplayValue}
+            onFocus={(e) => {
+              e.currentTarget.select();
+              setMonthOpen(true);
+            }}
+            onClick={() => {
+              setMonthOpen(true);
+            }}
+            onPaste={handlePaste}
+            onChange={(e) => {
+              const raw = e.target.value;
+              setMonthDraft(raw);
+              const matched = matchMonthQuery(raw);
+              if (matched) {
+                const yearNum = Number(fields.year) || 1988;
+                const maxDay = daysInMonth(yearNum, matched);
+                const curDay = Number(fields.day) || 1;
+                onChange({
+                  ...fields,
+                  month: String(matched),
+                  day: curDay > maxDay ? String(maxDay) : fields.day,
+                });
+                const trimmed = raw.trim();
+                const isCompleteNumeric = /^\d{2}$/.test(trimmed) || (/^[2-9]$/.test(trimmed) && trimmed.length === 1);
+                const isThreeLetterText = /^[a-zA-Z]{3,}$/.test(trimmed);
+                if (isCompleteNumeric || isThreeLetterText) {
+                  playDialTick();
+                  setMonthDraft(null);
+                  setMonthOpen(false);
+                  yearRef.current?.focus();
+                  yearRef.current?.select();
+                }
+              }
+            }}
+            onBlur={() => {
+              setMonthDraft(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                stepMonth(1);
+              } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                stepMonth(-1);
+              } else if (e.key === 'Enter') {
+                e.preventDefault();
+                setMonthDraft(null);
+                setMonthOpen(false);
+                yearRef.current?.focus();
+                yearRef.current?.select();
+              } else if (e.key === 'Escape') {
+                setMonthDraft(null);
+                setMonthOpen(false);
+              }
+            }}
+          />
+
+          {monthOpen && (
+            <div
+              id={monthPopoverId}
+              className={
+                popoverPlacement === 'top'
+                  ? 'ap-dock-popover'
+                  : 'ap-dock-popover is-below'
+              }
+              role="dialog"
+              aria-label="Choose birth month"
+            >
+              <div className="ap-month-grid">
+                {MONTHS.map((m) => (
+                  <button
+                    key={m.num}
+                    type="button"
+                    className={m.num === monthNum ? 'ap-month-cell is-active' : 'ap-month-cell'}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => handleSelectMonth(m.num, true)}
+                  >
+                    <span className="ap-month-cell-name">{m.short}</span>
+                    <span className="ap-month-cell-roman">{m.roman}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <span className="ap-dock-slash" aria-hidden="true">/</span>
+
+        <input
+          ref={yearRef}
+          id={`${idPrefix}-year`}
+          type="text"
+          inputMode="numeric"
+          maxLength={4}
+          className="ap-smart-num is-year"
+          aria-label="Birth year (YYYY)"
+          placeholder="YYYY"
+          value={fields.year}
+          onFocus={(e) => e.currentTarget.select()}
+          onPaste={handlePaste}
+          onChange={(e) => {
+            const digits = e.target.value.replace(/\D/g, '').slice(0, 4);
+            onChange({ ...fields, year: digits });
+            if (digits.length === 4) {
+              playDialTick();
+              onCommitComplete?.();
+            }
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowUp') {
+              e.preventDefault();
+              stepYear(1);
+            } else if (e.key === 'ArrowDown') {
+              e.preventDefault();
+              stepYear(-1);
+            }
+          }}
+        />
+      </div>
+
+      {showName && (
+        <input
+          id={`${idPrefix}-name`}
+          type="text"
+          maxLength={36}
+          className="ap-input"
+          style={{ minHeight: '42px', fontSize: '0.88rem' }}
+          aria-label={namePlaceholder}
+          placeholder={namePlaceholder}
+          value={fields.name}
+          onChange={(e) => onChange({ ...fields, name: e.target.value })}
+        />
+      )}
+
+      {error && (
+        <p role="alert" style={{ fontSize: '0.82rem', color: '#F6B092', margin: 0 }}>
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
  * Circular calibrated brass bezel SVG drawn around each horological date dial.
- * Physically rotates smoothly via CSS custom property `--dial-angle` while central numerals stay upright.
  */
 function DialBezelRing({
   ticks,
@@ -149,16 +570,11 @@ function DialBezelRing({
           />
         );
       })}
-      {/* Glowing brass index jewel mounted on the rotating bezel ring */}
       <circle cx={ix} cy={iy} r="2.2" fill="#E2714B" stroke="#F6E2B8" strokeWidth="0.75" />
     </svg>
   );
 }
 
-/**
- * Tracks a continuous cumulative rotation angle for a dial value so wrapping
- * (e.g., Dec -> Jan or 31 -> 1) rotates smoothly forward instead of snapping backward.
- */
 function useContinuousDialAngle(value: number, stepDeg: number, wrapMod?: number): number {
   const stateRef = useRef<{ prev: number; angle: number }>({
     prev: value,
@@ -186,11 +602,6 @@ export interface HorologicalDateDialsProps {
   namePlaceholder?: string;
 }
 
-/**
- * Standalone reusable trio of circular brass-rimmed horological date dials
- * (Day / Month with 12-month matrix popover / Year) plus sleek optional label well.
- * Zero native <select> chrome.
- */
 export function HorologicalDateDials({
   idPrefix,
   fields,
@@ -201,6 +612,8 @@ export function HorologicalDateDials({
 }: HorologicalDateDialsProps) {
   const [monthOpen, setMonthOpen] = useState(false);
   const monthWrapRef = useRef<HTMLDivElement | null>(null);
+  const monthBtnRef = useRef<HTMLButtonElement | null>(null);
+  const yearRef = useRef<HTMLInputElement | null>(null);
   const monthPopoverId = useId();
 
   useEffect(() => {
@@ -234,6 +647,20 @@ export function HorologicalDateDials({
     18
   );
 
+  const handlePaste = (event: ReactClipboardEvent<HTMLInputElement>) => {
+    const pasted = event.clipboardData?.getData('text') ?? '';
+    const parsed = parsePastedBirthDate(pasted);
+    if (!parsed) return;
+    event.preventDefault();
+    playPlateReveal();
+    onChange({
+      ...fields,
+      day: parsed.day,
+      month: parsed.month,
+      year: parsed.year,
+    });
+  };
+
   const stepDay = (delta: number) => {
     let nextDay = numericDay + delta;
     if (nextDay > maxDayForCurrent) nextDay = 1;
@@ -266,6 +693,10 @@ export function HorologicalDateDials({
       day: String(Math.max(1, clampedDay)),
     });
     setMonthOpen(false);
+    window.setTimeout(() => {
+      yearRef.current?.focus();
+      yearRef.current?.select();
+    }, 0);
   };
 
   const stepYear = (delta: number) => {
@@ -283,7 +714,6 @@ export function HorologicalDateDials({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.68rem' }}>
       <div className="ap-dial-trio">
-        {/* Day Horological Dial */}
         <div className="ap-dial-unit">
           <label htmlFor={`${idPrefix}-day`} className="ap-dial-caption">
             Day
@@ -298,10 +728,15 @@ export function HorologicalDateDials({
               maxLength={2}
               className="ap-dial-input"
               value={fields.day}
+              onFocus={(e) => e.currentTarget.select()}
+              onPaste={handlePaste}
               onChange={(e) => {
                 const digits = e.target.value.replace(/\D/g, '').slice(0, 2);
                 if (digits) playDialTick();
                 onChange({ ...fields, day: digits });
+                if (digits.length === 2) {
+                  monthBtnRef.current?.focus();
+                }
               }}
               onKeyDown={(e) => {
                 if (e.key === 'ArrowUp') {
@@ -334,7 +769,6 @@ export function HorologicalDateDials({
           </div>
         </div>
 
-        {/* Month Horological Dial + 12-Month Matrix Popover */}
         <div className="ap-dial-unit" ref={monthWrapRef}>
           <span id={`${idPrefix}-month-label`} className="ap-dial-caption">
             Month
@@ -342,6 +776,7 @@ export function HorologicalDateDials({
           <div className="ap-dial-bezel">
             <DialBezelRing ticks={12} angleDeg={monthAngle} />
             <button
+              ref={monthBtnRef}
               type="button"
               id={`${idPrefix}-month`}
               className="ap-dial-month-trigger"
@@ -413,7 +848,6 @@ export function HorologicalDateDials({
           )}
         </div>
 
-        {/* Year Horological Dial */}
         <div className="ap-dial-unit">
           <label htmlFor={`${idPrefix}-year`} className="ap-dial-caption">
             Year
@@ -421,6 +855,7 @@ export function HorologicalDateDials({
           <div className="ap-dial-bezel">
             <DialBezelRing ticks={20} angleDeg={yearAngle} />
             <input
+              ref={yearRef}
               id={`${idPrefix}-year`}
               type="text"
               inputMode="numeric"
@@ -428,6 +863,8 @@ export function HorologicalDateDials({
               maxLength={4}
               className="ap-dial-input is-year"
               value={fields.year}
+              onFocus={(e) => e.currentTarget.select()}
+              onPaste={handlePaste}
               onChange={(e) => {
                 const digits = e.target.value.replace(/\D/g, '').slice(0, 4);
                 if (digits.length === 4) playDialTick();
@@ -575,13 +1012,11 @@ export function DateInstrument({
 
   return (
     <aside className="ap-console-dock" aria-label="Chart instrument console">
-      {/* Four sculpted brass corner rivets */}
       <span className="ap-rivet is-tl" aria-hidden="true" />
       <span className="ap-rivet is-tr" aria-hidden="true" />
       <span className="ap-rivet is-bl" aria-hidden="true" />
       <span className="ap-rivet is-br" aria-hidden="true" />
 
-      {/* 2x2 Archive Presets */}
       <div className="ap-preset-grid" role="group" aria-label="Public archive chart presets">
         {ARCHIVE_PRESETS.map((preset) => {
           const isActive = activePresetId === preset.id;
@@ -606,7 +1041,6 @@ export function DateInstrument({
 
       <hr className="ap-console-rule" />
 
-      {/* Physical Brass Pill Toggle: Solo Plate | Pair Matrix */}
       <div className="ap-mode-bar" role="group" aria-label="Plate calculation mode">
         <button
           type="button"
@@ -647,7 +1081,6 @@ export function DateInstrument({
         </button>
       </div>
 
-      {/* Partner A / Partner B Sub-Selector when Pair Matrix is active */}
       {mode === 'pair' && (
         <div className="ap-partner-tabs" role="tablist" aria-label="Select partner date to adjust">
           <button
@@ -677,7 +1110,6 @@ export function DateInstrument({
         </div>
       )}
 
-      {/* Three Circular Brass-Rimmed Horological Date Dials */}
       <HorologicalDateDials
         idPrefix={mode === 'pair' ? `pair-${editingPartner.toLowerCase()}` : 'solo-a'}
         fields={activeFields}
@@ -694,10 +1126,8 @@ export function DateInstrument({
 
       <hr className="ap-console-rule" />
 
-      {/* 2x3 Zone Spotlight Explorer (horizontal scrollable pill rail on mobile) */}
       <ZoneSpotlightKeys activeZone={activeZone} onZoneChange={onZoneChange} />
 
-      {/* Local Privacy Lock & Optional Reset */}
       <div className="ap-console-privacy">
         <Lock size={12} strokeWidth={1.8} color="#5DB399" />
         <span>Calculated locally — birth date stays on device</span>

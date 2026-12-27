@@ -1,0 +1,134 @@
+import { useState } from 'react';
+import { Sparkles } from 'lucide-react';
+import { playPlateReveal, playSwitchDetent } from '../lib/atelierAudio';
+import { SmartDateBar, type DateFields } from './DateInstrument';
+
+export interface MobileCastingBarProps {
+  mode: 'solo' | 'pair';
+  onModeChange: (mode: 'solo' | 'pair') => void;
+  dateA: DateFields;
+  dateB: DateFields;
+  onDateAChange: (next: DateFields) => void;
+  onDateBChange: (next: DateFields) => void;
+  errorA?: string | null;
+  errorB?: string | null;
+  onCast?: () => void;
+}
+
+/**
+ * Mobile-only (<= 768px) obsidian-gold Screen-1 casting bar rendered
+ * immediately beneath <Header /> above the Orrery so mobile visitors can
+ * enter or paste their birth date without scrolling below the fold.
+ */
+export function MobileCastingBar({
+  mode,
+  onModeChange,
+  dateA,
+  dateB,
+  onDateAChange,
+  onDateBChange,
+  errorA,
+  errorB,
+  onCast,
+}: MobileCastingBarProps) {
+  const [slot, setSlot] = useState<'A' | 'B'>('A');
+  const activeFields = mode === 'pair' && slot === 'B' ? dateB : dateA;
+  const activeError = mode === 'pair' && slot === 'B' ? errorB : errorA;
+  const handleActiveChange = mode === 'pair' && slot === 'B' ? onDateBChange : onDateAChange;
+
+  const handleCastClick = () => {
+    playPlateReveal();
+    onCast?.();
+    const orrery = document.querySelector('.ap-orrery-frame');
+    if (orrery) {
+      orrery.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  };
+
+  return (
+    <div className="ap-mobile-casting-bar no-print" role="region" aria-label="Quick birth date casting bar">
+      <div className="ap-mobile-casting-top">
+        <div className="ap-mobile-mode-pill" role="tablist" aria-label="Casting mode">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'solo'}
+            className={mode === 'solo' ? 'ap-mobile-mode-btn is-active' : 'ap-mobile-mode-btn'}
+            onClick={() => {
+              if (mode !== 'solo') {
+                playSwitchDetent();
+                onModeChange('solo');
+              }
+            }}
+          >
+            Solo
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'pair'}
+            className={mode === 'pair' ? 'ap-mobile-mode-btn is-active' : 'ap-mobile-mode-btn'}
+            onClick={() => {
+              if (mode !== 'pair') {
+                playSwitchDetent();
+                onModeChange('pair');
+              }
+            }}
+          >
+            Pair
+          </button>
+        </div>
+
+        {mode === 'pair' && (
+          <div className="ap-mobile-slot-pill" role="tablist" aria-label="Select partner date">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={slot === 'A'}
+              className={slot === 'A' ? 'ap-mobile-slot-btn is-a' : 'ap-mobile-slot-btn'}
+              onClick={() => {
+                playSwitchDetent();
+                setSlot('A');
+              }}
+            >
+              A
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={slot === 'B'}
+              className={slot === 'B' ? 'ap-mobile-slot-btn is-b' : 'ap-mobile-slot-btn'}
+              onClick={() => {
+                playSwitchDetent();
+                setSlot('B');
+              }}
+            >
+              B
+            </button>
+          </div>
+        )}
+
+        <button
+          type="button"
+          className="ap-mobile-cast-btn"
+          onClick={handleCastClick}
+        >
+          <Sparkles size={14} strokeWidth={1.8} />
+          <span>Cast</span>
+        </button>
+      </div>
+
+      <div className="ap-mobile-casting-date">
+        <SmartDateBar
+          idPrefix={`mobile-${mode}-${slot.toLowerCase()}`}
+          fields={activeFields}
+          onChange={handleActiveChange}
+          error={activeError}
+          compact
+          popoverPlacement="bottom"
+          onCommitComplete={onCast}
+        />
+      </div>
+    </div>
+  );
+}

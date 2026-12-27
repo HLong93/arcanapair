@@ -1,5 +1,5 @@
-import { useEffect, useMemo } from 'react';
-import { Check, ExternalLink, ShieldCheck, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Check, ExternalLink, Gift, ShieldCheck, X } from 'lucide-react';
 import type { CheckoutSku } from '../types/matrix';
 import {
   getCheckoutConfig,
@@ -25,7 +25,10 @@ export function CheckoutModal({
   onUnlocked,
   onSelectSample,
 }: CheckoutModalProps) {
+  const [giftConfirmed, setGiftConfirmed] = useState(false);
+
   useEffect(() => {
+    setGiftConfirmed(false);
     if (!sku) return;
     startCheckout(sku, contextLabel);
     const onKeyDown = (event: KeyboardEvent) => {
@@ -41,13 +44,21 @@ export function CheckoutModal({
 
   const item = SKU_CATALOG[sku];
   const isCouples = sku === 'couples';
+  const isFamily = sku === 'family';
   const targetUrl = config.urls[sku];
   const isRedirect = config.isLiveCheckout && Boolean(targetUrl);
   const supportEmail = config.supportEmail || 'hello@arcanapair.com';
 
   const handleDemoUnlock = () => {
     unlockDemoReport(sku);
-    onUnlocked(sku);
+    if (isFamily) {
+      setGiftConfirmed(true);
+      window.setTimeout(() => {
+        onUnlocked(sku);
+      }, 900);
+    } else {
+      onUnlocked(sku);
+    }
   };
 
   return (
@@ -68,16 +79,26 @@ export function CheckoutModal({
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
             {isCouples ? (
               <WaxSealSvg size={54} variant="crimson" monogram="II" />
+            ) : isFamily ? (
+              <WaxSealSvg size={54} variant="copper" monogram="V" />
             ) : (
               <div className="ap-drawer-sigil" style={{ width: 52, height: 52 }} aria-hidden="true">
                 <ArcanaSigil number={4} size={32} tone="brass" decorative />
               </div>
             )}
             <div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.45rem', marginBottom: '0.18rem' }}>
+                {item.badge && (
+                  <span className="ap-edition-badge-crimson">{item.badge}</span>
+                )}
+                {item.savingsLabel && (
+                  <span className="ap-edition-badge-save">{item.savingsLabel}</span>
+                )}
+              </div>
               <h2 id="checkout-modal-title" style={{ fontSize: '1.72rem', color: 'var(--ivory)' }}>
                 {item.title}
               </h2>
-              <p style={{ fontSize: '0.9rem', marginTop: '0.16rem' }}>
+              <p style={{ fontSize: '0.9rem', marginTop: '0.14rem' }}>
                 {contextLabel ? `Prepared for ${contextLabel}` : 'Complete archival print-ready monograph edition'}
               </p>
             </div>
@@ -86,6 +107,7 @@ export function CheckoutModal({
           <button
             type="button"
             className="ap-icon-close"
+            style={{ minWidth: '40px', minHeight: '40px' }}
             onClick={onClose}
             aria-label="Close collector edition checkout"
           >
@@ -98,8 +120,9 @@ export function CheckoutModal({
             display: 'flex',
             alignItems: 'baseline',
             justifyContent: 'space-between',
-            gap: '1rem',
-            padding: '0.9rem 1.05rem',
+            flexWrap: 'wrap',
+            gap: '0.85rem 1rem',
+            padding: '0.95rem 1.05rem',
             borderRadius: '10px',
             background: 'rgba(6, 11, 10, 0.85)',
             border: '1px solid var(--gold-hairline-strong)',
@@ -107,7 +130,7 @@ export function CheckoutModal({
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
             <span style={{ fontSize: '0.92rem', color: 'var(--ivory)', fontWeight: 500 }}>
-              One-time purchase — no subscription
+              One-time collector purchase — never auto-renews
             </span>
             <span
               style={{
@@ -119,12 +142,17 @@ export function CheckoutModal({
               }}
             >
               <ShieldCheck size={14} strokeWidth={1.8} />
-              Backed by our 7-day refund policy
+              Covered by our 7-day refund policy
             </span>
           </div>
-          <strong className="ap-edition-price" style={{ color: 'var(--gold-bright)' }}>
-            {item.formattedPrice}
-          </strong>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem' }}>
+            {item.anchorPriceUsd && (
+              <span className="ap-price-anchor tabular">${item.anchorPriceUsd.toFixed(2)}</span>
+            )}
+            <strong className="ap-edition-price" style={{ color: 'var(--gold-bright)' }}>
+              {item.formattedPrice}
+            </strong>
+          </div>
         </div>
 
         <ul className="ap-edition-list" style={{ color: 'var(--ivory)' }}>
@@ -135,6 +163,23 @@ export function CheckoutModal({
             </li>
           ))}
         </ul>
+
+        {isFamily && (
+          <div
+            className="ap-v3-inlay is-emerald"
+            style={{ display: 'flex', alignItems: 'flex-start', gap: '0.65rem' }}
+          >
+            <Gift size={18} strokeWidth={1.8} color="#F2D9A2" style={{ flexShrink: 0, marginTop: '0.15rem' }} />
+            <div style={{ fontSize: '0.85rem', color: 'var(--ivory-muted)' }}>
+              <strong style={{ color: 'var(--gold-bright)', display: 'block', marginBottom: '0.15rem' }}>
+                Includes Printable Gift Keepsake Certificate
+              </strong>
+              {giftConfirmed
+                ? 'Family & Circle Pass unlocked — Gift Keepsake Certificate and all 5-Chart Personal, Couples, and Child Matrix Folios are now open in this browser.'
+                : 'Unlocks Personal, Couples, and Child Matrix monographs together across up to 5 charts in your local Vault, with a printable keepsake presentation page.'}
+            </div>
+          </div>
+        )}
 
         {isRedirect && targetUrl ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', paddingTop: '0.25rem' }}>
@@ -180,7 +225,7 @@ export function CheckoutModal({
 
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
               <button type="button" className="ap-btn ap-btn-wax" onClick={handleDemoUnlock}>
-                Unlock complete edition locally
+                {giftConfirmed ? 'Unlocked — opening folio...' : 'Unlock complete edition locally'}
               </button>
               <button
                 type="button"

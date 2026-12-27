@@ -446,3 +446,65 @@ export function playOrbitMerge(): void {
     // Graceful no-op.
   }
 }
+
+/**
+ * Soft cloth-bound hardcover lift and heavy cotton rag page turn (~140ms) when opening the Collector Monograph.
+ */
+export function playBookOpen(): void {
+  if (!isAcousticsEnabled()) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  try {
+    const now = ctx.currentTime;
+
+    // 1. Soft woven linen-cover hinge & cotton rag page whisper
+    const duration = 0.145;
+    const sampleCount = Math.max(1, Math.floor(ctx.sampleRate * duration));
+    const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < sampleCount; i += 1) {
+      const t = i / sampleCount;
+      const env = Math.sin(Math.PI * t) * Math.pow(1 - t * 0.65, 1.4);
+      data[i] = (Math.random() * 2 - 1) * env;
+    }
+
+    const whisper = ctx.createBufferSource();
+    whisper.buffer = buffer;
+
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(680, now);
+    bp.frequency.exponentialRampToValueAtTime(1320, now + 0.065);
+    bp.frequency.exponentialRampToValueAtTime(540, now + duration);
+    bp.Q.setValueAtTime(1.5, now);
+
+    const whisperGain = ctx.createGain();
+    whisperGain.gain.setValueAtTime(0.0001, now);
+    whisperGain.gain.linearRampToValueAtTime(0.032, now + 0.032);
+    whisperGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    whisper.connect(bp);
+    bp.connect(whisperGain);
+    whisperGain.connect(ctx.destination);
+    whisper.start(now);
+
+    // 2. Gentle damped cloth spine settle thump
+    const spine = ctx.createOscillator();
+    spine.type = 'sine';
+    spine.frequency.setValueAtTime(102, now + 0.02);
+    spine.frequency.exponentialRampToValueAtTime(62, now + 0.11);
+
+    const spineGain = ctx.createGain();
+    spineGain.gain.setValueAtTime(0.0001, now + 0.02);
+    spineGain.gain.linearRampToValueAtTime(0.028, now + 0.035);
+    spineGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+
+    spine.connect(spineGain);
+    spineGain.connect(ctx.destination);
+    spine.start(now + 0.02);
+    spine.stop(now + 0.13);
+  } catch {
+    // Graceful no-op.
+  }
+}

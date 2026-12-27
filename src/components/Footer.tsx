@@ -15,15 +15,15 @@ export function Footer({ onNavigate }: FooterProps) {
     if (hash) {
       window.setTimeout(() => {
         document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' });
-      }, 50);
+      }, 60);
     }
   };
 
   return (
     <footer className="ap-footer no-print">
       <div className="ap-shell">
-        <div className="ap-footer-grid">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem', maxWidth: '52ch' }}>
+        <div className="ap-footer-grid ap-footer-grid-4">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem', maxWidth: '46ch' }}>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
               <BrandMark size={22} />
               <span
@@ -34,9 +34,9 @@ export function Footer({ onNavigate }: FooterProps) {
               </span>
             </div>
             <p style={{ fontSize: '0.88rem', lineHeight: 1.62 }}>
-              Cultural numerology and self-reflection atelier built on the 22 Arcana Destiny Matrix.
-              Every Rule v1.0 reduction executes locally inside your browser. Birth dates never leave
-              this device, and wax-sealed partner links carry only four derived vertices inside the URL fragment.
+              Cultural numerology and self-reflection atelier built on the 39-node 22 Arcana Destiny Matrix.
+              Every Rule v1.1 reduction and Saved Vault entry stays strictly inside your browser. Wax-sealed
+              partner links share only four derived vertices inside the URL fragment.
             </p>
             <p style={{ fontSize: '0.84rem' }}>
               Support and 7-day refund requests:{' '}
@@ -47,11 +47,37 @@ export function Footer({ onNavigate }: FooterProps) {
           </div>
 
           <div>
-            <h3 className="ap-footer-heading">Atelier</h3>
+            <h3 className="ap-footer-heading">Calculators</h3>
             <ul className="ap-footer-links">
               <li>
                 <a href="/" onClick={(e) => go(e, '/')}>
                   Celestial Orrery
+                </a>
+              </li>
+              <li>
+                <a href="/compatibility" onClick={(e) => go(e, '/compatibility')}>
+                  Couples Compatibility
+                </a>
+              </li>
+              <li>
+                <a href="/karmic-tail" onClick={(e) => go(e, '/karmic-tail')}>
+                  Karmic Tail Archive
+                </a>
+              </li>
+              <li>
+                <a href="/child-matrix" onClick={(e) => go(e, '/child-matrix')}>
+                  Child Matrix
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 className="ap-footer-heading">Library &amp; Folios</h3>
+            <ul className="ap-footer-links">
+              <li>
+                <a href="/arcana" onClick={(e) => go(e, '/arcana')}>
+                  22 Major Arcana
                 </a>
               </li>
               <li>
@@ -61,7 +87,7 @@ export function Footer({ onNavigate }: FooterProps) {
               </li>
               <li>
                 <a href="/methodology" onClick={(e) => go(e, '/methodology')}>
-                  Rule v1.0 Methodology
+                  Rule v1.1 Methodology
                 </a>
               </li>
             </ul>
@@ -77,7 +103,7 @@ export function Footer({ onNavigate }: FooterProps) {
               </li>
               <li>
                 <a href="/legal#privacy" onClick={(e) => go(e, '/legal', 'privacy')}>
-                  Privacy Policy
+                  Privacy &amp; Local Vault
                 </a>
               </li>
               <li>
@@ -98,7 +124,7 @@ export function Footer({ onNavigate }: FooterProps) {
           <span>
             Cultural numerology for reflection only. Not medical, legal, financial, or relationship-crisis advice.
           </span>
-          <span className="tabular">© {new Date().getFullYear()} ArcanaPair — Rule v1.0</span>
+          <span className="tabular">© {new Date().getFullYear()} ArcanaPair — Rule v1.1</span>
         </div>
       </div>
     </footer>

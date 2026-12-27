@@ -1,0 +1,574 @@
+/* ArcanaPair V5 — 3D Gold-Foil Collectible Arcana Cards (rAF-damped CSS vars, 0 re-renders) */
+
+.ap-foil-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ap-foil-wrap[data-size='hero'] {
+  width: min(296px, 100%);
+}
+
+.ap-foil-wrap[data-size='spread'] {
+  width: min(232px, 100%);
+}
+
+.ap-foil-wrap[data-size='compact'] {
+  width: min(196px, 100%);
+}
+
+.ap-foil-eyebrow {
+  font-family: var(--font-sans, 'Source Sans 3', system-ui, sans-serif);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: rgba(234, 214, 174, 0.82);
+  text-align: center;
+  line-height: 1.25;
+}
+
+.ap-foil-scene {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 260 / 360;
+  perspective: 1350px;
+  cursor: pointer;
+  outline: none;
+  --card-rx: 0deg;
+  --card-ry: 0deg;
+  --card-scale: 1;
+  --glint-x: 38%;
+  --glint-y: 34%;
+  --sheen-bg-x: 42%;
+  --sheen-bg-y: 44%;
+  --sheen-angle: 126deg;
+  --sheen-opacity: 0.58;
+  --glint-opacity: 0.34;
+  transform: rotateZ(var(--ap-rest-tilt, 0deg));
+  transition:
+    transform 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 420ms ease;
+  will-change: transform;
+}
+
+.ap-foil-scene:hover {
+  transform: rotateZ(var(--ap-hover-tilt, 0deg)) translateY(-6px);
+}
+
+.ap-foil-scene.is-flipped {
+  transform: rotateZ(0deg) translateY(-4px);
+}
+
+.ap-foil-scene:focus-visible .ap-foil-card-shell {
+  box-shadow:
+    0 0 0 2px #0a110f,
+    0 0 0 4px #e5c47f,
+    0 28px 60px -14px rgba(0, 0, 0, 0.78);
+}
+
+.ap-foil-tilt {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--card-rx, 0deg)) rotateY(var(--card-ry, 0deg)) scale(var(--card-scale, 1));
+  will-change: transform;
+}
+
+.ap-foil-flipper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 640ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.ap-foil-scene.is-flipped .ap-foil-flipper {
+  transform: rotateY(180deg);
+}
+
+.ap-foil-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 13px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+}
+
+.ap-foil-card-shell {
+  box-shadow:
+    0 30px 64px -16px rgba(0, 0, 0, 0.78),
+    0 12px 26px -8px rgba(0, 0, 0, 0.54),
+    0 0 0 1px rgba(226, 194, 130, 0.24),
+    inset 0 1px 0 rgba(255, 245, 214, 0.22);
+  transition: box-shadow 360ms ease;
+}
+
+.ap-foil-scene:hover .ap-foil-card-shell {
+  box-shadow:
+    0 38px 76px -14px rgba(0, 0, 0, 0.84),
+    0 14px 32px -8px rgba(0, 0, 0, 0.58),
+    0 0 28px -6px rgba(217, 179, 114, 0.24),
+    0 0 0 1px rgba(242, 214, 152, 0.42),
+    inset 0 1px 0 rgba(255, 246, 219, 0.34);
+}
+
+.ap-foil-face-front {
+  transform: rotateY(0deg);
+}
+
+.ap-foil-face-back {
+  transform: rotateY(180deg);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Live diagonal 24k metallic gold specular sheen overlay */
+.ap-foil-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: 13px;
+  pointer-events: none;
+  background-image: linear-gradient(
+    var(--sheen-angle, 126deg),
+    transparent 16%,
+    rgba(246, 224, 168, 0.05) 33%,
+    rgba(255, 241, 198, 0.24) 47%,
+    rgba(255, 250, 232, 0.42) 51%,
+    rgba(225, 186, 116, 0.16) 56%,
+    transparent 74%
+  );
+  background-size: 220% 220%;
+  background-position: var(--sheen-bg-x, 42%) var(--sheen-bg-y, 44%);
+  mix-blend-mode: screen;
+  opacity: var(--sheen-opacity, 0.56);
+}
+
+.ap-foil-finish-ivory-gold .ap-foil-sheen {
+  background-image: linear-gradient(
+    var(--sheen-angle, 126deg),
+    transparent 20%,
+    rgba(235, 211, 158, 0.1) 38%,
+    rgba(248, 234, 198, 0.28) 49%,
+    rgba(196, 152, 74, 0.18) 55%,
+    transparent 74%
+  );
+  mix-blend-mode: soft-light;
+}
+
+/* Cursor-tracking metallic hot-foil point catchlight */
+.ap-foil-glint {
+  position: absolute;
+  inset: 0;
+  border-radius: 13px;
+  pointer-events: none;
+  background: radial-gradient(
+    circle 155px at var(--glint-x, 38%) var(--glint-y, 34%),
+    rgba(255, 245, 206, 0.24) 0%,
+    rgba(217, 179, 114, 0.09) 42%,
+    transparent 74%
+  );
+  mix-blend-mode: color-dodge;
+  opacity: var(--glint-opacity, 0.38);
+}
+
+.ap-foil-finish-ivory-gold .ap-foil-glint {
+  background: radial-gradient(
+    circle 150px at var(--glint-x, 38%) var(--glint-y, 34%),
+    rgba(248, 232, 190, 0.28) 0%,
+    rgba(186, 142, 68, 0.1) 44%,
+    transparent 74%
+  );
+  mix-blend-mode: soft-light;
+}
+
+/* Ceremonial 680ms diagonal liquid-gold glint sweep when Arcana changes */
+.ap-foil-ceremony-sweep {
+  position: absolute;
+  inset: -40%;
+  pointer-events: none;
+  background: linear-gradient(
+    118deg,
+    transparent 34%,
+    rgba(245, 221, 160, 0.14) 44%,
+    rgba(255, 249, 224, 0.58) 50%,
+    rgba(217, 175, 102, 0.24) 56%,
+    transparent 66%
+  );
+  mix-blend-mode: screen;
+  transform: translate3d(-95%, -30%, 0);
+  animation: apFoilCeremonySweep 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.ap-foil-finish-ivory-gold .ap-foil-ceremony-sweep {
+  mix-blend-mode: soft-light;
+}
+
+@keyframes apFoilCeremonySweep {
+  0% {
+    transform: translate3d(-95%, -28%, 0);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  82% {
+    opacity: 0.92;
+  }
+  100% {
+    transform: translate3d(105%, 30%, 0);
+    opacity: 0;
+  }
+}
+
+/* Ultra-subtle engraved corner turn glyph */
+.ap-foil-corner-turn {
+  position: absolute;
+  right: 19px;
+  bottom: 19px;
+  width: 14px;
+  height: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #e4c686;
+  opacity: 0.45;
+  pointer-events: none;
+  transition:
+    opacity 220ms ease,
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ap-foil-corner-turn.is-top {
+  top: 19px;
+  bottom: auto;
+}
+
+.ap-foil-finish-ivory-gold .ap-foil-corner-turn {
+  color: #6e4e1b;
+}
+
+.ap-foil-scene:hover:not(.is-flipped) .ap-foil-corner-turn,
+.ap-foil-scene:focus-visible:not(.is-flipped) .ap-foil-corner-turn {
+  opacity: 0.9;
+  transform: rotate(24deg) scale(1.06);
+}
+
+/* Back Face Bookplate Styling */
+.ap-foil-back-plate {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 0.82rem 0.82rem 0.72rem;
+  box-sizing: border-box;
+  border-radius: 13px;
+}
+
+.ap-foil-wrap[data-size='spread'] .ap-foil-back-plate {
+  padding: 0.72rem 0.72rem 0.66rem;
+}
+
+.ap-foil-wrap[data-size='compact'] .ap-foil-back-plate {
+  padding: 0.38rem 0.38rem 0.36rem;
+}
+
+.ap-foil-back-obsidian-gold {
+  background: linear-gradient(155deg, #1b1e1b 0%, #121513 55%, #0c0f0e 100%);
+  color: #efe7d8;
+  --ap-back-border: rgba(217, 179, 114, 0.42);
+  --ap-back-border-soft: rgba(217, 179, 114, 0.2);
+  --ap-back-accent: #e5c687;
+  --ap-back-muted: #bdb4a4;
+  --ap-back-btn-bg: rgba(217, 179, 114, 0.11);
+  --ap-back-btn-hover: rgba(217, 179, 114, 0.22);
+}
+
+.ap-foil-back-copper-espresso {
+  background: linear-gradient(155deg, #37251c 0%, #261913 55%, #1a100c 100%);
+  color: #f3e6da;
+  --ap-back-border: rgba(217, 165, 118, 0.44);
+  --ap-back-border-soft: rgba(217, 165, 118, 0.22);
+  --ap-back-accent: #ecc297;
+  --ap-back-muted: #c8b2a0;
+  --ap-back-btn-bg: rgba(217, 165, 118, 0.12);
+  --ap-back-btn-hover: rgba(217, 165, 118, 0.24);
+}
+
+.ap-foil-back-emerald-gold {
+  background: linear-gradient(155deg, #213830 0%, #162822 55%, #0f1d18 100%);
+  color: #eff0e6;
+  --ap-back-border: rgba(218, 194, 134, 0.44);
+  --ap-back-border-soft: rgba(218, 194, 134, 0.22);
+  --ap-back-accent: #ebd49a;
+  --ap-back-muted: #b6c2ba;
+  --ap-back-btn-bg: rgba(218, 194, 134, 0.12);
+  --ap-back-btn-hover: rgba(218, 194, 134, 0.24);
+}
+
+.ap-foil-back-ivory-gold {
+  background: linear-gradient(155deg, #efe7d5 0%, #e5d8bd 58%, #d7c5a5 100%);
+  color: #211a12;
+  box-shadow: inset 0 0 0 5px #b98d46;
+  --ap-back-border: rgba(124, 88, 32, 0.56);
+  --ap-back-border-soft: rgba(124, 88, 32, 0.26);
+  --ap-back-accent: #5e4114;
+  --ap-back-muted: #554736;
+  --ap-back-btn-bg: rgba(124, 88, 32, 0.12);
+  --ap-back-btn-hover: rgba(124, 88, 32, 0.22);
+}
+
+.ap-foil-back-frame {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--ap-back-border);
+  border-radius: 7px;
+  padding: 0.68rem 0.72rem 0.58rem;
+  position: relative;
+}
+
+.ap-foil-wrap[data-size='spread'] .ap-foil-back-frame {
+  padding: 0.56rem 0.6rem 0.5rem;
+}
+
+.ap-foil-wrap[data-size='compact'] .ap-foil-back-frame {
+  padding: 0.36rem 0.44rem 0.34rem;
+}
+
+.ap-foil-back-frame::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px solid var(--ap-back-border-soft);
+  border-radius: 5px;
+  pointer-events: none;
+}
+
+.ap-foil-back-head {
+  text-align: center;
+  padding-bottom: 0.42rem;
+  border-bottom: 1px solid var(--ap-back-border-soft);
+  margin-bottom: 0.48rem;
+  flex-shrink: 0;
+}
+
+.ap-foil-wrap[data-size='compact'] .ap-foil-back-head {
+  padding-bottom: 0.22rem;
+  margin-bottom: 0.22rem;
+}
+
+.ap-foil-back-title {
+  font-family: var(--font-lapidary, 'Cinzel', 'Cormorant Garamond', Georgia, serif);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--ap-back-accent);
+  line-height: 1.24;
+}
+
+.ap-foil-wrap[data-size='compact'] .ap-foil-back-title {
+  font-size: 0.64rem;
+  letter-spacing: 0.04em;
+  line-height: 1.18;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ap-foil-back-keyword {
+  font-family: var(--font-display, 'Cormorant Garamond', Georgia, serif);
+  font-style: italic;
+  font-size: 0.82rem;
+  color: var(--ap-back-muted);
+  margin-top: 0.08rem;
+  line-height: 1.18;
+}
+
+.ap-foil-wrap[data-size='compact'] .ap-foil-back-keyword {
+  font-size: 0.7rem;
+  margin-top: 0.04rem;
+}
+
+.ap-foil-back-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 0.44rem;
+}
+
+.ap-foil-wrap[data-size='compact'] .ap-foil-back-scroll {
+  gap: 0.22rem;
+}
+
+.ap-foil-back-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.ap-foil-wrap[data-size='compact'] .ap-foil-back-block {
+  gap: 0.05rem;
+}
+
+.ap-foil-back-label {
+  font-family: var(--font-sans, 'Source Sans 3', system-ui, sans-serif);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ap-back-accent);
+}
+
+.ap-foil-wrap[data-size='compact'] .ap-foil-back-label {
+  font-size: 0.55rem;
+  letter-spacing: 0.06em;
+}
+
+.ap-foil-back-copy {
+  font-family: var(--font-sans, 'Source Sans 3', system-ui, sans-serif);
+  font-size: 0.75rem;
+  line-height: 1.36;
+  color: inherit;
+  opacity: 0.92;
+  margin: 0;
+}
+
+.ap-foil-wrap[data-size='spread'] .ap-foil-back-copy {
+  font-size: 0.72rem;
+  line-height: 1.33;
+}
+
+.ap-foil-wrap[data-size='compact'] .ap-foil-back-copy {
+  font-size: 0.64rem;
+  line-height: 1.22;
+}
+
+.ap-foil-back-prompt {
+  font-family: var(--font-display, 'Cormorant Garamond', Georgia, serif);
+  font-style: italic;
+  font-size: 0.86rem;
+  line-height: 1.3;
+  color: var(--ap-back-accent);
+  margin: 0;
+}
+
+.ap-foil-wrap[data-size='spread'] .ap-foil-back-prompt {
+  font-size: 0.82rem;
+  line-height: 1.28;
+}
+
+.ap-foil-wrap[data-size='compact'] .ap-foil-back-prompt {
+  font-size: 0.7rem;
+  line-height: 1.2;
+}
+
+.ap-foil-back-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem;
+  padding-top: 0.36rem;
+  margin-top: 0.28rem;
+  border-top: 1px solid var(--ap-back-border-soft);
+  flex-shrink: 0;
+  position: relative;
+  z-index: 2;
+}
+
+.ap-foil-wrap[data-size='compact'] .ap-foil-back-actions {
+  padding-top: 0.24rem;
+  margin-top: 0.2rem;
+  gap: 0.22rem;
+}
+
+.ap-foil-action-btn {
+  appearance: none;
+  border: 1px solid var(--ap-back-border);
+  background: var(--ap-back-btn-bg);
+  color: var(--ap-back-accent);
+  border-radius: 5px;
+  padding: 0.26rem 0.56rem;
+  min-height: 40px;
+  min-width: 40px;
+  font-family: var(--font-sans, 'Source Sans 3', system-ui, sans-serif);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease;
+}
+
+.ap-foil-wrap[data-size='compact'] .ap-foil-action-btn {
+  font-size: 0.66rem;
+  padding: 0.22rem 0.44rem;
+  min-height: 40px;
+  min-width: 40px;
+}
+
+.ap-foil-action-btn:hover {
+  background: var(--ap-back-btn-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ap-foil-scene,
+  .ap-foil-scene:hover,
+  .ap-foil-scene.is-flipped {
+    transform: rotateZ(var(--ap-rest-tilt, 0deg));
+    transition: none;
+  }
+
+  .ap-foil-tilt {
+    transform: none !important;
+    transition: none;
+  }
+
+  .ap-foil-flipper {
+    transform: none !important;
+    transition: none;
+  }
+
+  .ap-foil-face-front {
+    opacity: 1;
+    transition: opacity 200ms ease;
+    pointer-events: auto;
+  }
+
+  .ap-foil-face-back {
+    transform: none;
+    opacity: 0;
+    transition: opacity 200ms ease;
+    pointer-events: none;
+  }
+
+  .ap-foil-scene.is-flipped .ap-foil-face-front {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .ap-foil-scene.is-flipped .ap-foil-face-back {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .ap-foil-ceremony-sweep {
+    display: none;
+  }
+}

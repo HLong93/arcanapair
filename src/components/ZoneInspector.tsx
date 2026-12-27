@@ -198,6 +198,16 @@ export function ZoneInspector({
           prose: personalPurpose.purposeTheme,
           inspectId: 'personalPurpose',
         };
+      case 'ancestral': {
+        const sArcana = getArcana(chart.nodes.S.value);
+        return {
+          sigilNumber: sArcana.number,
+          sigilTone: 'brass',
+          title: `Ancestral Lineage — ${sArcana.roman} ${sArcana.title}`,
+          prose: `Paternal triads ${chart.ancestralTriads.paternalSpiritual.join('-')} and ${chart.ancestralTriads.paternalMaterial.join('-')} meet maternal lines ${chart.ancestralTriads.maternalSpiritual.join('-')} and ${chart.ancestralTriads.maternalMaterial.join('-')} around lineage center ${chart.nodes.S.value}.`,
+          inspectId: 'S',
+        };
+      }
       case 'core':
       case 'all':
       default:
@@ -258,6 +268,12 @@ export function ZoneInspector({
       zone: 'purposes',
       label: 'Purposes',
       valueText: `${chart.nodes.personalPurpose.value} / ${chart.nodes.socialPurpose.value} / ${chart.nodes.spiritualPurpose.value}`,
+    },
+    {
+      nodeId: 'S',
+      zone: 'ancestral',
+      label: 'Ancestral lines',
+      valueText: `${chart.nodes.F.value}-${chart.nodes.F1.value}-${chart.nodes.F2.value} | ${chart.nodes.G.value}-${chart.nodes.G1.value}-${chart.nodes.G2.value}`,
     },
   ];
 

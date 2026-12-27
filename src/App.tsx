@@ -1,34 +1,117 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { CheckoutSku, MatrixChart, NodeId } from './types/matrix';
-import { computeSoloMatrix } from './lib/matrix';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import type {
+  ArcanaNumber,
+  BirthDateInput,
+  CheckoutSku,
+  MatrixChart,
+  NodeId,
+  SavedChartRecord,
+} from './types/matrix';
+import { computeSoloMatrix, parseBirthDateIso } from './lib/matrix';
 import { parseInviteHash, type ParseInviteResult } from './lib/invite';
 import { trackEvent } from './lib/analytics';
+import { applyRouteSeo } from './lib/seo';
+import { listSavedCharts } from './lib/vault';
 import { Header, type AppRoute } from './components/Header';
 import { Footer } from './components/Footer';
-import { FormulaDrawer } from './components/FormulaDrawer';
-import { InvitePanel } from './components/InvitePanel';
-import { PosterExport } from './components/PosterExport';
-import { CheckoutModal } from './components/CheckoutModal';
-import { HomePage } from './views/HomePage';
-import { SampleReportPage } from './views/SampleReportPage';
-import { MethodologyPage } from './views/MethodologyPage';
-import { LegalPage } from './views/LegalPage';
+import { HomePage, type ExternalVaultLoad } from './pages/HomePage';
 import type { PosterEdition } from './lib/posterCanvas';
+import type { DateFields } from './components/DateInstrument';
+
+// Lazy-loaded non-home routes for <= 220 kB entry JS
+const CompatibilityPage = lazy(() =>
+  import('./pages/CompatibilityPage').then((m) => ({ default: m.CompatibilityPage }))
+);
+const KarmicTailPage = lazy(() =>
+  import('./pages/KarmicTailPage').then((m) => ({ default: m.KarmicTailPage }))
+);
+const ChildMatrixPage = lazy(() =>
+  import('./pages/ChildMatrixPage').then((m) => ({ default: m.ChildMatrixPage }))
+);
+const ArcanaLibraryPage = lazy(() =>
+  import('./pages/ArcanaLibraryPage').then((m) => ({ default: m.ArcanaLibraryPage }))
+);
+const ArcanaDetailPage = lazy(() =>
+  import('./pages/ArcanaDetailPage').then((m) => ({ default: m.ArcanaDetailPage }))
+);
+const SampleReportPage = lazy(() =>
+  import('./pages/SampleReportPage').then((m) => ({ default: m.SampleReportPage }))
+);
+const MethodologyPage = lazy(() =>
+  import('./pages/MethodologyPage').then((m) => ({ default: m.MethodologyPage }))
+);
+const LegalPage = lazy(() =>
+  import('./pages/LegalPage').then((m) => ({ default: m.LegalPage }))
+);
+
+// Lazy-loaded modals & drawers
+const FormulaDrawer = lazy(() =>
+  import('./components/FormulaDrawer').then((m) => ({ default: m.FormulaDrawer }))
+);
+const InvitePanel = lazy(() =>
+  import('./components/InvitePanel').then((m) => ({ default: m.InvitePanel }))
+);
+const PosterExport = lazy(() =>
+  import('./components/PosterExport').then((m) => ({ default: m.PosterExport }))
+);
+const CheckoutModal = lazy(() =>
+  import('./components/CheckoutModal').then((m) => ({ default: m.CheckoutModal }))
+);
+const SavedChartsDrawer = lazy(() =>
+  import('./components/SavedChartsDrawer').then((m) => ({ default: m.SavedChartsDrawer }))
+);
+
+export type ExportInitialFormat = 'poster' | 'foil-card' | 'karmic-card' | 'vector-svg';
 
 function resolveRoute(pathname: string): AppRoute {
-  const clean = pathname.replace(/\/+$/, '') || '/';
+  const clean = pathname.split('#')[0].split('?')[0].replace(/\/+$/, '') || '/';
+  if (clean === '/compatibility') return '/compatibility';
+  if (clean === '/karmic-tail') return '/karmic-tail';
+  if (clean === '/child-matrix') return '/child-matrix';
+  if (clean === '/arcana') return '/arcana';
   if (clean === '/sample-report') return '/sample-report';
   if (clean === '/methodology') return '/methodology';
   if (clean === '/legal') return '/legal';
+
+  const arcanaMatch = /^\/arcana\/(\d+)$/.exec(clean);
+  if (arcanaMatch) {
+    const n = Number(arcanaMatch[1]);
+    if (Number.isInteger(n) && n >= 1 && n <= 22) {
+      return `/arcana/${n}` as AppRoute;
+    }
+    return '/arcana';
+  }
+
   return '/';
 }
 
-const ROUTE_TITLES: Record<AppRoute, string> = {
-  '/': 'ArcanaPair — Celestial Orrery & 22 Arcana Destiny Matrix Atelier',
-  '/sample-report': 'Sample Monograph Folio — ArcanaPair',
-  '/methodology': 'Rule v1.0 Methodology — ArcanaPair',
-  '/legal': 'Policies & 7-Day Refund Policy — ArcanaPair',
-};
+function parseArcanaRouteNumber(route: AppRoute): ArcanaNumber | null {
+  const match = /^\/arcana\/(\d+)$/.exec(route);
+  if (!match) return null;
+  const n = Number(match[1]);
+  return Number.isInteger(n) && n >= 1 && n <= 22 ? (n as ArcanaNumber) : null;
+}
+
+function recordToDateFields(rec: SavedChartRecord): DateFields {
+  return {
+    name: rec.name,
+    day: String(rec.birthDate.day),
+    month: String(rec.birthDate.month),
+    year: String(rec.birthDate.year),
+  };
+}
+
+function RouteFallback() {
+  return (
+    <div className="ap-page-stage">
+      <div className="ap-editorial-shell">
+        <div className="ap-lazy-skeleton" style={{ minHeight: '460px' }} aria-busy="true">
+          <span>Preparing atelier plate...</span>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function App() {
   const [route, setRoute] = useState<AppRoute>(() =>
@@ -48,18 +131,29 @@ export default function App() {
   const [activeEdition, setActiveEdition] = useState<PosterEdition>('midnight');
   const [drawerTarget, setDrawerTarget] = useState<{ chart: MatrixChart; nodeId: NodeId } | null>(null);
   const [inviteChart, setInviteChart] = useState<MatrixChart | null>(null);
-  const [posterTarget, setPosterTarget] = useState<{ chart: MatrixChart; edition: PosterEdition } | null>(null);
+  const [posterTarget, setPosterTarget] = useState<{
+    chart: MatrixChart;
+    edition: PosterEdition;
+    initialFormat?: ExportInitialFormat;
+  } | null>(null);
   const [checkoutTarget, setCheckoutTarget] = useState<{ sku: CheckoutSku; label: string } | null>(null);
+  const [vaultOpen, setVaultOpen] = useState(false);
+  const [vaultCount, setVaultCount] = useState<number>(() => listSavedCharts().length);
+  const [vaultVersion, setVaultVersion] = useState(0);
+  const [externalVaultLoad, setExternalVaultLoad] = useState<ExternalVaultLoad | null>(null);
   const [unlockVersion, setUnlockVersion] = useState(0);
   const [pairModeNonce, setPairModeNonce] = useState(0);
 
+  // Dynamic route SEO & JSON-LD manager on every route mount & navigation
   useEffect(() => {
-    document.title = ROUTE_TITLES[route];
+    applyRouteSeo(route);
   }, [route]);
 
   useEffect(() => {
     const onPopState = () => {
-      setRoute(resolveRoute(window.location.pathname));
+      const nextRoute = resolveRoute(window.location.pathname);
+      setRoute(nextRoute);
+      applyRouteSeo(nextRoute);
       setInviteState(parseInviteHash(window.location.hash));
     };
     const onHashChange = () => {
@@ -74,11 +168,13 @@ export default function App() {
     };
   }, []);
 
-  const navigate = useCallback((path: AppRoute) => {
-    if (window.location.pathname !== path) {
-      window.history.pushState({}, '', path);
+  const navigate = useCallback((path: AppRoute | string) => {
+    const resolved = resolveRoute(path);
+    if (window.location.pathname !== resolved) {
+      window.history.pushState({}, '', resolved);
     }
-    setRoute(path);
+    setRoute(resolved);
+    applyRouteSeo(resolved);
     setDrawerTarget(null);
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
@@ -105,21 +201,70 @@ export default function App() {
   );
 
   const handleOpenPoster = useCallback(
-    (chart: MatrixChart, edition?: PosterEdition) => {
-      setPosterTarget({ chart, edition: edition ?? activeEdition });
+    (chart: MatrixChart, edition?: PosterEdition, initialFormat?: ExportInitialFormat) => {
+      setPosterTarget({ chart, edition: edition ?? activeEdition, initialFormat });
     },
     [activeEdition]
+  );
+
+  const handleVaultCountSync = useCallback((count: number) => {
+    setVaultCount(count);
+    setVaultVersion((v) => v + 1);
+  }, []);
+
+  const handleOpenVault = useCallback(() => {
+    setVaultOpen(true);
+  }, []);
+
+  const handleCloseVault = useCallback(() => {
+    setVaultOpen(false);
+  }, []);
+
+  const handleLoadSoloFromVault = useCallback(
+    (record: SavedChartRecord) => {
+      setExternalVaultLoad({
+        nonce: Date.now(),
+        mode: 'solo',
+        dateA: recordToDateFields(record),
+      });
+      if (route !== '/') {
+        navigate('/');
+      }
+    },
+    [route, navigate]
+  );
+
+  const handleComparePairFromVault = useCallback(
+    (recordA: SavedChartRecord, recordB: SavedChartRecord) => {
+      setExternalVaultLoad({
+        nonce: Date.now(),
+        mode: 'pair',
+        dateA: recordToDateFields(recordA),
+        dateB: recordToDateFields(recordB),
+      });
+      if (route !== '/') {
+        navigate('/');
+      }
+    },
+    [route, navigate]
   );
 
   const handleUnlocked = useCallback((sku: CheckoutSku) => {
     setCheckoutTarget(null);
     setUnlockVersion((v) => v + 1);
-    if (sku === 'personal' || sku === 'couples') {
+    if (sku === 'personal' || sku === 'couples' || sku === 'family') {
       window.setTimeout(() => {
         document.getElementById('unlocked-report')?.scrollIntoView({ behavior: 'smooth' });
-      }, 80);
+      }, 90);
     }
   }, []);
+
+  const activeSoloBirthDate: BirthDateInput | null = useMemo(
+    () => parseBirthDateIso(activeSoloChart.birthDateSummary),
+    [activeSoloChart.birthDateSummary]
+  );
+
+  const arcanaDetailNum = parseArcanaRouteNumber(route);
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -132,6 +277,8 @@ export default function App() {
         onNavigate={navigate}
         onQuickExport={() => handleOpenPoster(activeChart, activeEdition)}
         onQuickInvite={() => setInviteChart(activeSoloChart)}
+        onOpenVault={handleOpenVault}
+        vaultCount={vaultCount}
       />
 
       <main id="main-content" style={{ flex: 1 }}>
@@ -145,70 +292,136 @@ export default function App() {
             onOpenInvite={(chart) => setInviteChart(chart)}
             onOpenPoster={handleOpenPoster}
             onOpenCheckout={(sku, label) => setCheckoutTarget({ sku, label })}
+            onOpenVault={handleOpenVault}
+            vaultCount={vaultCount}
+            onVaultChange={handleVaultCountSync}
+            externalVaultLoad={externalVaultLoad}
             onActiveChartChange={handleActiveChartChange}
             unlockVersion={unlockVersion}
             pairModeNonce={pairModeNonce}
           />
         )}
 
-        {route === '/sample-report' && (
-          <SampleReportPage
-            selectedNodeId={drawerTarget?.nodeId ?? null}
-            onInspectNode={handleInspectNode}
-            onOpenPoster={handleOpenPoster}
-          />
-        )}
+        {route !== '/' && (
+          <Suspense fallback={<RouteFallback />}>
+            {route === '/compatibility' && (
+              <CompatibilityPage
+                initialDateA={externalVaultLoad?.dateA}
+                initialDateB={externalVaultLoad?.dateB}
+                onNavigate={navigate}
+                onInspectNode={handleInspectNode}
+                onOpenInvite={(chart) => setInviteChart(chart)}
+                onOpenPoster={handleOpenPoster}
+                onOpenCheckout={(sku, label) => setCheckoutTarget({ sku, label })}
+                onOpenVault={() => setVaultOpen(true)}
+                vaultVersion={vaultVersion}
+              />
+            )}
 
-        {route === '/methodology' && (
-          <MethodologyPage onInspectNode={handleInspectNode} />
-        )}
+            {route === '/karmic-tail' && (
+              <KarmicTailPage
+                onNavigate={navigate}
+                onInspectNode={handleInspectNode}
+                onOpenPoster={handleOpenPoster}
+              />
+            )}
 
-        {route === '/legal' && <LegalPage />}
+            {route === '/child-matrix' && (
+              <ChildMatrixPage
+                onNavigate={navigate}
+                onInspectNode={handleInspectNode}
+                onOpenCheckout={(sku, label) => setCheckoutTarget({ sku, label })}
+                vaultVersion={vaultVersion}
+              />
+            )}
+
+            {route === '/arcana' && <ArcanaLibraryPage onNavigate={navigate} />}
+
+            {arcanaDetailNum !== null && (
+              <ArcanaDetailPage
+                arcanaNumber={arcanaDetailNum}
+                onNavigate={navigate}
+                onInspectNode={handleInspectNode}
+              />
+            )}
+
+            {route === '/sample-report' && (
+              <SampleReportPage
+                selectedNodeId={drawerTarget?.nodeId ?? null}
+                onInspectNode={handleInspectNode}
+                onOpenPoster={handleOpenPoster}
+              />
+            )}
+
+            {route === '/methodology' && (
+              <MethodologyPage onInspectNode={handleInspectNode} />
+            )}
+
+            {route === '/legal' && <LegalPage />}
+          </Suspense>
+        )}
       </main>
 
       <Footer onNavigate={navigate} />
 
-      {drawerTarget && (
-        <FormulaDrawer
-          chart={drawerTarget.chart}
-          nodeId={drawerTarget.nodeId}
-          onClose={() => setDrawerTarget(null)}
-          onSelectNode={(nextId) => handleInspectNode(drawerTarget.chart, nextId)}
-        />
-      )}
+      <Suspense fallback={null}>
+        {drawerTarget && (
+          <FormulaDrawer
+            chart={drawerTarget.chart}
+            nodeId={drawerTarget.nodeId}
+            onClose={() => setDrawerTarget(null)}
+            onSelectNode={(nextId) => handleInspectNode(drawerTarget.chart, nextId)}
+          />
+        )}
 
-      {inviteChart && (
-        <InvitePanel
-          chart={inviteChart}
-          open={Boolean(inviteChart)}
-          onClose={() => setInviteChart(null)}
-          onSwitchToBothDates={() => {
-            setInviteChart(null);
-            navigate('/');
-            setPairModeNonce((n) => n + 1);
-            window.setTimeout(() => {
-              document.getElementById('calculator-top')?.scrollIntoView({ behavior: 'smooth' });
-            }, 60);
-          }}
-        />
-      )}
+        {inviteChart && (
+          <InvitePanel
+            chart={inviteChart}
+            open={Boolean(inviteChart)}
+            onClose={() => setInviteChart(null)}
+            onSwitchToBothDates={() => {
+              setInviteChart(null);
+              navigate('/');
+              setPairModeNonce((n) => n + 1);
+              window.setTimeout(() => {
+                document.getElementById('calculator-top')?.scrollIntoView({ behavior: 'smooth' });
+              }, 60);
+            }}
+          />
+        )}
 
-      {posterTarget && (
-        <PosterExport
-          chart={posterTarget.chart}
-          open={Boolean(posterTarget)}
-          initialEdition={posterTarget.edition}
-          onClose={() => setPosterTarget(null)}
-        />
-      )}
+        {posterTarget && (
+          <PosterExport
+            chart={posterTarget.chart}
+            open={Boolean(posterTarget)}
+            initialEdition={posterTarget.edition}
+            initialFormat={posterTarget.initialFormat}
+            onClose={() => setPosterTarget(null)}
+          />
+        )}
 
-      <CheckoutModal
-        sku={checkoutTarget?.sku ?? null}
-        contextLabel={checkoutTarget?.label}
-        onClose={() => setCheckoutTarget(null)}
-        onUnlocked={handleUnlocked}
-        onSelectSample={() => navigate('/sample-report')}
-      />
+        {checkoutTarget && (
+          <CheckoutModal
+            sku={checkoutTarget.sku}
+            contextLabel={checkoutTarget.label}
+            onClose={() => setCheckoutTarget(null)}
+            onUnlocked={handleUnlocked}
+            onSelectSample={() => navigate('/sample-report')}
+          />
+        )}
+
+        {vaultOpen && (
+          <SavedChartsDrawer
+            open={vaultOpen}
+            onClose={handleCloseVault}
+            activeChart={activeSoloChart}
+            activeBirthDate={activeSoloBirthDate}
+            onLoadSolo={handleLoadSoloFromVault}
+            onComparePair={handleComparePairFromVault}
+            onVaultChange={handleVaultCountSync}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

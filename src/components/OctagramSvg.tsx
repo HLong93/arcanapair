@@ -2,15 +2,23 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import type { MatrixChart, NodeId } from '../types/matrix';
 import { ROMAN_NUMERALS } from '../lib/matrix';
+import '../styles/octagram.css';
 
-export type OctagramZone = 'all' | 'core' | 'karmic' | 'love_money' | 'talents' | 'purposes';
+export type OctagramZone =
+  | 'all'
+  | 'core'
+  | 'karmic'
+  | 'love_money'
+  | 'talents'
+  | 'purposes'
+  | 'ancestral';
 export type PlateTheme = 'linen' | 'midnight';
 
 export interface NodeCoord {
   x: number;
   y: number;
   radius: number;
-  tier: 'primary' | 'corner' | 'inner' | 'heart' | 'bridge';
+  tier: 'primary' | 'corner' | 'inner' | 'heart' | 'bridge' | 'ancestral_inner';
 }
 
 export const PLATE_SIZE = 640;
@@ -20,6 +28,10 @@ const INNER_1_R = 150;
 const INNER_2_R = 108;
 const HEART_R = 56;
 const SQ_OFFSET = OUTER_R * Math.SQRT1_2; // 139.30
+
+// Rule v1.1 Ancestral Inner Seed Coordinates (non-overlapping along the 4 ancestral diagonals)
+const ANC_1_OFF = 154 * Math.SQRT1_2; // 108.89
+const ANC_2_OFF = 118 * Math.SQRT1_2; // 83.44
 
 const D2_Y = PLATE_CENTER + INNER_2_R;
 const C2_X = PLATE_CENTER + INNER_2_R;
@@ -37,6 +49,16 @@ export const OCTAGRAM_COORDS: Partial<Record<NodeId, NodeCoord>> = {
   G: { x: PLATE_CENTER + SQ_OFFSET, y: PLATE_CENTER - SQ_OFFSET, radius: 16.8, tier: 'corner' },
   H: { x: PLATE_CENTER + SQ_OFFSET, y: PLATE_CENTER + SQ_OFFSET, radius: 16.8, tier: 'corner' },
   I: { x: PLATE_CENTER - SQ_OFFSET, y: PLATE_CENTER + SQ_OFFSET, radius: 16.8, tier: 'corner' },
+
+  // Rule v1.1 Ancestral inner nodes (F1..I2)
+  F1: { x: PLATE_CENTER - ANC_1_OFF, y: PLATE_CENTER - ANC_1_OFF, radius: 8.8, tier: 'ancestral_inner' },
+  F2: { x: PLATE_CENTER - ANC_2_OFF, y: PLATE_CENTER - ANC_2_OFF, radius: 8.8, tier: 'ancestral_inner' },
+  G1: { x: PLATE_CENTER + ANC_1_OFF, y: PLATE_CENTER - ANC_1_OFF, radius: 8.8, tier: 'ancestral_inner' },
+  G2: { x: PLATE_CENTER + ANC_2_OFF, y: PLATE_CENTER - ANC_2_OFF, radius: 8.8, tier: 'ancestral_inner' },
+  H1: { x: PLATE_CENTER + ANC_1_OFF, y: PLATE_CENTER + ANC_1_OFF, radius: 8.8, tier: 'ancestral_inner' },
+  H2: { x: PLATE_CENTER + ANC_2_OFF, y: PLATE_CENTER + ANC_2_OFF, radius: 8.8, tier: 'ancestral_inner' },
+  I1: { x: PLATE_CENTER - ANC_1_OFF, y: PLATE_CENTER + ANC_1_OFF, radius: 8.8, tier: 'ancestral_inner' },
+  I2: { x: PLATE_CENTER - ANC_2_OFF, y: PLATE_CENTER + ANC_2_OFF, radius: 8.8, tier: 'ancestral_inner' },
 
   // Inner axis ring 1
   A1: { x: PLATE_CENTER - INNER_1_R, y: PLATE_CENTER, radius: 14, tier: 'inner' },
@@ -60,7 +82,7 @@ export const OCTAGRAM_COORDS: Partial<Record<NodeId, NodeCoord>> = {
   K: { x: PLATE_CENTER + INNER_2_R * 0.75, y: D2_Y - INNER_2_R * 0.75, radius: 12.2, tier: 'bridge' },
 };
 
-const RENDERED_NODE_IDS: NodeId[] = [
+const BASE_NODE_IDS: NodeId[] = [
   'A', 'B', 'C', 'D', 'E',
   'F', 'G', 'H', 'I',
   'A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'D1', 'D2',
@@ -68,11 +90,20 @@ const RENDERED_NODE_IDS: NodeId[] = [
   'L', 'M', 'K',
 ];
 
+const ANCESTRAL_INNER_RENDER_IDS: NodeId[] = [
+  'F1', 'F2', 'G1', 'G2', 'H1', 'H2', 'I1', 'I2',
+];
+
 const KARMIC_IDS = new Set<NodeId>(['D', 'D1', 'D2']);
 const BRIDGE_IDS = new Set<NodeId>(['D2', 'L', 'M', 'K', 'C2']);
 const TALENT_IDS = new Set<NodeId>(['B', 'B1', 'B2']);
 const CORE_IDS = new Set<NodeId>(['E', 'A', 'B', 'C', 'D']);
 const PURPOSE_IDS = new Set<NodeId>(['A', 'B', 'C', 'D', 'F', 'G', 'H', 'I']);
+const ANCESTRAL_IDS = new Set<NodeId>([
+  'F', 'G', 'H', 'I',
+  'F1', 'F2', 'G1', 'G2', 'H1', 'H2', 'I1', 'I2',
+  'S',
+]);
 
 const COMPASS_TICKS = Array.from({ length: 72 }, (_, idx) => {
   const deg = idx * 5;
@@ -217,6 +248,8 @@ function isNodeInZone(nodeId: NodeId, zone: OctagramZone): boolean {
       return TALENT_IDS.has(nodeId);
     case 'purposes':
       return PURPOSE_IDS.has(nodeId);
+    case 'ancestral':
+      return ANCESTRAL_IDS.has(nodeId);
   }
 }
 
@@ -229,6 +262,7 @@ export interface OctagramSvgProps {
   onHoverNode?: (id: NodeId | null) => void;
   interactive?: boolean;
   compact?: boolean;
+  showAncestralInner?: boolean;
   revealKey?: string | number;
   pairUnsealBurst?: boolean;
   className?: string;
@@ -243,6 +277,7 @@ export function OctagramSvg({
   onHoverNode,
   interactive = true,
   compact = false,
+  showAncestralInner = true,
   revealKey,
   pairUnsealBurst = false,
   className,
@@ -434,12 +469,12 @@ export function OctagramSvg({
       : 0.24;
   const diagAxisOpacity = !zoneActive
     ? 0.78
-    : activeZone === 'purposes'
+    : activeZone === 'purposes' || activeZone === 'ancestral'
       ? 1
       : 0.22;
   const ancestralOpacity = !zoneActive
     ? 0.9
-    : activeZone === 'purposes'
+    : activeZone === 'purposes' || activeZone === 'ancestral'
       ? 1
       : 0.24;
   const diamondOpacity = !zoneActive
@@ -511,157 +546,6 @@ export function OctagramSvg({
       }
     >
       <defs>
-        <style>{`
-          .ap-plate-layer {
-            transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
-          }
-          .ap-plate-node {
-            transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1);
-            outline: none;
-          }
-          .ap-plate-node[role="button"] {
-            cursor: pointer;
-          }
-          .ap-plate-node:focus-visible .ap-node-focus-halo {
-            opacity: 0.95;
-          }
-          .ap-plate-living .ap-lantern-glow {
-            animation: apLanternBreath 10s ease-in-out infinite;
-          }
-          .ap-plate-living .ap-plate-flow-dash {
-            stroke-dasharray: 5 7;
-            animation: apPlateFlow 2.3s linear infinite;
-          }
-
-          /* Copperplate ink-etching reveal (alternating A/B keyframes avoid DOM remounts) */
-          .ap-plate-reveal-a .ap-etch-diamond {
-            stroke-dasharray: 100;
-            animation: apEtchDrawA 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
-          }
-          .ap-plate-reveal-b .ap-etch-diamond {
-            stroke-dasharray: 100;
-            animation: apEtchDrawB 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
-          }
-          .ap-plate-reveal-a .ap-etch-ancestral {
-            animation: apEtchDashA 520ms cubic-bezier(0.22, 1, 0.36, 1) 45ms both;
-          }
-          .ap-plate-reveal-b .ap-etch-ancestral {
-            animation: apEtchDashB 520ms cubic-bezier(0.22, 1, 0.36, 1) 45ms both;
-          }
-          .ap-plate-reveal-a .ap-etch-channel {
-            stroke-dasharray: 100;
-            animation: apEtchDrawA 360ms cubic-bezier(0.22, 1, 0.36, 1) 210ms both;
-          }
-          .ap-plate-reveal-b .ap-etch-channel {
-            stroke-dasharray: 100;
-            animation: apEtchDrawB 360ms cubic-bezier(0.22, 1, 0.36, 1) 210ms both;
-          }
-          .ap-plate-reveal-a .ap-settle-cardinal {
-            animation: apNodeSettleA 320ms cubic-bezier(0.22, 1, 0.36, 1) 110ms both;
-          }
-          .ap-plate-reveal-b .ap-settle-cardinal {
-            animation: apNodeSettleB 320ms cubic-bezier(0.22, 1, 0.36, 1) 110ms both;
-          }
-          .ap-plate-reveal-a .ap-settle-center {
-            animation: apNodeSettleA 340ms cubic-bezier(0.22, 1, 0.36, 1) 200ms both;
-          }
-          .ap-plate-reveal-b .ap-settle-center {
-            animation: apNodeSettleB 340ms cubic-bezier(0.22, 1, 0.36, 1) 200ms both;
-          }
-          .ap-plate-reveal-a .ap-settle-pathway {
-            animation: apNodeSettleA 320ms cubic-bezier(0.22, 1, 0.36, 1) 260ms both;
-          }
-          .ap-plate-reveal-b .ap-settle-pathway {
-            animation: apNodeSettleB 320ms cubic-bezier(0.22, 1, 0.36, 1) 260ms both;
-          }
-
-          /* Partner B Dual-Orbit Convergence (850ms watchmaker lock-in) */
-          .ap-plate-unseal-burst .ap-orbit-converge-neg {
-            transform-origin: 320px 320px;
-            animation: apOrbitConvergeNeg 850ms cubic-bezier(0.22, 1, 0.36, 1) both;
-          }
-          .ap-plate-unseal-burst .ap-orbit-converge-pos {
-            transform-origin: 320px 320px;
-            animation: apOrbitConvergePos 850ms cubic-bezier(0.22, 1, 0.36, 1) both;
-          }
-          .ap-plate-unseal-burst .ap-unseal-halo {
-            transform-origin: 320px 320px;
-            animation: apUnsealHalo 850ms cubic-bezier(0.22, 1, 0.36, 1) both;
-          }
-
-          @keyframes apLanternBreath {
-            0%, 100% { opacity: 0.86; }
-            50% { opacity: 1; }
-          }
-          @keyframes apPlateFlow {
-            from { stroke-dashoffset: 24; }
-            to { stroke-dashoffset: 0; }
-          }
-          @keyframes apEtchDrawA {
-            0% { stroke-dashoffset: 100; opacity: 0.28; }
-            100% { stroke-dashoffset: 0; opacity: 1; }
-          }
-          @keyframes apEtchDrawB {
-            0% { stroke-dashoffset: 100; opacity: 0.28; }
-            100% { stroke-dashoffset: 0; opacity: 1; }
-          }
-          @keyframes apEtchDashA {
-            0% { stroke-dashoffset: 34; opacity: 0.25; }
-            100% { stroke-dashoffset: 0; opacity: 1; }
-          }
-          @keyframes apEtchDashB {
-            0% { stroke-dashoffset: 34; opacity: 0.25; }
-            100% { stroke-dashoffset: 0; opacity: 1; }
-          }
-          @keyframes apNodeSettleA {
-            0% { opacity: 0.45; }
-            100% { opacity: 1; }
-          }
-          @keyframes apNodeSettleB {
-            0% { opacity: 0.45; }
-            100% { opacity: 1; }
-          }
-          @keyframes apOrbitConvergeNeg {
-            0% { transform: rotate(-18deg) scale(1.06); opacity: 0.22; }
-            100% { transform: rotate(0deg) scale(1); opacity: 1; }
-          }
-          @keyframes apOrbitConvergePos {
-            0% { transform: rotate(18deg) scale(1.06); opacity: 0.22; }
-            100% { transform: rotate(0deg) scale(1); opacity: 1; }
-          }
-          @keyframes apUnsealHalo {
-            0% { transform: scale(0.78); opacity: 0; }
-            38% { transform: scale(1.16); opacity: 0.88; }
-            100% { transform: scale(1.02); opacity: 0; }
-          }
-
-          @media (prefers-reduced-motion: reduce), print {
-            .ap-plate-layer,
-            .ap-plate-node {
-              transition: none !important;
-            }
-            .ap-lantern-glow,
-            .ap-plate-flow-dash,
-            .ap-etch-diamond,
-            .ap-etch-ancestral,
-            .ap-etch-channel,
-            .ap-settle-cardinal,
-            .ap-settle-center,
-            .ap-settle-pathway,
-            .ap-orbit-converge-neg,
-            .ap-orbit-converge-pos,
-            .ap-unseal-halo {
-              animation: none !important;
-            }
-            .ap-lantern-glow {
-              opacity: 1 !important;
-            }
-            .ap-unseal-halo {
-              opacity: 0 !important;
-            }
-          }
-        `}</style>
-
         <radialGradient id={ids.bg} cx="50%" cy="46%" r="68%">
           <stop offset="0%" stopColor={palette.bgInner} />
           <stop offset="62%" stopColor={palette.bgMid} />
@@ -800,7 +684,7 @@ export function OctagramSvg({
         fontSize="11.2"
         style={numeralStyle}
       >
-        Rule v1.0
+        Rule v1.1
       </text>
 
       {/* Outer horological chapter ring, 22 radial dividers & 72-tick compass */}
@@ -988,10 +872,10 @@ export function OctagramSvg({
       <g
         className="ap-plate-layer"
         opacity={diagAxisOpacity}
-        stroke={activeZone === 'purposes' ? `url(#${ids.brass})` : palette.axisLine}
-        strokeWidth={activeZone === 'purposes' ? 1.65 : 0.95}
-        strokeDasharray={activeZone === 'purposes' ? '6 3.5' : '3 4'}
-        filter={activeZone === 'purposes' ? `url(#${ids.pathGlow})` : undefined}
+        stroke={activeZone === 'purposes' || activeZone === 'ancestral' ? `url(#${ids.brass})` : palette.axisLine}
+        strokeWidth={activeZone === 'ancestral' ? 1.9 : activeZone === 'purposes' ? 1.65 : 0.95}
+        strokeDasharray={activeZone === 'ancestral' ? undefined : activeZone === 'purposes' ? '6 3.5' : '3 4'}
+        filter={activeZone === 'purposes' || activeZone === 'ancestral' ? `url(#${ids.pathGlow})` : undefined}
       >
         <line x1={c.F!.x} y1={c.F!.y} x2={c.H!.x} y2={c.H!.y} />
         <line x1={c.G!.x} y1={c.G!.y} x2={c.I!.x} y2={c.I!.y} />
@@ -1283,8 +1167,8 @@ export function OctagramSvg({
         </g>
       )}
 
-      {/* Interactive embossed node medallions */}
-      {RENDERED_NODE_IDS.map((nodeId) => {
+      {/* Interactive embossed node medallions (Rule v1.1 39-node support with subtle ancestral inner dots) */}
+      {(showAncestralInner ? [...ANCESTRAL_INNER_RENDER_IDS, ...BASE_NODE_IDS] : BASE_NODE_IDS).map((nodeId) => {
         const coord = c[nodeId];
         const node = chart.nodes[nodeId];
         if (!coord || !node) return null;
@@ -1297,10 +1181,18 @@ export function OctagramSvg({
         const isTalent = TALENT_IDS.has(nodeId);
         const isPrimary = coord.tier === 'primary';
         const isCorner = coord.tier === 'corner';
+        const isAncestralInner = coord.tier === 'ancestral_inner';
 
         const inZone = isNodeInZone(nodeId, activeZone);
         const isDimmed =
           zoneActive && !inZone && !isSelected && !isHovered && !isParentHighlighted;
+        const ancestralBaseOpacity = isAncestralInner
+          ? isSelected || isHovered || isParentHighlighted || activeZone === 'ancestral'
+            ? 1
+            : isDimmed
+              ? 0.28
+              : 0.78
+          : 1;
         const rimOpacity = isDimmed ? (isMidnight ? 0.42 : 0.36) : 1;
         const textOpacity = isDimmed ? (isMidnight ? 0.48 : 0.42) : 1;
 
@@ -1310,17 +1202,19 @@ export function OctagramSvg({
             ? palette.brassSolid
             : isParentHighlighted
               ? palette.parentStroke
-              : isKarmic && !isPrimary
-                ? palette.sageSolid
-                : isBridge
-                  ? palette.copperSolid
-                  : isTalent && activeZone === 'talents'
-                    ? palette.brassSolid
-                    : isPrimary
-                      ? palette.medStrokePrimary
-                      : isCorner
-                        ? palette.medStrokeCorner
-                        : palette.medStrokeDefault;
+              : isAncestralInner && activeZone === 'ancestral'
+                ? palette.brassSolid
+                : isKarmic && !isPrimary
+                  ? palette.sageSolid
+                  : isBridge
+                    ? palette.copperSolid
+                    : isTalent && activeZone === 'talents'
+                      ? palette.brassSolid
+                      : isPrimary
+                        ? palette.medStrokePrimary
+                        : isCorner
+                          ? palette.medStrokeCorner
+                          : palette.medStrokeDefault;
 
         const fillPaint = isSelected
           ? palette.selectedFill
@@ -1341,7 +1235,9 @@ export function OctagramSvg({
             : 15.2
           : isCorner
             ? 13
-            : 11.3;
+            : isAncestralInner
+              ? 8.8
+              : 11.3;
 
         const showOuterBezel = isPrimary || isSelected || isHovered || isParentHighlighted;
 
@@ -1359,6 +1255,7 @@ export function OctagramSvg({
             key={nodeId}
             className="ap-plate-node"
             transform={`translate(${coord.x}, ${coord.y})`}
+            opacity={ancestralBaseOpacity}
             role={interactive ? 'button' : undefined}
             tabIndex={interactive ? 0 : undefined}
             aria-label={`${node.label}, arcana ${node.value}. Activate to inspect derivation.`}
@@ -1370,8 +1267,15 @@ export function OctagramSvg({
             onFocus={interactive ? () => handleEnter(nodeId) : undefined}
             onBlur={interactive ? handleLeave : undefined}
           >
-            {/* Generous invisible hit area for >= 44px touch target */}
-            {interactive && <circle cx="0" cy="0" r={Math.max(22, coord.radius + 7)} fill="transparent" />}
+            {/* Generous invisible hit area for touch targets */}
+            {interactive && (
+              <circle
+                cx="0"
+                cy="0"
+                r={isAncestralInner ? 15 : Math.max(22, coord.radius + 7)}
+                fill="transparent"
+              />
+            )}
 
             {/* Keyboard focus ring */}
             <circle

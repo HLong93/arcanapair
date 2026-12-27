@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Copy, Lock, Shield, Stamp, Trash2, X } from 'lucide-react';
+import { Check, Copy, Lock, Share2, Shield, Stamp, Trash2, X } from 'lucide-react';
 import type { MatrixChart } from '../types/matrix';
 import {
   createInvite,
@@ -107,6 +107,9 @@ export function InvitePanel({
     }
   };
 
+  const canNativeShare =
+    typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+
   const handleCopy = async () => {
     if (!created) return;
     playSwitchDetent();
@@ -116,6 +119,20 @@ export function InvitePanel({
       window.setTimeout(() => setCopied(false), 2600);
     } catch {
       setCopied(false);
+    }
+  };
+
+  const handleNativeShare = async () => {
+    if (!created || !canNativeShare) return;
+    playSwitchDetent();
+    try {
+      await navigator.share({
+        title: 'ArcanaPair — Sealed Compatibility Invitation',
+        text: `${created.payload.name} sealed four derived matrix vertices for you to compare privately on ArcanaPair (no birth date shared).`,
+        url: created.url,
+      });
+    } catch {
+      // User dismissed share sheet or browser declined cleanly.
     }
   };
 
@@ -273,7 +290,7 @@ export function InvitePanel({
             >
               Private invitation sealed (expires {formatDateShort(created.payload.expiresAt)})
             </label>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
               <input
                 id="generated-invite-url"
                 type="text"
@@ -281,17 +298,28 @@ export function InvitePanel({
                 className="ap-input"
                 value={created.url}
                 onFocus={(e) => e.currentTarget.select()}
-                style={{ fontSize: '0.83rem' }}
+                style={{ fontSize: '0.83rem', flex: '1 1 200px', minWidth: 0 }}
               />
               <button
                 type="button"
                 className={copied ? 'ap-btn ap-btn-wax' : 'ap-btn ap-btn-brass'}
                 onClick={handleCopy}
-                style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
+                style={{ whiteSpace: 'nowrap', flexShrink: 0, minHeight: '42px' }}
               >
                 {copied ? <Check size={16} strokeWidth={2} /> : <Copy size={16} strokeWidth={1.7} />}
                 {copied ? 'Sealed & Copied' : 'Copy link'}
               </button>
+              {canNativeShare && (
+                <button
+                  type="button"
+                  className="ap-btn ap-btn-brass"
+                  onClick={handleNativeShare}
+                  style={{ whiteSpace: 'nowrap', flexShrink: 0, minHeight: '42px' }}
+                >
+                  <Share2 size={16} strokeWidth={1.7} />
+                  Share
+                </button>
+              )}
             </div>
             <p style={{ fontSize: '0.81rem' }}>
               When your partner opens this link, they break the wax seal, enter their own birth date, and reveal your merged Pair Orrery locally.

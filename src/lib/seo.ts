@@ -1,0 +1,514 @@
+import { getArcana } from '../data/arcana';
+
+export const SITE_ORIGIN = 'https://arcanapair.com';
+export const SITE_NAME = 'ArcanaPair';
+export const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/og-cover.png`;
+
+export interface RouteSeoMeta {
+  path: string;
+  title: string;
+  description: string;
+  canonical: string;
+  ogTitle: string;
+  ogDescription: string;
+  ogImage: string;
+  jsonLd: Record<string, unknown>[];
+}
+
+function normalizePath(rawPathname: string): string {
+  const withoutHash = rawPathname.split('#')[0] ?? '/';
+  const withoutQuery = withoutHash.split('?')[0] ?? '/';
+  if (withoutQuery === '/' || withoutQuery === '') return '/';
+  const trimmed = withoutQuery.replace(/\/+$/, '');
+  return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+}
+
+function buildBreadcrumbs(items: ReadonlyArray<{ name: string; path: string }>): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      name: item.name,
+      item: item.path === '/' ? `${SITE_ORIGIN}/` : `${SITE_ORIGIN}${item.path}`,
+    })),
+  };
+}
+
+function buildFaqSchema(entries: ReadonlyArray<{ q: string; a: string }>): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: entries.map((entry) => ({
+      '@type': 'Question',
+      name: entry.q,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: entry.a,
+      },
+    })),
+  };
+}
+
+function buildWebAppSchema(params: {
+  name: string;
+  url: string;
+  description: string;
+  featureList: string[];
+}): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: params.name,
+    url: params.url,
+    applicationCategory: 'LifestyleApplication',
+    operatingSystem: 'Any',
+    browserRequirements: 'Requires JavaScript',
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD',
+    },
+    description: params.description,
+    featureList: params.featureList,
+  };
+}
+
+export function getRouteSeo(pathname: string): RouteSeoMeta {
+  const path = normalizePath(pathname);
+
+  const arcanaMatch = /^\/arcana\/(\d+)$/.exec(path);
+  if (arcanaMatch) {
+    const num = Number(arcanaMatch[1]);
+    if (Number.isInteger(num) && num >= 1 && num <= 22) {
+      const entry = getArcana(num);
+      const canonical = `${SITE_ORIGIN}/arcana/${num}`;
+      const title = `${entry.roman} ${entry.title} (${num}) — Destiny Matrix Meaning | ArcanaPair`;
+      const description = `Explore Arcana ${num} (${entry.roman} ${entry.title}) in the Destiny Matrix: ${entry.keyword.toLowerCase()}, love and partner needs, livelihood dynamics, child temperament lens, and 2026 / 2027 annual themes.`;
+      return {
+        path: `/arcana/${num}`,
+        title,
+        description,
+        canonical,
+        ogTitle: `${entry.roman} ${entry.title} — Arcana ${num} Guide | ArcanaPair`,
+        ogDescription: description,
+        ogImage: DEFAULT_OG_IMAGE,
+        jsonLd: [
+          {
+            '@context': 'https://schema.org',
+            '@type': 'Article',
+            headline: `${entry.roman} ${entry.title} — Destiny Matrix Archetype ${num}`,
+            description,
+            mainEntityOfPage: canonical,
+            image: DEFAULT_OG_IMAGE,
+            author: {
+              '@type': 'Organization',
+              name: SITE_NAME,
+              url: SITE_ORIGIN,
+            },
+            publisher: {
+              '@type': 'Organization',
+              name: SITE_NAME,
+              url: SITE_ORIGIN,
+            },
+          },
+          buildBreadcrumbs([
+            { name: 'ArcanaPair', path: '/' },
+            { name: '22 Major Arcana', path: '/arcana' },
+            { name: `${entry.roman} ${entry.title}`, path: `/arcana/${num}` },
+          ]),
+        ],
+      };
+    }
+  }
+
+  switch (path) {
+    case '/': {
+      const canonical = `${SITE_ORIGIN}/`;
+      const title = 'ArcanaPair — Free Destiny Matrix Calculator & Compatibility Atelier';
+      const description =
+        'Calculate your 39-node Destiny Matrix, 64-point 1.25-year age ring, 2026 / 2027 Personal Year, Karmic Tail, and privacy-first Couples Compatibility chart 100% locally in your browser.';
+      return {
+        path: '/',
+        title,
+        description,
+        canonical,
+        ogTitle: 'ArcanaPair — Destiny Matrix & Compatibility Atelier',
+        ogDescription: description,
+        ogImage: DEFAULT_OG_IMAGE,
+        jsonLd: [
+          buildWebAppSchema({
+            name: 'ArcanaPair Destiny Matrix Calculator',
+            url: canonical,
+            description,
+            featureList: [
+              '39-node Rule v1.1 Destiny Matrix octagon with open arithmetic proofs',
+              '64-point 1.25-year precision age timeline with exact decimal age marker',
+              '2026 and 2027 Personal Year cultural reflection calculator',
+              'Privacy-first Couples Compatibility with wax-sealed invite links',
+              'Local Saved Charts Vault with 1-click compare and free SVG/PNG exports',
+            ],
+          }),
+          {
+            '@context': 'https://schema.org',
+            '@type': 'WebSite',
+            name: SITE_NAME,
+            url: canonical,
+          },
+          buildFaqSchema([
+            {
+              q: 'How does ArcanaPair calculate a Destiny Matrix chart?',
+              a: 'ArcanaPair uses open Rule v1.1 arithmetic: birth day, month, and year digits reduce to Major Arcana 1 through 22, generating all 39 nodes including ancestral inner triads and a 64-point 1.25-year binary-midpoint age timeline.',
+            },
+            {
+              q: 'Are my birth dates stored on a server?',
+              a: 'No. Every chart calculation and Saved Charts Vault entry runs exclusively in your browser. Even wax-sealed partner invite links transmit only four derived vertex numbers, never your birth date.',
+            },
+            {
+              q: 'Is ArcanaPair a subscription or a one-time folio?',
+              a: 'Every paid ArcanaPair edition is a one-time purchase that never auto-renews, backed by a clear 7-day refund policy.',
+            },
+          ]),
+        ],
+      };
+    }
+
+    case '/compatibility': {
+      const canonical = `${SITE_ORIGIN}/compatibility`;
+      const title = 'Destiny Matrix Compatibility Calculator for Couples | ArcanaPair';
+      const description =
+        'Compare two birth dates side-by-side or via wax-sealed invite to cast a merged Compatibility Matrix with union archetype, emotional safety cues, conflict repair scripts, and shared money rhythms.';
+      return {
+        path: '/compatibility',
+        title,
+        description,
+        canonical,
+        ogTitle: 'Couples Destiny Matrix Compatibility Calculator | ArcanaPair',
+        ogDescription: description,
+        ogImage: DEFAULT_OG_IMAGE,
+        jsonLd: [
+          buildWebAppSchema({
+            name: 'ArcanaPair Couples Compatibility Matrix Calculator',
+            url: canonical,
+            description,
+            featureList: [
+              'Merged-vertices compatibility octagon with open derivation proof',
+              'Privacy-first wax-sealed partner invite link sharing only 4 derived numbers',
+              '5-chapter couple synastry synthesis with verbatim conflict repair scripts',
+              'Shared 2026 / 2027 pace horizon and weekly 10-minute couple ritual',
+            ],
+          }),
+          buildFaqSchema([
+            {
+              q: 'How is a Couples Compatibility Matrix computed?',
+              a: 'ArcanaPair merges the four outer vertices (A, B, C, D) of Partner A and Partner B first, reduces each sum to 1 through 22, and derives every inner node consistently while transparently showing direct center-sum comparisons.',
+            },
+            {
+              q: 'Does compatibility assign a pass-or-fail percentage score?',
+              a: 'No. ArcanaPair avoids reductive match scores and instead maps how two temperaments converse, build emotional safety, navigate shared resources, and repair friction.',
+            },
+          ]),
+          buildBreadcrumbs([
+            { name: 'ArcanaPair', path: '/' },
+            { name: 'Compatibility Calculator', path: '/compatibility' },
+          ]),
+        ],
+      };
+    }
+
+    case '/karmic-tail': {
+      const canonical = `${SITE_ORIGIN}/karmic-tail`;
+      const title = 'Karmic Tail Calculator & All 26 Canonical Meanings | ArcanaPair';
+      const description =
+        'Find your Destiny Matrix Karmic Tail code (D2-D1-D) from your birth date and browse all 26 mathematically reachable triads with original cultural guides, 5-step resets, and mod-9 proofs.';
+      return {
+        path: '/karmic-tail',
+        title,
+        description,
+        canonical,
+        ogTitle: 'Karmic Tail Calculator & 26-Triad Illuminated Archive | ArcanaPair',
+        ogDescription: description,
+        ogImage: DEFAULT_OG_IMAGE,
+        jsonLd: [
+          buildWebAppSchema({
+            name: 'ArcanaPair Karmic Tail Calculator',
+            url: canonical,
+            description,
+            featureList: [
+              'Instant birth-date Karmic Tail D2-D1-D calculator',
+              'Searchable illuminated archive of all 26 mathematically reachable canonical triads',
+              '5-Step Karmic Reset framework, weekly step, and grounded reflection anchor',
+              'Open mod-9 mathematical proof explaining why exactly 26 solo triads exist',
+            ],
+          }),
+          buildFaqSchema([
+            {
+              q: 'Why are there exactly 26 solo Karmic Tails in the Destiny Matrix?',
+              a: 'Because D2 = reduce22(D + E) and E = reduce22(2D), every valid Gregorian birth date satisfies D2 ≡ 3D (mod 9) and D1 = reduce22(D2 + D), restricting all solo birth charts to exactly 26 reachable triples.',
+            },
+            {
+              q: 'Are Karmic Tail readings deterministic predictions?',
+              a: 'No. They are offered strictly as reflective metaphors for recurring personal habits, relational loops, and conscious self-authored practices.',
+            },
+          ]),
+          buildBreadcrumbs([
+            { name: 'ArcanaPair', path: '/' },
+            { name: 'Karmic Tail Archive', path: '/karmic-tail' },
+          ]),
+        ],
+      };
+    }
+
+    case '/child-matrix': {
+      const canonical = `${SITE_ORIGIN}/child-matrix`;
+      const title = 'Child Destiny Matrix Calculator — Talents & Gentle Parenting Lens | ArcanaPair';
+      const description =
+        'Explore a nurturing, non-clinical Child Destiny Matrix chart: natural curiosity and play gifts, talent triad, 0–20 early seasons, and optional Parent-Child communication bridge.';
+      return {
+        path: '/child-matrix',
+        title,
+        description,
+        canonical,
+        ogTitle: 'Child Matrix — Nurturing Talents & Parent Bridge | ArcanaPair',
+        ogDescription: description,
+        ogImage: DEFAULT_OG_IMAGE,
+        jsonLd: [
+          buildWebAppSchema({
+            name: 'ArcanaPair Child Destiny Matrix Calculator',
+            url: canonical,
+            description,
+            featureList: [
+              'Nurturing child temperament and natural talent triad overview',
+              '16 early-season reflection windows from age 0 to 20 in 1.25-year increments',
+              'Optional Parent-Child quadrant communication bridge',
+              '100% browser-local privacy and explicit non-clinical cultural reflection framing',
+            ],
+          }),
+          buildFaqSchema([
+            {
+              q: 'Is the Child Matrix a developmental, medical, or educational assessment?',
+              a: 'No. The Child Matrix is purely a gentle cultural reflection tool for parents and caregivers to spark curiosity, patience, and playful communication. It never replaces pediatric or educational guidance.',
+            },
+            {
+              q: 'Can I compare my chart with my child’s chart?',
+              a: 'Yes. You can optionally enter a parent birth date or pick one from your local Saved Charts Vault to view a calm Parent-Child communication bridge.',
+            },
+          ]),
+          buildBreadcrumbs([
+            { name: 'ArcanaPair', path: '/' },
+            { name: 'Child Matrix', path: '/child-matrix' },
+          ]),
+        ],
+      };
+    }
+
+    case '/arcana': {
+      const canonical = `${SITE_ORIGIN}/arcana`;
+      const title = 'All 22 Major Arcana in the Destiny Matrix — Illuminated Library | ArcanaPair';
+      const description =
+        'Browse all 22 Major Arcana archetypes (I The Magician through XXII The Fool, with VIII Justice and XI Strength) across four behavioral quadrants with deep cultural essays.';
+      return {
+        path: '/arcana',
+        title,
+        description,
+        canonical,
+        ogTitle: '22 Major Arcana Illuminated Library | ArcanaPair',
+        ogDescription: description,
+        ogImage: DEFAULT_OG_IMAGE,
+        jsonLd: [
+          {
+            '@context': 'https://schema.org',
+            '@type': 'CollectionPage',
+            name: '22 Major Arcana Illuminated Library',
+            url: canonical,
+            description,
+            hasPart: Array.from({ length: 22 }, (_, i) => {
+              const num = i + 1;
+              const entry = getArcana(num);
+              return {
+                '@type': 'Article',
+                position: num,
+                name: `${entry.roman} ${entry.title}`,
+                url: `${SITE_ORIGIN}/arcana/${num}`,
+              };
+            }),
+          },
+          buildBreadcrumbs([
+            { name: 'ArcanaPair', path: '/' },
+            { name: '22 Major Arcana', path: '/arcana' },
+          ]),
+        ],
+      };
+    }
+
+    case '/sample-report': {
+      const canonical = `${SITE_ORIGIN}/sample-report`;
+      const title = 'Sample Destiny Matrix Monograph & Print PDF Specimen | ArcanaPair';
+      const description =
+        'Inspect an unedited Couples Edition Destiny Matrix monograph specimen including 39-node proofs, cross-synthesis chapters, ancestral triads, 2026 / 2027 annual lens, and 21-day workbook.';
+      return {
+        path: '/sample-report',
+        title,
+        description,
+        canonical,
+        ogTitle: 'Sample Couples Monograph Specimen | ArcanaPair',
+        ogDescription: description,
+        ogImage: DEFAULT_OG_IMAGE,
+        jsonLd: [
+          {
+            '@context': 'https://schema.org',
+            '@type': 'CreativeWork',
+            name: 'ArcanaPair Sample Couples Monograph Specimen',
+            url: canonical,
+            description,
+            author: {
+              '@type': 'Organization',
+              name: SITE_NAME,
+              url: SITE_ORIGIN,
+            },
+          },
+          buildBreadcrumbs([
+            { name: 'ArcanaPair', path: '/' },
+            { name: 'Sample Monograph', path: '/sample-report' },
+          ]),
+        ],
+      };
+    }
+
+    case '/methodology': {
+      const canonical = `${SITE_ORIGIN}/methodology`;
+      const title = 'Destiny Matrix Formula & Rule v1.1 Open Methodology | ArcanaPair';
+      const description =
+        'Full open arithmetic specification for ArcanaPair Rule v1.1: 39 octagon nodes, S vs E ancestral proof (S ≡ 2E mod 9), 64-point 1.25-year binary midpoints, Personal Year, and compatibility math.';
+      return {
+        path: '/methodology',
+        title,
+        description,
+        canonical,
+        ogTitle: 'Rule v1.1 Open Destiny Matrix Methodology | ArcanaPair',
+        ogDescription: description,
+        ogImage: DEFAULT_OG_IMAGE,
+        jsonLd: [
+          {
+            '@context': 'https://schema.org',
+            '@type': 'TechArticle',
+            headline: 'ArcanaPair Rule v1.1 — Open Destiny Matrix Mathematical Specification',
+            description,
+            mainEntityOfPage: canonical,
+            author: {
+              '@type': 'Organization',
+              name: SITE_NAME,
+              url: SITE_ORIGIN,
+            },
+          },
+          buildFaqSchema([
+            {
+              q: 'How does Rule v1.1 compute the 8 ancestral inner nodes F1 through I2?',
+              a: 'Rule v1.1 anchors F2, G2, H2, and I2 to ancestral square center S = reduce22(F + G + H + I) and derives F1, G1, H1, I1 as midpoints with the outer corners, while transparently documenting the minority E-anchored variant.',
+            },
+            {
+              q: 'How are the 64 precision age points derived?',
+              a: 'Each of the eight 10-year sides around the octagon is binary-subdivided three times into 1.25-year increments by summing adjacent endpoints and reducing above 22.',
+            },
+          ]),
+          buildBreadcrumbs([
+            { name: 'ArcanaPair', path: '/' },
+            { name: 'Rule v1.1 Methodology', path: '/methodology' },
+          ]),
+        ],
+      };
+    }
+
+    case '/legal': {
+      const canonical = `${SITE_ORIGIN}/legal`;
+      const title = 'Policies, Privacy & 7-Day Refund Guarantee | ArcanaPair';
+      const description =
+        'Read ArcanaPair’s zero-server privacy practices, cultural self-reflection disclaimer, terms of service, and straightforward 7-day refund policy.';
+      return {
+        path: '/legal',
+        title,
+        description,
+        canonical,
+        ogTitle: 'Privacy, Terms & 7-Day Refund Policy | ArcanaPair',
+        ogDescription: description,
+        ogImage: DEFAULT_OG_IMAGE,
+        jsonLd: [
+          {
+            '@context': 'https://schema.org',
+            '@type': 'WebPage',
+            name: 'ArcanaPair Legal, Privacy & Refund Policies',
+            url: canonical,
+            description,
+          },
+          buildBreadcrumbs([
+            { name: 'ArcanaPair', path: '/' },
+            { name: 'Legal & Policies', path: '/legal' },
+          ]),
+        ],
+      };
+    }
+
+    default: {
+      return getRouteSeo('/');
+    }
+  }
+}
+
+function upsertMetaTag(attr: 'name' | 'property', key: string, content: string): void {
+  let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute(attr, key);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('content', content);
+}
+
+function upsertCanonicalLink(href: string): void {
+  let link = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (!link) {
+    link = document.createElement('link');
+    link.setAttribute('rel', 'canonical');
+    document.head.appendChild(link);
+  }
+  link.setAttribute('href', href);
+}
+
+function upsertJsonLd(schemas: Record<string, unknown>[]): void {
+  const scriptId = 'ap-route-jsonld';
+  let script = document.head.querySelector<HTMLScriptElement>(`script#${scriptId}`);
+  if (!script) {
+    script = document.createElement('script');
+    script.id = scriptId;
+    script.type = 'application/ld+json';
+    document.head.appendChild(script);
+  }
+  script.textContent = JSON.stringify(schemas.length === 1 ? schemas[0] : schemas);
+}
+
+export function applyRouteSeo(pathname: string): RouteSeoMeta {
+  const meta = getRouteSeo(pathname);
+  if (typeof document === 'undefined' || !document.head) {
+    return meta;
+  }
+
+  document.title = meta.title;
+  upsertMetaTag('name', 'description', meta.description);
+  upsertCanonicalLink(meta.canonical);
+
+  upsertMetaTag('property', 'og:site_name', SITE_NAME);
+  upsertMetaTag('property', 'og:type', meta.path.startsWith('/arcana/') ? 'article' : 'website');
+  upsertMetaTag('property', 'og:title', meta.ogTitle);
+  upsertMetaTag('property', 'og:description', meta.ogDescription);
+  upsertMetaTag('property', 'og:url', meta.canonical);
+  upsertMetaTag('property', 'og:image', meta.ogImage);
+
+  upsertMetaTag('name', 'twitter:card', 'summary_large_image');
+  upsertMetaTag('name', 'twitter:title', meta.ogTitle);
+  upsertMetaTag('name', 'twitter:description', meta.ogDescription);
+  upsertMetaTag('name', 'twitter:image', meta.ogImage);
+
+  upsertJsonLd(meta.jsonLd);
+  return meta;
+}

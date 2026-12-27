@@ -1,5 +1,8 @@
 import type {
   AgeCycle,
+  AgeTimelinePoint,
+  AncestralInnerNodeId,
+  AncestralLineTriads,
   ArcanaNumber,
   BirthDateInput,
   ChakraRow,
@@ -9,11 +12,14 @@ import type {
   MatrixChart,
   MatrixVertices,
   NodeId,
+  PersonalYearCycle,
   ReductionStep,
 } from '../types/matrix';
 
 export const MIN_BIRTH_YEAR = 1900;
 export const MAX_BIRTH_YEAR = 2100;
+export const TROPICAL_YEAR_DAYS = 365.2425;
+export const MS_PER_DAY = 86_400_000;
 
 export const ROMAN_NUMERALS: Record<number, string> = {
   1: 'I',
@@ -40,7 +46,7 @@ export const ROMAN_NUMERALS: Record<number, string> = {
   22: 'XXII',
 };
 
-export const ALL_NODE_IDS: readonly NodeId[] = [
+export const V1_NODE_IDS: readonly NodeId[] = [
   'A', 'B', 'C', 'D', 'E',
   'F', 'G', 'H', 'I', 'S',
   'A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'D1', 'D2',
@@ -49,6 +55,15 @@ export const ALL_NODE_IDS: readonly NodeId[] = [
   'sky', 'earth', 'personalPurpose',
   'maleLine', 'femaleLine', 'socialPurpose',
   'spiritualPurpose', 'planetaryPurpose',
+] as const;
+
+export const ANCESTRAL_INNER_NODE_IDS: readonly AncestralInnerNodeId[] = [
+  'F1', 'F2', 'G1', 'G2', 'H1', 'H2', 'I1', 'I2',
+] as const;
+
+export const ALL_NODE_IDS: readonly NodeId[] = [
+  ...V1_NODE_IDS,
+  ...ANCESTRAL_INNER_NODE_IDS,
 ] as const;
 
 export interface BirthDateValidation {
@@ -107,6 +122,17 @@ export function formatBirthDateIso(input: Pick<BirthDateInput, 'year' | 'month' 
   const m = String(input.month).padStart(2, '0');
   const d = String(input.day).padStart(2, '0');
   return `${y}-${m}-${d}`;
+}
+
+export function parseBirthDateIso(iso: string | undefined): BirthDateInput | null {
+  if (!iso) return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (!validateBirthDate(year, month, day).valid) return null;
+  return { year, month, day };
 }
 
 export function reduceTo22WithTrace(n: number): ReductionTrace {
@@ -169,73 +195,82 @@ function makeSumNode(params: {
   };
 }
 
-export function buildAgeCycles(nodes: Record<NodeId, FormulaNode>): AgeCycle[] {
-  const spans: ReadonlyArray<{
-    startAge: number;
-    endAge: number;
-    fromNode: NodeId;
-    toNode: NodeId;
-    theme: string;
-  }> = [
-    {
-      startAge: 0,
-      endAge: 10,
-      fromNode: 'A',
-      toNode: 'F',
-      theme: 'Early temperament meeting family tone and first habits of belonging.',
-    },
-    {
-      startAge: 10,
-      endAge: 20,
-      fromNode: 'F',
-      toNode: 'B',
-      theme: 'Emerging curiosity, voice, and the first deliberate choices outside the nest.',
-    },
-    {
-      startAge: 20,
-      endAge: 30,
-      fromNode: 'B',
-      toNode: 'G',
-      theme: 'Testing creative strengths in community, work, and close partnerships.',
-    },
-    {
-      startAge: 30,
-      endAge: 40,
-      fromNode: 'G',
-      toNode: 'C',
-      theme: 'Building durable craft, material stewardship, and clearer personal boundaries.',
-    },
-    {
-      startAge: 40,
-      endAge: 50,
-      fromNode: 'C',
-      toNode: 'H',
-      theme: 'Re-examining ambition, responsibility, and what deserves sustained care.',
-    },
-    {
-      startAge: 50,
-      endAge: 60,
-      fromNode: 'H',
-      toNode: 'D',
-      theme: 'Distilling experience into mentorship, steadiness, and honest self-knowledge.',
-    },
-    {
-      startAge: 60,
-      endAge: 70,
-      fromNode: 'D',
-      toNode: 'I',
-      theme: 'Reconciling old expectations with quiet gratitude and everyday simplicity.',
-    },
-    {
-      startAge: 70,
-      endAge: 80,
-      fromNode: 'I',
-      toNode: 'A',
-      theme: 'Returning to first essence with lightness, perspective, and lived warmth.',
-    },
-  ];
+const DECADE_SPANS: ReadonlyArray<{
+  decadeIndex: number;
+  startAge: number;
+  endAge: number;
+  fromNode: NodeId;
+  toNode: NodeId;
+  theme: string;
+}> = [
+  {
+    decadeIndex: 0,
+    startAge: 0,
+    endAge: 10,
+    fromNode: 'A',
+    toNode: 'F',
+    theme: 'Early temperament meeting family tone and first habits of belonging.',
+  },
+  {
+    decadeIndex: 1,
+    startAge: 10,
+    endAge: 20,
+    fromNode: 'F',
+    toNode: 'B',
+    theme: 'Emerging curiosity, voice, and the first deliberate choices outside the nest.',
+  },
+  {
+    decadeIndex: 2,
+    startAge: 20,
+    endAge: 30,
+    fromNode: 'B',
+    toNode: 'G',
+    theme: 'Testing creative strengths in community, work, and close partnerships.',
+  },
+  {
+    decadeIndex: 3,
+    startAge: 30,
+    endAge: 40,
+    fromNode: 'G',
+    toNode: 'C',
+    theme: 'Building durable craft, material stewardship, and clearer personal boundaries.',
+  },
+  {
+    decadeIndex: 4,
+    startAge: 40,
+    endAge: 50,
+    fromNode: 'C',
+    toNode: 'H',
+    theme: 'Re-examining ambition, responsibility, and what deserves sustained care.',
+  },
+  {
+    decadeIndex: 5,
+    startAge: 50,
+    endAge: 60,
+    fromNode: 'H',
+    toNode: 'D',
+    theme: 'Distilling experience into mentorship, steadiness, and honest self-knowledge.',
+  },
+  {
+    decadeIndex: 6,
+    startAge: 60,
+    endAge: 70,
+    fromNode: 'D',
+    toNode: 'I',
+    theme: 'Reconciling old expectations with quiet gratitude and everyday simplicity.',
+  },
+  {
+    decadeIndex: 7,
+    startAge: 70,
+    endAge: 80,
+    fromNode: 'I',
+    toNode: 'A',
+    theme: 'Returning to first essence with lightness, perspective, and lived warmth.',
+  },
+];
 
-  return spans.map((span) => ({
+export function buildAgeCycles(nodes: Record<NodeId, FormulaNode>): AgeCycle[] {
+  return DECADE_SPANS.map((span) => ({
     startAge: span.startAge,
     endAge: span.endAge,
     fromNode: span.fromNode,
@@ -243,6 +278,261 @@ export function buildAgeCycles(nodes: Record<NodeId, FormulaNode>): AgeCycle[] {
     arcana: reduce22(nodes[span.fromNode].value + nodes[span.toNode].value),
     theme: span.theme,
   }));
+}
+
+function formatAgeSumFormula(
+  leftLabel: string,
+  leftVal: ArcanaNumber,
+  rightLabel: string,
+  rightVal: ArcanaNumber,
+  result: ArcanaNumber
+): string {
+  const total = leftVal + rightVal;
+  if (total > 22) {
+    return `reduce22(${leftLabel}(${leftVal}) + ${rightLabel}(${rightVal})) = ${total} → ${result}`;
+  }
+  return `${leftLabel}(${leftVal}) + ${rightLabel}(${rightVal}) = ${result}`;
+}
+
+function formatAgeMark(age: number): string {
+  return `Age ${Number.isInteger(age) ? String(age) : String(age)}`;
+}
+
+export function buildAgeTimeline(nodes: Record<NodeId, FormulaNode>): AgeTimelinePoint[] {
+  const timeline: AgeTimelinePoint[] = [];
+
+  for (const span of DECADE_SPANS) {
+    const base = span.startAge;
+    const v0 = nodes[span.fromNode].value;
+    const v8 = nodes[span.toNode].value;
+
+    const p0 = v0;
+    const p4 = reduce22(v0 + v8);
+    const p2 = reduce22(v0 + p4);
+    const p6 = reduce22(p4 + v8);
+    const p1 = reduce22(v0 + p2);
+    const p3 = reduce22(p2 + p4);
+    const p5 = reduce22(p4 + p6);
+    const p7 = reduce22(p6 + v8);
+
+    const stepSpecs: ReadonlyArray<{
+      step: number;
+      arcana: ArcanaNumber;
+      depth: 0 | 1 | 2 | 3;
+      formula: string;
+      parentAges: [number, number] | null;
+      parentValues: [ArcanaNumber, ArcanaNumber] | null;
+    }> = [
+      {
+        step: 0,
+        arcana: p0,
+        depth: 0,
+        formula: `${span.fromNode} = ${p0}`,
+        parentAges: null,
+        parentValues: null,
+      },
+      {
+        step: 1,
+        arcana: p1,
+        depth: 3,
+        formula: formatAgeSumFormula(formatAgeMark(base), p0, formatAgeMark(base + 2.5), p2, p1),
+        parentAges: [base, base + 2.5],
+        parentValues: [p0, p2],
+      },
+      {
+        step: 2,
+        arcana: p2,
+        depth: 2,
+        formula: formatAgeSumFormula(formatAgeMark(base), p0, formatAgeMark(base + 5), p4, p2),
+        parentAges: [base, base + 5],
+        parentValues: [p0, p4],
+      },
+      {
+        step: 3,
+        arcana: p3,
+        depth: 3,
+        formula: formatAgeSumFormula(formatAgeMark(base + 2.5), p2, formatAgeMark(base + 5), p4, p3),
+        parentAges: [base + 2.5, base + 5],
+        parentValues: [p2, p4],
+      },
+      {
+        step: 4,
+        arcana: p4,
+        depth: 1,
+        formula: formatAgeSumFormula(span.fromNode, v0, span.toNode, v8, p4),
+        parentAges: [base, base + 10],
+        parentValues: [v0, v8],
+      },
+      {
+        step: 5,
+        arcana: p5,
+        depth: 3,
+        formula: formatAgeSumFormula(formatAgeMark(base + 5), p4, formatAgeMark(base + 7.5), p6, p5),
+        parentAges: [base + 5, base + 7.5],
+        parentValues: [p4, p6],
+      },
+      {
+        step: 6,
+        arcana: p6,
+        depth: 2,
+        formula: formatAgeSumFormula(formatAgeMark(base + 5), p4, formatAgeMark(base + 10), v8, p6),
+        parentAges: [base + 5, base + 10],
+        parentValues: [p4, v8],
+      },
+      {
+        step: 7,
+        arcana: p7,
+        depth: 3,
+        formula: formatAgeSumFormula(formatAgeMark(base + 7.5), p6, formatAgeMark(base + 10), v8, p7),
+        parentAges: [base + 7.5, base + 10],
+        parentValues: [p6, v8],
+      },
+    ];
+
+    for (const spec of stepSpecs) {
+      const startAge = base + spec.step * 1.25;
+      timeline.push({
+        index: span.decadeIndex * 8 + spec.step,
+        decadeIndex: span.decadeIndex,
+        startAge,
+        endAge: startAge + 1.25,
+        arcana: spec.arcana,
+        depth: spec.depth,
+        fromNode: span.fromNode,
+        toNode: span.toNode,
+        formula: spec.formula,
+        parentAges: spec.parentAges,
+        parentValues: spec.parentValues,
+      });
+    }
+  }
+
+  return timeline;
+}
+
+export function computeExactDecimalAge(
+  birth: Pick<BirthDateInput, 'year' | 'month' | 'day'>,
+  refDate: Date = new Date()
+): number {
+  const birthMs = Date.UTC(birth.year, birth.month - 1, birth.day);
+  const diffDays = (refDate.getTime() - birthMs) / MS_PER_DAY;
+  if (diffDays <= 0) return 0;
+  return Number((diffDays / TROPICAL_YEAR_DAYS).toFixed(4));
+}
+
+export function findActiveAgePoint(
+  timeline: readonly AgeTimelinePoint[],
+  exactAge: number
+): AgeTimelinePoint {
+  if (timeline.length === 0) {
+    throw new RangeError('Age timeline must contain at least one point.');
+  }
+  if (!Number.isFinite(exactAge) || exactAge <= 0) {
+    return timeline[0];
+  }
+  const wrappedAge = exactAge % 80;
+  const index = Math.min(timeline.length - 1, Math.max(0, Math.floor(wrappedAge / 1.25)));
+  return timeline[index];
+}
+
+export function computePersonalYear(
+  chart: MatrixChart,
+  targetYear: number,
+  birthDate?: Pick<BirthDateInput, 'year' | 'month' | 'day'>
+): PersonalYearCycle {
+  if (!Number.isInteger(targetYear) || targetYear < 1) {
+    throw new RangeError(`Target year must be a positive integer, received ${String(targetYear)}.`);
+  }
+
+  const universalYearArcana = reduce22(targetYear);
+  const valA = chart.nodes.A.value;
+  const valB = chart.nodes.B.value;
+  const rawSum = valA + valB + universalYearArcana;
+  const personalYearArcana = reduce22(rawSum);
+
+  const formula =
+    rawSum > 22
+      ? `reduce22(A(${valA}) + B(${valB}) + Y(${universalYearArcana})) = ${rawSum} → ${personalYearArcana}`
+      : `A(${valA}) + B(${valB}) + Y(${universalYearArcana}) = ${personalYearArcana}`;
+
+  const abReduced = reduce22(valA + valB);
+  const preReducedPersonalYear = reduce22(abReduced + universalYearArcana);
+  const alternateFormulaNote =
+    preReducedPersonalYear !== personalYearArcana
+      ? `Pre-reducing A + B first yields reduce22(${valA} + ${valB}) = ${abReduced}, then reduce22(${abReduced} + ${universalYearArcana}) = ${preReducedPersonalYear}. Both share the same mod-9 root; ArcanaPair Rule v1.1 sums A + B + Year Energy in one pass before reducing to 1–22.`
+      : undefined;
+
+  const effectiveBirth = birthDate ?? parseBirthDateIso(chart.birthDateSummary) ?? undefined;
+  if (!effectiveBirth) {
+    return {
+      targetYear,
+      universalYearArcana,
+      personalYearArcana,
+      formula,
+      alternateFormulaNote,
+      ageMilestonesInYear: [],
+    };
+  }
+
+  const startOfYear = new Date(Date.UTC(targetYear, 0, 1));
+  const endOfYear = new Date(Date.UTC(targetYear, 11, 31, 23, 59, 59));
+  const birthMs = Date.UTC(effectiveBirth.year, effectiveBirth.month - 1, effectiveBirth.day);
+
+  if (endOfYear.getTime() < birthMs) {
+    return {
+      targetYear,
+      universalYearArcana,
+      personalYearArcana,
+      formula,
+      alternateFormulaNote,
+      ageAtYearStart: 0,
+      ageAtYearEnd: 0,
+      ageMilestonesInYear: [],
+    };
+  }
+
+  const ageAtYearStart = computeExactDecimalAge(effectiveBirth, startOfYear);
+  const ageAtYearEnd = computeExactDecimalAge(effectiveBirth, endOfYear);
+
+  const startPoint = findActiveAgePoint(chart.ageTimeline, ageAtYearStart);
+  const endPoint = findActiveAgePoint(chart.ageTimeline, ageAtYearEnd);
+
+  if (startPoint.index === endPoint.index) {
+    return {
+      targetYear,
+      universalYearArcana,
+      personalYearArcana,
+      formula,
+      alternateFormulaNote,
+      ageAtYearStart,
+      ageAtYearEnd,
+      ageMilestonesInYear: [startPoint],
+    };
+  }
+
+  const nextBoundaryAge = (Math.floor(ageAtYearStart / 1.25) + 1) * 1.25;
+  const crossingMs = birthMs + nextBoundaryAge * TROPICAL_YEAR_DAYS * MS_PER_DAY;
+  const crossingDate = new Date(crossingMs);
+  let transitionMonth: number;
+  if (crossingDate.getUTCFullYear() < targetYear) {
+    transitionMonth = 1;
+  } else if (crossingDate.getUTCFullYear() > targetYear) {
+    transitionMonth = 12;
+  } else {
+    transitionMonth = crossingDate.getUTCMonth() + 1;
+  }
+
+  return {
+    targetYear,
+    universalYearArcana,
+    personalYearArcana,
+    formula,
+    alternateFormulaNote,
+    ageAtYearStart,
+    ageAtYearEnd,
+    ageMilestonesInYear: [startPoint, endPoint],
+    transitionMonth,
+  };
 }
 
 export function buildChakras(nodes: Record<NodeId, FormulaNode>): ChakraRow[] {
@@ -402,6 +692,87 @@ function buildChartFromOuterNodes(params: {
     parents: ['F', 'G', 'H', 'I'],
     values: [F.value, G.value, H.value, I.value],
     note: 'Composite balance point of the four ancestral square corners.',
+  });
+
+  // Rule v1.1: 8 ancestral inner nodes anchored canonically to S = reduce22(F + G + H + I)
+  const F2 = makeSumNode({
+    id: 'F2',
+    label: 'Paternal Spiritual Inner',
+    shortLabel: 'Pat. Spirit Inner',
+    group: 'ancestral',
+    parents: ['F', 'S'],
+    values: [F.value, S.value],
+    note: 'Inner ancestral node along the paternal spiritual axis anchored to lineage center S.',
+  });
+
+  const F1 = makeSumNode({
+    id: 'F1',
+    label: 'Paternal Spiritual Bridge',
+    shortLabel: 'Pat. Spirit Mid',
+    group: 'ancestral',
+    parents: ['F', 'F2'],
+    values: [F.value, F2.value],
+    note: 'Middle ancestral node completing the paternal spiritual triad [F, F1, F2].',
+  });
+
+  const G2 = makeSumNode({
+    id: 'G2',
+    label: 'Maternal Spiritual Inner',
+    shortLabel: 'Mat. Spirit Inner',
+    group: 'ancestral',
+    parents: ['G', 'S'],
+    values: [G.value, S.value],
+    note: 'Inner ancestral node along the maternal spiritual axis anchored to lineage center S.',
+  });
+
+  const G1 = makeSumNode({
+    id: 'G1',
+    label: 'Maternal Spiritual Bridge',
+    shortLabel: 'Mat. Spirit Mid',
+    group: 'ancestral',
+    parents: ['G', 'G2'],
+    values: [G.value, G2.value],
+    note: 'Middle ancestral node completing the maternal spiritual triad [G, G1, G2].',
+  });
+
+  const H2 = makeSumNode({
+    id: 'H2',
+    label: 'Paternal Material Inner',
+    shortLabel: 'Pat. Mat. Inner',
+    group: 'ancestral',
+    parents: ['H', 'S'],
+    values: [H.value, S.value],
+    note: 'Inner ancestral node along the paternal material axis anchored to lineage center S.',
+  });
+
+  const H1 = makeSumNode({
+    id: 'H1',
+    label: 'Paternal Material Bridge',
+    shortLabel: 'Pat. Mat. Mid',
+    group: 'ancestral',
+    parents: ['H', 'H2'],
+    values: [H.value, H2.value],
+    note: 'Middle ancestral node completing the paternal material triad [H, H1, H2].',
+  });
+
+  const I2 = makeSumNode({
+    id: 'I2',
+    label: 'Maternal Material Inner',
+    shortLabel: 'Mat. Mat. Inner',
+    group: 'ancestral',
+    parents: ['I', 'S'],
+    values: [I.value, S.value],
+    note: 'Inner ancestral node along the maternal material axis anchored to lineage center S.',
+  });
+
+  const I1 = makeSumNode({
+    id: 'I1',
+    label: 'Maternal Material Bridge',
+    shortLabel: 'Mat. Mat. Mid',
+    group: 'ancestral',
+    parents: ['I', 'I2'],
+    values: [I.value, I2.value],
+    note: 'Middle ancestral node completing the maternal material triad [I, I1, I2].',
   });
 
   const A2 = makeSumNode({
@@ -617,6 +988,7 @@ function buildChartFromOuterNodes(params: {
   const nodes: Record<NodeId, FormulaNode> = {
     A, B, C, D, E,
     F, G, H, I, S,
+    F1, F2, G1, G2, H1, H2, I1, I2,
     A2, A1, B2, B1, C2, C1, D2, D1,
     leftHeart, topHeart,
     M, L, K,
@@ -632,8 +1004,32 @@ function buildChartFromOuterNodes(params: {
     outer: D.value,
   };
 
+  const eAnchoredTriads = {
+    F2: reduce22(F.value + E.value),
+    G2: reduce22(G.value + E.value),
+    H2: reduce22(H.value + E.value),
+    I2: reduce22(I.value + E.value),
+  };
+  const ancestralDiffers = S.value !== E.value;
+
+  const ancestralTriads: AncestralLineTriads = {
+    paternalSpiritual: [F.value, F1.value, F2.value],
+    maternalSpiritual: [G.value, G1.value, G2.value],
+    paternalMaterial: [H.value, H1.value, H2.value],
+    maternalMaterial: [I.value, I1.value, I2.value],
+    alternateAncestralNote: {
+      anchorCenterS: S.value,
+      coreCenterE: E.value,
+      differs: ancestralDiffers,
+      explanation: ancestralDiffers
+        ? `ArcanaPair Rule v1.1 anchors the 8 ancestral inner nodes to ancestral square center S = reduce22(F + G + H + I) = ${S.value}. Because F + G + H + I = 2(A + B + C + D), S always obeys S ≡ 2E (mod 9) (here S = ${S.value}, E = ${E.value}). Calculators that anchor inner diagonal nodes to core center E instead obtain F2 = ${eAnchoredTriads.F2}, G2 = ${eAnchoredTriads.G2}, H2 = ${eAnchoredTriads.H2}, and I2 = ${eAnchoredTriads.I2}.`
+        : `For this chart, ancestral square center S (${S.value}) equals core center E (${E.value}), obeying S ≡ 2E (mod 9). Both S-anchored and E-anchored ancestral derivations yield identical inner values F2 = ${F2.value}, G2 = ${G2.value}, H2 = ${H2.value}, and I2 = ${I2.value}.`,
+      eAnchoredTriads,
+    },
+  };
+
   return {
-    version: '1.0',
+    version: '1.1',
     kind: params.kind,
     label: params.label,
     birthDateSummary: params.birthDateSummary,
@@ -645,6 +1041,8 @@ function buildChartFromOuterNodes(params: {
     loveLine: [D2.value, L.value, M.value],
     moneyLine: [M.value, K.value, C2.value],
     ageCycles: buildAgeCycles(nodes),
+    ageTimeline: buildAgeTimeline(nodes),
+    ancestralTriads,
     chakras: buildChakras(nodes),
     alternateCenterNote: params.alternateCenterNote,
   };
@@ -790,28 +1188,28 @@ export function computeCompatibilityMatrix(
     'Shared Personality Vertex',
     'Shared A',
     'personal',
-    `Rule v1.0 merges the left vertex of ${safeLabelA} and ${safeLabelB} before deriving inner nodes.`
+    `Rule v1.1 merges the left vertex of ${safeLabelA} and ${safeLabelB} before deriving inner nodes.`
   );
   const nodeB = makeMergedVertex(
     'B',
     'Shared Talent Vertex',
     'Shared B',
     'talent',
-    `Rule v1.0 merges the top vertex of ${safeLabelA} and ${safeLabelB} before deriving inner nodes.`
+    `Rule v1.1 merges the top vertex of ${safeLabelA} and ${safeLabelB} before deriving inner nodes.`
   );
   const nodeC = makeMergedVertex(
     'C',
     'Shared Material Vertex',
     'Shared C',
     'love_money',
-    `Rule v1.0 merges the right vertex of ${safeLabelA} and ${safeLabelB} before deriving inner nodes.`
+    `Rule v1.1 merges the right vertex of ${safeLabelA} and ${safeLabelB} before deriving inner nodes.`
   );
   const nodeD = makeMergedVertex(
     'D',
     'Shared Karmic Root Vertex',
     'Shared D',
     'karmic',
-    `Rule v1.0 merges the bottom vertex of ${safeLabelA} and ${safeLabelB} before deriving inner nodes.`
+    `Rule v1.1 merges the bottom vertex of ${safeLabelA} and ${safeLabelB} before deriving inner nodes.`
   );
 
   const centerA =
@@ -835,8 +1233,8 @@ export function computeCompatibilityMatrix(
         ? `reduce22(EA(${centerA}) + EB(${centerB})) = ${directCenterSum} → ${directCenterValue}`
         : `EA(${centerA}) + EB(${centerB}) = ${directCenterValue}`,
     explanation: differs
-      ? `Some web calculators add the two solo centers directly (${centerA} + ${centerB} → ${directCenterValue}) instead of merging outer vertices first (${mergedCenterValue}). Because digit reduction stops at 22, both results share the same mod-9 root while landing on different Arcana numbers. ArcanaPair Rule v1.0 uses merged-vertices first so every inner node obeys one consistent octagon derivation.`
-      : `For this pairing, direct center addition (${centerA} + ${centerB} → ${directCenterValue}) yields the same center as ArcanaPair Rule v1.0's merged-vertices derivation (${mergedCenterValue}).`,
+      ? `Some web calculators add the two solo centers directly (${centerA} + ${centerB} → ${directCenterValue}) instead of merging outer vertices first (${mergedCenterValue}). Because digit reduction stops at 22, both results share the same mod-9 root while landing on different Arcana numbers. ArcanaPair Rule v1.1 uses merged-vertices first so every inner node obeys one consistent octagon derivation.`
+      : `For this pairing, direct center addition (${centerA} + ${centerB} → ${directCenterValue}) yields the same center as ArcanaPair Rule v1.1's merged-vertices derivation (${mergedCenterValue}).`,
   };
 
   return buildChartFromOuterNodes({
