@@ -185,6 +185,11 @@ export function CheckoutModal({
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', paddingTop: '0.25rem' }}>
             <a
               href={targetUrl}
+              data-shipsite-checkout=""
+              data-product={sku}
+              data-shipsite-cta=""
+              data-shipsite-moment="result"
+              data-shipsite-offer={sku}
               className="ap-btn ap-btn-wax"
               target="_blank"
               rel="noopener noreferrer"

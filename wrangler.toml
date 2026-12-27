@@ -1,3 +1,16 @@
 name = "arcanapair"
 pages_build_output_dir = "dist"
 compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "arcanapair-events"
+database_id = "38251e3e-8e38-4ea2-90f9-ed35e2a41286"
+migrations_dir = "migrations"
+
+# Preview must resolve its own database, never the production event store.
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "ss-320cdd1b0f31aea8-01003232eeb3-shipsite-preview"
+database_id = "c16571f5-0f91-4caf-94c4-6b338f68baab"
+migrations_dir = "migrations"

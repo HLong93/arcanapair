@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Check, Download, Printer } from 'lucide-react';
+import { finishToolJob, track } from '../lib/analytics';
 import type { MatrixChart, NodeId } from '../types/matrix';
 import { ALL_NODE_IDS, computePersonalYear } from '../lib/matrix';
 import { synthesizePairDossier, synthesizePersonalDossier } from '../lib/synthesis';
@@ -751,7 +752,11 @@ export function ReportView({
           <button
             type="button"
             className="ap-btn ap-btn-ink"
-            onClick={() => window.print()}
+            onClick={() => {
+              finishToolJob('download');
+              track('export', { format: 'print' });
+              window.print();
+            }}
           >
             <Printer size={16} strokeWidth={1.6} />
             Print / Save as PDF
