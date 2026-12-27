@@ -1,0 +1,132 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+function browser(hostname = 'arcanapair.com') {
+  const scripts: Array<{ src: string; dataset: Record<string, string> }> = [];
+  const listeners = new Map<string, (event: Event) => void>();
+  const fetchMock = vi.fn().mockRejectedValue(new Error('offline'));
+  const gtag = vi.fn();
+  const location = {
+    hostname,
+    pathname: '/',
+    search: '?utm_source=chatgpt.com&email=private@example.com',
+    hash: '',
+    origin: `https://${hostname}`,
+  };
+  const windowMock = {
+    location,
+    gtag,
+    addEventListener: (key: string, listener: (event: Event) => void) => listeners.set(key, listener),
+  };
+  vi.stubGlobal('window', windowMock);
+  vi.stubGlobal('document', {
+    referrer: 'https://example.org/private?secret=hidden',
+    createElement: () => ({ dataset: {} }),
+    querySelector: () => scripts[0] ?? null,
+    head: { appendChild: (script: (typeof scripts)[number]) => scripts.push(script) },
+  });
+  vi.stubGlobal('navigator', { doNotTrack: '0', globalPrivacyControl: false });
+  vi.stubGlobal('fetch', fetchMock);
+  vi.stubEnv('PROD', true);
+  return { scripts, listeners, fetchMock, gtag, location };
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  vi.resetModules();
+});
+
+describe('anonymous site measurement', () => {
+  it('loads the supplied script once without a settings request or GA configuration', async () => {
+    const { scripts, fetchMock, gtag } = browser();
+    const { initializeAnalytics, reportPageView } = await import('../lib/analytics');
+    initializeAnalytics();
+    initializeAnalytics();
+    reportPageView('/');
+    reportPageView('/');
+    expect(scripts).toHaveLength(1);
+    expect(scripts[0].src).toBe('https://plausible.shipsolo.io/js/script.js');
+    expect(scripts[0].dataset.domain).toBe('arcanapair.com');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/_site/events');
+    expect(gtag.mock.calls.some(([command]) => command === 'config')).toBe(false);
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(body).toEqual({ name: 'page_view', path: '/', sid: '', props: {
+      entrance: true, referrer: 'example.org', utm_source: 'chatgpt.com',
+    } });
+    expect(JSON.stringify(body)).not.toContain('private');
+    expect(JSON.stringify(body)).not.toContain('hidden');
+  });
+
+  it('counts committed route changes, not repeated renders, and excludes private inputs', async () => {
+    const { fetchMock, location } = browser();
+    const { initializeAnalytics, reportPageView, track } = await import('../lib/analytics');
+    initializeAnalytics();
+    reportPageView('/');
+    location.pathname = '/arcana';
+    reportPageView('/arcana');
+    reportPageView('/arcana');
+    location.pathname = '/';
+    reportPageView('/');
+    track('task_start');
+    track('task_complete');
+    track('export', { format: 'vector-svg' });
+    const events = fetchMock.mock.calls.map(([, options]) => JSON.parse(options.body));
+    expect(events.map((event) => event.name)).toEqual([
+      'page_view', 'page_view', 'page_view', 'task_start', 'task_complete', 'export',
+    ]);
+    expect(events[1].props).toEqual({});
+    expect(events[2].props).toEqual({});
+    expect(events.every((event) => event.sid === '')).toBe(true);
+    expect(events[5].props).toEqual({ format: 'vector-svg' });
+  });
+
+  it('does not activate production loaders on other hosts or development builds', async () => {
+    const { scripts, fetchMock } = browser('unrelated.example');
+    const { initializeAnalytics, reportPageView } = await import('../lib/analytics');
+    initializeAnalytics();
+    reportPageView('/');
+    expect(scripts).toHaveLength(0);
+    expect(fetchMock).not.toHaveBeenCalled();
+    vi.resetModules();
+    const dev = browser();
+    vi.stubEnv('PROD', false);
+    const analytics = await import('../lib/analytics');
+    analytics.initializeAnalytics();
+    analytics.reportPageView('/');
+    expect(dev.scripts).toHaveLength(0);
+    expect(dev.fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('honors privacy signals and withdrawal without blocking actions', async () => {
+    const { scripts, listeners, fetchMock } = browser();
+    vi.stubGlobal('navigator', { globalPrivacyControl: true });
+    const { initializeAnalytics, reportPageView, track } = await import('../lib/analytics');
+    initializeAnalytics();
+    reportPageView('/');
+    expect(scripts).toHaveLength(0);
+    expect(fetchMock).not.toHaveBeenCalled();
+    vi.stubGlobal('navigator', { globalPrivacyControl: false });
+    listeners.get('shipsite:analytics-consent')?.({ detail: false } as CustomEvent<boolean>);
+    expect(() => track('task_start')).not.toThrow();
+    expect(fetchMock).not.toHaveBeenCalled();
+    listeners.get('shipsite:analytics-consent')?.({ detail: true } as CustomEvent<boolean>);
+    expect(scripts).toHaveLength(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    listeners.get('shipsite:analytics-consent')?.({ detail: false } as CustomEvent<boolean>);
+    track('export', { format: 'poster' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps anonymous first-party preview events independent of vendor loading', async () => {
+    const { scripts, fetchMock, gtag } = browser('review.arcanapair.pages.dev');
+    const { initializeAnalytics, reportPageView, track } = await import('../lib/analytics');
+    initializeAnalytics();
+    reportPageView('/');
+    track('task_error', { reason: 'invalid_date' });
+    expect(scripts).toHaveLength(0);
+    expect(gtag).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).props).toEqual({ reason: 'invalid_date' });
+  });
+});

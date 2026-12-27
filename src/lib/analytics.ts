@@ -15,6 +15,217 @@ export interface AnalyticsRecord {
   props: Record<string, string | number | boolean>;
 }
 
+import type { AppRoute } from '../components/Header';
+
+const analyticsTags = {
+  plausible: {
+    src: 'https://plausible.shipsolo.io/js/script.js',
+    domain: 'arcanapair.com',
+  },
+} as const;
+
+type SiteEventName = 'page_view' | 'task_start' | 'task_complete' | 'task_error' | 'export' | 'tool_job';
+type SiteProps = Record<string, string | number | boolean>;
+type MeasurementWindow = Window & {
+  __shipsiteEvents?: Array<{ name: string; path: string; at: string }>;
+  gtag?: (command: string, name: string, props: SiteProps) => void;
+  plausible?: (name: string, options: { props: SiteProps }) => void;
+};
+
+let initialized = false;
+let allowed = true;
+let currentRoute: AppRoute | undefined;
+let lastReportedRoute: AppRoute | undefined;
+let firstRoute = true;
+let taskStartedAt: number | undefined;
+let hasStarted = false;
+let pendingJob: SiteProps | undefined;
+
+function privacyAllowsMeasurement(): boolean {
+  if (!allowed) return false;
+  if (typeof navigator === 'undefined') return true;
+  return navigator.doNotTrack !== '1' &&
+    (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl !== true;
+}
+
+function isProductionSite(): boolean {
+  return import.meta.env.PROD && typeof window !== 'undefined' &&
+    window.location.hostname === analyticsTags.plausible.domain;
+}
+
+function canReport(): boolean {
+  if (!import.meta.env.PROD || typeof window === 'undefined' || !privacyAllowsMeasurement()) return false;
+  const host = window.location.hostname;
+  return isProductionSite() || host === 'arcanapair.pages.dev' || host.endsWith('.arcanapair.pages.dev');
+}
+
+function loadPlausible(): void {
+  if (!isProductionSite() || !privacyAllowsMeasurement() || typeof document === 'undefined') return;
+  const { src, domain } = analyticsTags.plausible;
+  // Do not initialize a URL-reading vendor on a private invitation fragment.
+  if (window.location.hash.includes('invite=')) return;
+  try {
+    if (document.querySelector(`script[src="${src}"]`)) return;
+    const script = document.createElement('script');
+    script.src = src;
+    script.defer = true;
+    script.dataset.domain = domain;
+    script.referrerPolicy = 'origin';
+    document.head.appendChild(script);
+  } catch {
+    // A blocked vendor must not prevent the app or first-party collection.
+  }
+}
+
+export function initializeAnalytics(): void {
+  if (initialized || typeof window === 'undefined' || !import.meta.env.PROD) return;
+  initialized = true;
+  window.addEventListener('shipsite:analytics-consent', (event) => {
+    const detail = (event as CustomEvent<unknown>).detail;
+    if (typeof detail !== 'boolean') return;
+    allowed = detail;
+    if (!allowed) {
+      taskStartedAt = undefined;
+      pendingJob = undefined;
+      hasStarted = false;
+      return;
+    }
+    loadPlausible();
+    if (currentRoute) reportPageView(currentRoute);
+  });
+  window.addEventListener('pagehide', () => finishToolJob('leave'));
+  loadPlausible();
+}
+
+function entranceProps(): SiteProps {
+  const props: SiteProps = {};
+  try {
+    const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    if (navigation?.type === 'reload') return props;
+    const referrer = document.referrer ? new URL(document.referrer).hostname : '';
+    if (referrer === window.location.hostname) return props;
+    props.entrance = true;
+    if (referrer && referrer.length <= 80) props.referrer = referrer;
+    const params = new URLSearchParams(window.location.search);
+    for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content']) {
+      const value = params.get(key);
+      if (!value || !/^[a-z][a-z0-9_.-]{0,39}$/i.test(value)) continue;
+      if (key === 'utm_content' && !/^(header|footer|hero|sidebar|nav|banner|inline|button|link|card|result|pricing|[a-z]+[-_]cta)$/i.test(value)) continue;
+      props[key] = value;
+    }
+  } catch {
+    // Unavailable navigation timing or malformed referrers are not fatal.
+  }
+  return props;
+}
+
+export function reportPageView(route: AppRoute): void {
+  if (currentRoute !== route) {
+    if (currentRoute) finishToolJob('leave');
+    currentRoute = route;
+    taskStartedAt = undefined;
+  }
+  if (!canReport() || route === lastReportedRoute) return;
+  loadPlausible();
+  const props = firstRoute ? entranceProps() : {};
+  firstRoute = false;
+  lastReportedRoute = route;
+  track('page_view', props);
+}
+
+// Only explicit, non-identifying measurement fields cross the network boundary.
+function siteProps(name: SiteEventName, input: SiteProps): SiteProps {
+  const props: SiteProps = {};
+  if (name === 'page_view' && input.entrance === true) {
+    props.entrance = true;
+    for (const key of ['referrer', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content']) {
+      const value = input[key];
+      if (typeof value === 'string' && /^[a-z0-9_.-]{1,80}$/i.test(value)) props[key] = value;
+    }
+  }
+  if (name === 'task_start' && input.retry === true) props.retry = true;
+  if ((name === 'task_error' || name === 'tool_job') && input.reason === 'invalid_date') {
+    props.reason = 'invalid_date';
+  }
+  if (name === 'export' && typeof input.format === 'string' &&
+      ['poster', 'foil-card', 'karmic-card', 'vector-svg', 'print'].includes(input.format)) {
+    props.format = input.format;
+  }
+  if (name === 'tool_job') {
+    props.lane = 'device';
+    if (input.outcome === 'ok' || input.outcome === 'error') props.outcome = input.outcome;
+    if (typeof input.ms === 'number' && Number.isFinite(input.ms)) props.ms = Math.max(0, Math.round(input.ms));
+    if (typeof input.next === 'string' && ['play', 'download', 'adjust', 'retry', 'another', 'leave'].includes(input.next)) {
+      props.next = input.next;
+    }
+  }
+  if (input.probe === 1) props.probe = 1;
+  if (typeof input.site_version_id === 'string' && /^[a-z0-9_.-]{1,80}$/i.test(input.site_version_id)) {
+    props.site_version_id = input.site_version_id;
+  }
+  return props;
+}
+
+export function track(name: SiteEventName, input: SiteProps = {}): void {
+  if (!canReport() || !currentRoute) return;
+  const path = currentRoute;
+  const props = siteProps(name, input);
+  const browser = window as MeasurementWindow;
+  const body = JSON.stringify({ name, path, props, sid: '' });
+  try {
+    (browser.__shipsiteEvents ??= []).push({ name, path, at: new Date().toISOString() });
+  } catch {
+    // Diagnostics must not interfere with delivery.
+  }
+  try {
+    const sent = name === 'tool_job' && props.next === 'leave' &&
+      navigator.sendBeacon?.('/api/_site/events', new Blob([body], { type: 'application/json' }));
+    if (!sent) {
+      void fetch('/api/_site/events', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+        keepalive: true,
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+      }).catch(() => undefined);
+    }
+  } catch {
+    // Measurement is best-effort and never blocks the calculator.
+  }
+  // Existing vendor loaders own their automatic page views and GA configuration.
+  if (!isProductionSite() || name === 'page_view' || window.location.hash.includes('invite=')) return;
+  const vendorProps = { ...props };
+  delete vendorProps.site_version_id;
+  delete vendorProps.probe;
+  try { browser.gtag?.('event', name, vendorProps); } catch { /* Vendor unavailable. */ }
+  try { browser.plausible?.(name, { props: vendorProps }); } catch { /* Vendor unavailable. */ }
+}
+
+export function finishToolJob(next: 'play' | 'download' | 'adjust' | 'retry' | 'another' | 'leave'): void {
+  if (!pendingJob) return;
+  const job = pendingJob;
+  pendingJob = undefined;
+  track('tool_job', { ...job, next });
+}
+
+export function startChartTask(): void {
+  if (!canReport() || !currentRoute || taskStartedAt !== undefined) return;
+  finishToolJob(pendingJob?.outcome === 'error' ? 'retry' : 'another');
+  taskStartedAt = performance.now();
+  track('task_start', hasStarted ? { retry: true } : {});
+  hasStarted = true;
+}
+
+export function finishChartTask(error?: 'invalid_date'): void {
+  if (taskStartedAt === undefined) return;
+  const ms = performance.now() - taskStartedAt;
+  taskStartedAt = undefined;
+  pendingJob = error ? { outcome: 'error', reason: error, ms } : { outcome: 'ok', ms };
+  if (error) track('task_error', { reason: error });
+  else track('task_complete');
+}
+
 export const ANALYTICS_STORAGE_KEY = 'arcanapair_analytics_v1';
 const MAX_LOCAL_EVENTS = 100;
 const BLOCKED_PROP_PATTERN = /birth|dob|year|month|day|email|phone|name|token|hash|fragment|url/i;
@@ -83,6 +294,9 @@ export function trackEvent(
     props: sanitizeProps(props),
   };
 
+  if (!privacyAllowsMeasurement()) return record;
+
+  // Preserve the legacy diagnostics separately from anonymous site events.
   const storage = getStorage();
   if (storage) {
     try {
