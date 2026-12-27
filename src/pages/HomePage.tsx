@@ -1,3 +1,4 @@
+import {useBilling} from '../billing';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
@@ -551,20 +552,21 @@ export function HomePage({
     setActiveCycleIdx(bucket);
   }, [currentAge]);
 
+  const {grants, ready} = useBilling();
   const isPersonalUnlocked = useMemo(
-    () => isReportUnlocked('personal'),
+    () => grants.some(g=>['personal','couples','family'].includes(g)) || (!ready && isReportUnlocked('personal')),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [unlockVersion]
+    [unlockVersion, grants, ready]
   );
   const isCouplesUnlocked = useMemo(
-    () => isReportUnlocked('couples'),
+    () => grants.some(g=>['couples','family'].includes(g)) || (!ready && isReportUnlocked('couples')),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [unlockVersion]
+    [unlockVersion, grants, ready]
   );
   const isFamilyUnlocked = useMemo(
-    () => isReportUnlocked('family'),
+    () => grants.some(g=>['family'].includes(g)) || (!ready && isReportUnlocked('family')),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [unlockVersion]
+    [unlockVersion, grants, ready]
   );
 
   // A render alone, a restored chart, a preset or a label edit is not a task.

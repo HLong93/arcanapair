@@ -1,3 +1,4 @@
+import {useBilling, checkout} from '../billing';
 import { useEffect, useMemo, useState } from 'react';
 import { Check, ExternalLink, Gift, ShieldCheck, X } from 'lucide-react';
 import type { CheckoutSku } from '../types/matrix';
@@ -25,6 +26,7 @@ export function CheckoutModal({
   onUnlocked,
   onSelectSample,
 }: CheckoutModalProps) {
+  const billing = useBilling();
   const [giftConfirmed, setGiftConfirmed] = useState(false);
 
   useEffect(() => {
@@ -181,7 +183,12 @@ export function CheckoutModal({
           </div>
         )}
 
-        {isRedirect && targetUrl ? (
+        {billing.products.includes(sku) ? (
+          <button type="button" className="ap-btn ap-btn-wax" disabled={billing.grants.includes(sku)}
+            onClick={() => void checkout(sku)}>
+            {billing.grants.includes(sku) ? 'Already unlocked' : 'Continue to Waffo for ' + item.formattedPrice}
+          </button>
+        ) : isRedirect && targetUrl ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', paddingTop: '0.25rem' }}>
             <a
               href={targetUrl}

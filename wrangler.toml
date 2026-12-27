@@ -1,3 +1,4 @@
+compatibility_flags = ["nodejs_compat"]
 name = "arcanapair"
 pages_build_output_dir = "dist"
 compatibility_date = "2026-12-01"
