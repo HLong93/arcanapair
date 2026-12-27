@@ -1,0 +1,818 @@
+{
+  "title": "Destiny Matrix Chart Calculator – Check Each Sum",
+  "description": "Draw a 22-Arcana chart from your birth date, verify each sum and compare two charts. Save a story card without showing either birthday.",
+  "brandName": "ArcanaPair",
+  "domain": "arcanapair.com",
+  "language": "en",
+  "locales": [],
+  "routes": [
+    {
+      "path": "/",
+      "contentKey": "home",
+      "title": "Free Destiny Matrix Chart Calculator | ArcanaPair",
+      "description": "Use the free Destiny Matrix Chart Calculator to check each sum, compare two birth dates and save a story card without birthdays.",
+      "index": true,
+      "canonical": "/",
+      "navLabel": "Calculator",
+      "role": "home",
+      "routeArchetype": "home_tool",
+      "indexPolicy": "index",
+      "publicExposure": true,
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/",
+      "coverageMode": "direct_screen",
+      "representativeScreenId": null,
+      "designIrHash": "545a7cc80266d7d913904f17b69ebf78986f1aef955b156a9fb91583d01a57b9",
+      "requiredStates": [
+        "empty",
+        "selected_or_uploaded",
+        "processing",
+        "success",
+        "validation_error",
+        "runtime_error",
+        "reset"
+      ],
+      "requiredActions": [
+        "select_or_upload",
+        "preview_source",
+        "start_or_confirm_processing",
+        "preview_result",
+        "download",
+        "replace_or_reset"
+      ],
+      "copyContractRef": "copy:a5962243f39d9f53da039c5b5b5af795d3a9984d9a327bd036ed63f1c6bb4fac",
+      "verdict": "not_applicable",
+      "lastModified": "2026-12-26"
+    },
+    {
+      "path": "/pricing/",
+      "contentKey": "pricing",
+      "title": "Destiny Matrix Report Pricing | ArcanaPair",
+      "description": "Compare Destiny Matrix report pricing for a personal chart or a couple bundle. See which charts go into each PDF before you pay.",
+      "index": true,
+      "canonical": "/pricing/",
+      "navLabel": "Report pricing",
+      "role": "pricing",
+      "routeArchetype": "pricing",
+      "indexPolicy": "index",
+      "publicExposure": true,
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/pricing/",
+      "coverageMode": "direct_screen",
+      "representativeScreenId": null,
+      "designIrHash": "3fb4e0878ea864a8f42f1dacaa8609b7fb430af30e429fa6623165e0f083a507",
+      "requiredStates": [
+        "plans_ready",
+        "checkout_unavailable_or_removed"
+      ],
+      "requiredActions": [
+        "inspect_plan_limits",
+        "select_plan_or_contact"
+      ],
+      "copyContractRef": "copy:e70f5924583819187111320c7463c809a2db104da8d1f6bc643c4ba9d08880d1",
+      "verdict": "not_applicable",
+      "lastModified": "2026-12-26"
+    },
+    {
+      "path": "/contact/",
+      "contentKey": "contact",
+      "title": "Contact ArcanaPair | Chart and Order Help",
+      "description": "Report a calculation error, ask about a PDF purchase or request deletion through the ArcanaPair contact form.",
+      "index": false,
+      "canonical": "/https://arcanapair.com/contact/",
+      "navLabel": "Contact ArcanaPair | Chart and Order Help",
+      "routeArchetype": "article_guide",
+      "indexPolicy": "noindex",
+      "publicExposure": true,
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/contact/",
+      "coverageMode": "inherited_template",
+      "representativeScreenId": null,
+      "designIrHash": "8a5c518c322275d9b9ed2167bdfc35222d4ce0e6319839ef4bd427cada6a265f",
+      "requiredStates": [
+        "ready"
+      ],
+      "requiredActions": [
+        "navigate_context",
+        "follow_contextual_cta"
+      ],
+      "copyContractRef": "copy:d60158097877de58b7aeb0992c154db5b1fe62f3ebcfa3e5486c4efbd0ecc81b",
+      "verdict": "not_applicable",
+      "lastModified": "2026-12-26"
+    },
+    {
+      "path": "/privacy/",
+      "contentKey": "privacy",
+      "title": "ArcanaPair Privacy Policy | Birth Dates and Orders",
+      "description": "Find out where chart calculations happen, what happens to support messages and how to request access or deletion.",
+      "index": false,
+      "canonical": "/https://arcanapair.com/privacy/",
+      "navLabel": "ArcanaPair Privacy Policy | Birth Dates and Orders",
+      "routeArchetype": "legal",
+      "indexPolicy": "noindex",
+      "publicExposure": true,
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/privacy/",
+      "coverageMode": "inherited_template",
+      "representativeScreenId": null,
+      "designIrHash": "a12184a390d8ce84185419cace8d2db4cefb8447cd9b088582191b4100f1dd3b",
+      "requiredStates": [
+        "ready"
+      ],
+      "requiredActions": [
+        "navigate_document",
+        "return_to_product"
+      ],
+      "copyContractRef": "copy:df31ade40d0d8035ad4162738fb22c4b19f1d5921b43d5405dc18075d6d98cf7",
+      "verdict": "not_applicable",
+      "lastModified": "2026-12-26"
+    },
+    {
+      "path": "/terms/",
+      "contentKey": "terms",
+      "title": "ArcanaPair Terms of Use | Charts and Reports",
+      "description": "Read the terms for interpreting the 22 Arcana, using another person’s birth date and ordering a digital report.",
+      "index": false,
+      "canonical": "/https://arcanapair.com/terms/",
+      "navLabel": "ArcanaPair Terms of Use | Charts and Reports",
+      "routeArchetype": "legal",
+      "indexPolicy": "noindex",
+      "publicExposure": true,
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/terms/",
+      "coverageMode": "inherited_template",
+      "representativeScreenId": null,
+      "designIrHash": "ee1f00f1bc10a158f54c4ed63470cd7a0e79fd039d7c452b6bf840830b6a2132",
+      "requiredStates": [
+        "ready"
+      ],
+      "requiredActions": [
+        "navigate_document",
+        "return_to_product"
+      ],
+      "copyContractRef": "copy:bbb948abb65273b186f9f501f993b345a4ceabb9a4dc2d43a927e76cdf83317a",
+      "verdict": "not_applicable",
+      "lastModified": "2026-12-26"
+    },
+    {
+      "path": "/cookies/",
+      "contentKey": "cookies",
+      "title": "ArcanaPair Cookie Policy | Analytics Choices",
+      "description": "See how essential storage differs from optional analytics and how to withdraw consent without losing calculator access.",
+      "index": false,
+      "canonical": "/https://arcanapair.com/cookies/",
+      "navLabel": "ArcanaPair Cookie Policy | Analytics Choices",
+      "routeArchetype": "legal",
+      "indexPolicy": "noindex",
+      "publicExposure": true,
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/cookies/",
+      "coverageMode": "inherited_template",
+      "representativeScreenId": null,
+      "designIrHash": "a232e96430120907563c918ee7bd407cc1b37451226fbe7a036fa06e81f28849",
+      "requiredStates": [
+        "ready"
+      ],
+      "requiredActions": [
+        "navigate_document",
+        "return_to_product"
+      ],
+      "copyContractRef": "copy:4e6d047705d90e3738a7ec3eac6042b3b938bc093a72ff61dc02a869a97b0e55",
+      "verdict": "not_applicable",
+      "lastModified": "2026-12-26"
+    },
+    {
+      "path": "/refund/",
+      "contentKey": "refund",
+      "title": "ArcanaPair Refund Policy | PDF Orders",
+      "description": "Request help with an undelivered PDF, a missing chart or a duplicate charge. See what to send for an order review.",
+      "index": false,
+      "canonical": "/https://arcanapair.com/refund/",
+      "navLabel": "ArcanaPair Refund Policy | PDF Orders",
+      "routeArchetype": "legal",
+      "indexPolicy": "noindex",
+      "publicExposure": true,
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/refund/",
+      "coverageMode": "inherited_template",
+      "representativeScreenId": null,
+      "designIrHash": "fa2c13e907a081b085cf08c3fadaa18a2aa635f1e925e129a228ac519155d609",
+      "requiredStates": [
+        "ready"
+      ],
+      "requiredActions": [
+        "navigate_document",
+        "return_to_product"
+      ],
+      "copyContractRef": "copy:92fea43e5a936bb703f5a30e213bcd803ffa4920aed5a2e389b187742843a141",
+      "verdict": "not_applicable",
+      "lastModified": "2026-12-26"
+    }
+  ],
+  "nav": [
+    {
+      "label": "Calculator",
+      "href": "/"
+    },
+    {
+      "label": "Report pricing",
+      "href": "/pricing/"
+    }
+  ],
+  "navGroups": [],
+  "navMore": [],
+  "design": {
+    "background": "#ffcddd",
+    "surface": "#ffffff",
+    "text": "#381329",
+    "accent": "#970044",
+    "font": "system-ui, sans-serif"
+  },
+  "visual": {
+    "sectionSequence": [],
+    "density": "comfortable",
+    "motion": "responsive",
+    "motionMotifs": [],
+    "typeScale": 1.28,
+    "headingWeight": 700,
+    "headingCase": "none",
+    "contentMeasure": 80,
+    "maxWidth": 1200,
+    "colors": {
+      "background": "#ffcddd",
+      "surface": "#ffffff",
+      "text": "#381329",
+      "accent": "#970044",
+      "secondary": "#00665e",
+      "gradient": {
+        "angle": 195,
+        "from": "#f3b4cb",
+        "to": "#e090af"
+      },
+      "font": "'DM Sans', sans-serif",
+      "headingFont": "Petrona, Georgia, serif"
+    },
+    "variantDefaults": {
+      "tool": ""
+    },
+    "aestheticDirection": "",
+    "customDialect": {
+      "space": {
+        "related": 0.9,
+        "group": 1,
+        "section": 1
+      },
+      "headingTracking": "-0.02em",
+      "textureOpacity": 0
+    },
+    "firstScreenBrief": "",
+    "brandVoice": {
+      "headline": "What do your two charts share?",
+      "lede": "Enter your birth date to draw a free 22-Arcana chart without signing in."
+    },
+    "signatureObject": "",
+    "subjectInventory": []
+  },
+  "composition": {
+    "root": {
+      "type": "shell",
+      "children": [
+        {
+          "type": "nav"
+        },
+        {
+          "type": "hero"
+        },
+        {
+          "type": "tool",
+          "variant": "两方共心原位验算",
+          "capability": "matrix"
+        },
+        {
+          "type": "prose",
+          "source": "calculator"
+        },
+        {
+          "type": "steps",
+          "source": "method"
+        },
+        {
+          "type": "table",
+          "source": "examples",
+          "mobilePresentation": "cards"
+        },
+        {
+          "type": "group",
+          "children": [
+            {
+              "type": "prose",
+              "source": "tail"
+            },
+            {
+              "type": "prose",
+              "source": "lines"
+            }
+          ]
+        },
+        {
+          "type": "prose",
+          "source": "pair"
+        },
+        {
+          "type": "prose",
+          "source": "arcana"
+        },
+        {
+          "type": "media",
+          "source": "share"
+        },
+        {
+          "type": "faq",
+          "source": "faq"
+        },
+        {
+          "type": "actions",
+          "source": "return"
+        },
+        {
+          "type": "footer"
+        }
+      ]
+    }
+  },
+  "routeCompositions": {
+    "/pricing/": {
+      "root": {
+        "type": "shell",
+        "children": [
+          {
+            "type": "nav"
+          },
+          {
+            "type": "hero"
+          },
+          {
+            "type": "cards",
+            "source": "plans"
+          },
+          {
+            "type": "table",
+            "source": "comparison",
+            "mobilePresentation": "cards"
+          },
+          {
+            "type": "faq",
+            "source": "faq"
+          },
+          {
+            "type": "footer"
+          }
+        ]
+      }
+    },
+    "/contact/": {
+      "root": {
+        "type": "shell",
+        "children": [
+          {
+            "type": "nav"
+          },
+          {
+            "type": "hero"
+          },
+          {
+            "type": "actions",
+            "variant": "真实联系表单与发送状态"
+          },
+          {
+            "type": "prose",
+            "source": "details"
+          },
+          {
+            "type": "prose",
+            "source": "scope"
+          },
+          {
+            "type": "footer"
+          }
+        ]
+      }
+    },
+    "/privacy/": {
+      "root": {
+        "type": "shell",
+        "children": [
+          {
+            "type": "nav"
+          },
+          {
+            "type": "hero"
+          },
+          {
+            "type": "prose",
+            "source": "sharing"
+          },
+          {
+            "type": "prose",
+            "source": "records"
+          },
+          {
+            "type": "footer"
+          }
+        ]
+      }
+    },
+    "/terms/": {
+      "root": {
+        "type": "shell",
+        "children": [
+          {
+            "type": "nav"
+          },
+          {
+            "type": "hero"
+          },
+          {
+            "type": "prose",
+            "source": "interpretation"
+          },
+          {
+            "type": "prose",
+            "source": "permission"
+          },
+          {
+            "type": "prose",
+            "source": "orders"
+          },
+          {
+            "type": "footer"
+          }
+        ]
+      }
+    },
+    "/cookies/": {
+      "root": {
+        "type": "shell",
+        "children": [
+          {
+            "type": "nav"
+          },
+          {
+            "type": "hero"
+          },
+          {
+            "type": "prose",
+            "source": "necessary"
+          },
+          {
+            "type": "prose",
+            "source": "consent"
+          },
+          {
+            "type": "actions",
+            "source": "change"
+          },
+          {
+            "type": "footer"
+          }
+        ]
+      }
+    },
+    "/refund/": {
+      "root": {
+        "type": "shell",
+        "children": [
+          {
+            "type": "nav"
+          },
+          {
+            "type": "hero"
+          },
+          {
+            "type": "prose",
+            "source": "request"
+          },
+          {
+            "type": "prose",
+            "source": "review"
+          },
+          {
+            "type": "prose",
+            "source": "rights"
+          },
+          {
+            "type": "footer"
+          }
+        ]
+      }
+    },
+    "/": {
+      "root": {
+        "type": "shell",
+        "children": [
+          {
+            "type": "nav"
+          },
+          {
+            "type": "hero"
+          },
+          {
+            "type": "tool",
+            "variant": "两方共心原位验算",
+            "capability": "matrix"
+          },
+          {
+            "type": "prose",
+            "source": "calculator"
+          },
+          {
+            "type": "steps",
+            "source": "method"
+          },
+          {
+            "type": "table",
+            "source": "examples",
+            "mobilePresentation": "cards"
+          },
+          {
+            "type": "group",
+            "children": [
+              {
+                "type": "prose",
+                "source": "tail"
+              },
+              {
+                "type": "prose",
+                "source": "lines"
+              }
+            ]
+          },
+          {
+            "type": "prose",
+            "source": "pair"
+          },
+          {
+            "type": "prose",
+            "source": "arcana"
+          },
+          {
+            "type": "media",
+            "source": "share"
+          },
+          {
+            "type": "faq",
+            "source": "faq"
+          },
+          {
+            "type": "actions",
+            "source": "return"
+          },
+          {
+            "type": "footer"
+          }
+        ]
+      }
+    }
+  },
+  "capabilities": [],
+  "toolSpecs": [
+    {
+      "id": "matrix",
+      "title": "Destiny Matrix Chart Calculator",
+      "jtbd": "Turn one or two birth dates into 22-Arcana octagrams with step-by-step sums, Core Energy, Karmic Tail, Money Line, Love Line, a Couple Matrix comparison for two dates and a downloadable date-free 9:16 PNG story card.",
+      "inputs": [
+        {
+          "id": "birth",
+          "kind": "text",
+          "label": "Birth date",
+          "placeholder": "DD/MM/YYYY",
+          "required": true
+        },
+        {
+          "id": "partner",
+          "kind": "text",
+          "label": "Second birth date",
+          "placeholder": "DD/MM/YYYY"
+        }
+      ],
+      "output": {
+        "label": "Your chart",
+        "description": "Interactive octagrams with point sums, Core Energy, Karmic Tail, Money Line, Love Line, original reflections and a Couple Matrix table with a shared question. Download PNG saves a date-free 1080 × 192"
+      },
+      "acceptance": [
+        {
+          "id": "personal",
+          "given": {
+            "birth": "14/07/1992"
+          },
+          "expect": [
+            {
+              "kind": "contains",
+              "value": "Core Energy: 12"
+            },
+            {
+              "kind": "contains",
+              "value": "14 + 7 + 21 + 6 = 48"
+            },
+            {
+              "kind": "contains",
+              "value": "Karmic Tail: 6, 6, 18"
+            },
+            {
+              "kind": "contains",
+              "value": "Money Line: 6, 12, 6"
+            },
+            {
+              "kind": "contains",
+              "value": "Love Line: 18, 6, 6"
+            }
+          ]
+        },
+        {
+          "id": "pair",
+          "given": {
+            "birth": "14/07/1992"
+          },
+          "expect": [
+            {
+              "kind": "contains",
+              "value": "Couple Matrix"
+            },
+            {
+              "kind": "contains",
+              "value": "Justice"
+            }
+          ],
+          "actions": [
+            {
+              "do": "click",
+              "target": "@primary"
+            },
+            {
+              "do": "click",
+              "target": "Add a second date"
+            },
+            {
+              "do": "type",
+              "target": "[name=partner]",
+              "text": "01/01/2000"
+            },
+            {
+              "do": "click",
+              "target": "@primary"
+            },
+            {
+              "do": "assert-text",
+              "target": "[data-tool-output]",
+              "contains": "Core Energy: 11"
+            },
+            {
+              "do": "download",
+              "target": "Download PNG",
+              "type": "png"
+            }
+          ]
+        },
+        {
+          "id": "invalid",
+          "given": {
+            "birth": "29/02/1900"
+          },
+          "expect": [
+            {
+              "kind": "contains",
+              "value": "February 1900 has 28 days"
+            }
+          ],
+          "expectedState": "error"
+        }
+      ],
+      "execution": "client",
+      "privacy": "in-browser",
+      "privacyNote": "Free charts and story cards are calculated in this browser."
+    }
+  ],
+  "runtimeRequirements": {
+    "requiresCapability": true,
+    "requiredCapabilityOperations": [],
+    "toolPromises": [
+      "Turn one or two birth dates into 22-Arcana octagrams with step-by-step sums, Core Energy, Karmic Tail, Money Line, Love Line, a Couple Matrix comparison for two dates and a downloadable date-free 9:16 PNG story card."
+    ],
+    "requiresAuth": true,
+    "requiresBilling": false
+  },
+  "publicSalesAllowed": false,
+  "runtimePrivacy": {
+    "analytics": "session",
+    "requiresConsent": true
+  },
+  "demandSelectionHash": "d628c3220f62514fa19016c04935d6306df103880d88f7faee793c2a215fcd44",
+  "assetPlan": [
+    {
+      "path": "/images/entities/individual.svg",
+      "subject": "Individual charts",
+      "purpose": "",
+      "alt": "Individual charts",
+      "source": "ai-generated-original",
+      "sourcePage": null,
+      "license": "ai-generated-original",
+      "attribution": "",
+      "kind": "decorative",
+      "role": "entity-icon",
+      "route": null,
+      "sectionId": null,
+      "recordKey": "individual",
+      "generatedSvg": null,
+      "generationPrompt": null,
+      "fallbackQuery": null
+    },
+    {
+      "path": "/images/entities/shared.svg",
+      "subject": "Shared chart",
+      "purpose": "",
+      "alt": "Shared chart",
+      "source": "ai-generated-original",
+      "sourcePage": null,
+      "license": "ai-generated-original",
+      "attribution": "",
+      "kind": "decorative",
+      "role": "entity-icon",
+      "route": null,
+      "sectionId": null,
+      "recordKey": "shared",
+      "generatedSvg": null,
+      "generationPrompt": null,
+      "fallbackQuery": null
+    }
+  ],
+  "recipeCss": ":root{--background:#ffcddd;--text:#381329;--surface:#ffffff;--surface-alt:#fff1f6;--accent:#970044;--on-accent:#fff;--line:#866176;--radius:16px}body,.ss-header{background:var(--background);color:var(--text);font-family:'DM Sans',sans-serif}h1,h2,h3{font-family:Petrona,Georgia,serif;font-weight:700;letter-spacing:-.02em}.ss-tool{background:white;border-radius:var(--radius)}.ss-tool-part+.ss-tool-part{background:var(--surface-alt);border-radius:12px;text-align:center}input,select,textarea,.ss-secondary{border:2px solid var(--line);background:white;color:var(--text);border-radius:8px}input:hover,select:hover,textarea:hover{border-color:var(--accent)}input[type=checkbox]{accent-color:var(--accent)}.ss-primary{background:var(--accent);color:white;border-radius:8px}.ss-primary[aria-disabled=true]{background:#99516d}.ss-primary:hover{background:#760035}.ss-primary:active{background:#510023}.ss-secondary:hover{background:#ffcddd}.ss-secondary:active{background:#edabc4}button:disabled,input:disabled,select:disabled,textarea:disabled{background:#ded5da;color:#553646}a{color:var(--accent);text-decoration:underline}a:hover{color:#00665e}:focus-visible{outline:3px solid #00665e;outline-offset:3px}footer{background:#381329;color:white}footer a{color:#ffcddd}footer a:hover{color:white;text-decoration-thickness:3px}footer :focus-visible{outline-color:white}td{font-variant-numeric:tabular-nums}[data-state=success] figure{animation:land .12s ease-out}@keyframes land{from{opacity:0;transform:translateY(2px)}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}",
+  "qualityContractVersion": "site-factory-v2.1@2.1.0",
+  "runtimeCapabilityTruth": {
+    "executableCapabilityIds": [
+      "matrix"
+    ],
+    "authE2E": false,
+    "billingE2E": false,
+    "backendMode": "WORKER_REQUIRED"
+  },
+  "fontLinks": [
+    "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;700&display=swap",
+    "https://fonts.googleapis.com/css2?family=Petrona:wght@400;700&display=swap"
+  ],
+  "ogImage": null,
+  "brandLogo": "/brand/logo.svg",
+  "footerGroups": [
+    {
+      "title": "Charts",
+      "links": [
+        {
+          "label": "Calculator",
+          "href": "/"
+        },
+        {
+          "label": "Report pricing",
+          "href": "/pricing/"
+        },
+        {
+          "label": "Contact ArcanaPair",
+          "href": "/contact/"
+        }
+      ]
+    },
+    {
+      "title": "Policies",
+      "links": [
+        {
+          "label": "Privacy",
+          "href": "/privacy/"
+        },
+        {
+          "label": "Terms",
+          "href": "/terms/"
+        },
+        {
+          "label": "Cookies",
+          "href": "/cookies/"
+        },
+        {
+          "label": "Refunds",
+          "href": "/refund/"
+        }
+      ]
+    }
+  ],
+  "footerNote": "ArcanaPair is independent. Use these readings for reflection, not financial or medical advice.",
+  "freeFirstLaunch": {
+    "reason": "accounts_missing",
+    "deferred": [
+      "google_sign_in"
+    ],
+    "reviewPricing": true
+  },
+  "analyticsTags": {
+    "plausible": {
+      "src": "https://plausible.shipsolo.io/js/script.js",
+      "domain": "arcanapair.com"
+    }
+  }
+}

@@ -1,0 +1,338 @@
+{
+  "title": "Free Destiny Matrix Chart Calculator | ArcanaPair",
+  "description": "Use the free Destiny Matrix Chart Calculator to check each sum, compare two birth dates and save a story card without birthdays.",
+  "h1": "Destiny Matrix Chart Calculator",
+  "heroText": "Enter your birth date to draw a free 22-Arcana chart without signing in. Add a second date for a compatibility reading built around one question you can ask each other.",
+  "ctas": [
+    {
+      "label": "Draw my chart",
+      "href": "/#calculator",
+      "primary": true
+    },
+    {
+      "label": "Try an example",
+      "href": "/#examples",
+      "primary": false
+    }
+  ],
+  "sections": [
+    {
+      "id": "calculator",
+      "title": "Reading your first result",
+      "body": "The Destiny Matrix Chart Calculator turns the day, month and year into an octagram, an eight-pointed star. Each number refers to one of 22 symbolic themes called Arcana, used here for entertainment and self-reflection.",
+      "steps": [
+        {
+          "title": "Start at the center",
+          "body": "Find your Core Energy, the number where the lines cross. Read its question with one recent event in mind. For instance, think of the last time someone changed a plan you had already made."
+        },
+        {
+          "title": "Check a point",
+          "body": "Match the point to its row in the text table. The calculation shows where each number came from, the total before reduction and every step between that total and the number on the chart."
+        },
+        {
+          "title": "Keep the position in view",
+          "body": "Two circles can show the same number. Use the letter beside each calculation to tell them apart. A number on the right might come from the year even if it matches the day on the left."
+        }
+      ]
+    },
+    {
+      "id": "method",
+      "title": "How the sums work",
+      "body": "In version 1, R means keep numbers from 1 through 22. For a larger number, take its digit sum and repeat until it fits: R(29) = 2 + 9 = 11, while R(22) stays 22.",
+      "steps": [
+        {
+          "title": "Place three starting numbers",
+          "body": "On the left, A = R(day). At the top, B is the month, with January as 1. On the right, C = R(sum of the year’s digits). Use the full year, including the century."
+        },
+        {
+          "title": "Find the bottom and center",
+          "body": "The bottom point is D = R(A + B + C). Use that finished value in the center: E = R(A + B + C + D). Carrying the original total into E can change your answer."
+        },
+        {
+          "title": "Fill the corners",
+          "body": "Add the two neighboring points for each corner: F = R(A + B), G = R(B + C), H = R(C + D), I = R(D + A). Read clockwise from the left: A, F, B, G, C, H, D, I."
+        },
+        {
+          "title": "Work inward",
+          "body": "Let P stand for any outer point. Find the inner number first, P2 = R(P + E), then the one in between, P1 = R(P + P2). From the edge toward the center the order is P, P1, P2."
+        }
+      ]
+    },
+    {
+      "id": "examples",
+      "title": "Two birthdays worked out",
+      "body": "Try 21 September 2001 and 6 August 1988. The first example shows why the bottom point matters, and the second tests the boundary at 22.",
+      "steps": [
+        {
+          "title": "21 September 2001: Core 12",
+          "body": "The day gives 21 and September gives 9. The year contributes 2 + 0 + 0 + 1 = 3. Add 21 + 9 + 3 = 33, then 3 + 3 = 6 at the bottom. The center comes from 21 + 9 + 3 + 6 = 39, so 3 + 9 = 12."
+        },
+        {
+          "title": "Check the first outline",
+          "body": "The upper left corner starts with 21 + 9 = 30 and ends at 3. Across the top, 9 + 3 gives 12. The lower right is 3 + 6 = 9. The lower left is 6 + 21 = 27, which gives 9 too. The matching lower corners come from different sums."
+        },
+        {
+          "title": "6 August 1988: Core 8",
+          "body": "Start with 6 and 8. The year gives 1 + 9 + 8 + 8 = 26, then 2 + 6 = 8. At the bottom, 6 + 8 + 8 = 22. The center total is 6 + 8 + 8 + 22 = 44. Adding the two fours gives 8."
+        }
+      ]
+    },
+    {
+      "id": "tail",
+      "title": "The Karmic Tail",
+      "body": "Read the Karmic Tail upward from the bottom as a trigger, a familiar habit and an alternative action. For the September example, D2 = 6 + 12 = 18 and D1 = R(6 + 18) = 6, giving 6, 6, 18.",
+      "items": [
+        {
+          "title": "First 6: a choice arrives",
+          "body": "Two friends invite you out on the same night. What feels hardest about choosing when you care about both people? Name the moment you first felt pulled in two directions."
+        },
+        {
+          "title": "Second 6: a familiar reply",
+          "body": "You tell both friends you might come. Keeping both invitations open feels kind until someone needs a head count. What do you usually say when you want to avoid disappointing someone?"
+        },
+        {
+          "title": "18: check an assumption",
+          "body": "Perhaps you imagine that declining means losing the next invitation. Try separating that worry from what your friend actually said. What could you ask before you make up your mind?"
+        }
+      ]
+    },
+    {
+      "id": "lines",
+      "title": "Money and Love Lines",
+      "body": "The two lines meet at X. In the September chart, the right inner point is C2 = 3 + 12 = 15, so the meeting point is X = R(C2 + D2) = R(15 + 18) = 6.",
+      "items": [
+        {
+          "title": "Money Line: 15, 21, 6",
+          "body": "The middle is M = R(X + C2) = 21. Read from C2 through M to X. Think of a tempting purchase: what would it complete, and what else might you choose instead?"
+        },
+        {
+          "title": "Love Line: 18, 6, 6",
+          "body": "The middle is L = R(X + D2) = R(24) = 6. Follow D2 through L to X. When a message sounds distant, how do you decide between asking for clarity and giving space?"
+        },
+        {
+          "title": "Where the lines meet",
+          "body": "Try both questions on one decision, such as booking a trip together. Which part of the conversation concerns what you can spend, and which part concerns feeling included in the decision?"
+        }
+      ]
+    },
+    {
+      "id": "pair",
+      "title": "Your Couple Matrix",
+      "body": "Keep the first chart and add the other person’s birthday. The comparison puts each person’s numbers beside the shared values so you can trace a difference back to its source.",
+      "steps": [
+        {
+          "title": "Combine the starting points",
+          "body": "Add corresponding values from the two examples. The days give R(21 + 6) = 9, the months give 9 + 8 = 17 and the year values give 3 + 8 = 11. Only these three positions come directly from the two personal charts."
+        },
+        {
+          "title": "Rebuild the shared chart",
+          "body": "Use the new starting points to calculate the rest. The shared bottom is R(9 + 17 + 11) = R(37) = 10. The shared center is R(9 + 17 + 11 + 10) = R(47) = 11. Adding the personal centers would give 20 and skip the shared bottom entirely."
+        },
+        {
+          "title": "Read 12 and 8 together",
+          "body": "Imagine that one person wants a pause and the other wants to keep trying. Shared Core 11 raises a question of fairness: when one of us needs a break, how should we agree on a time to return? Each person can suggest a time before hearing the other’s answer."
+        },
+        {
+          "title": "What if the cores match?",
+          "body": "Look for a difference in timing. Two people who like to plan might disagree about when a decision needs to be final. Ask which arrangements each of you would happily leave open until the day itself. There’s no percentage score or prediction about staying together."
+        }
+      ]
+    },
+    {
+      "id": "arcana",
+      "title": "22 questions by number",
+      "body": "Look up the number you chose and see whether the scene feels familiar. If the question misses the mark, try describing a time you did the opposite.",
+      "items": [
+        {
+          "title": "1 · The Magician",
+          "body": "You know how to fix a loose shelf, but the tools stay in a drawer while you research better ones. Which skill could you put to work with what you already have?"
+        },
+        {
+          "title": "2 · The High Priestess",
+          "body": "You notice a change in a friend’s voice before anyone mentions it. When does listening quietly help them open up, and when might they need a sign that you noticed?"
+        },
+        {
+          "title": "3 · The Empress",
+          "body": "You cook extra portions for a busy neighbor and end up eating late yourself. What would make the same gesture of care enjoyable for you as well?"
+        },
+        {
+          "title": "4 · The Emperor",
+          "body": "A household schedule settles an old argument until someone changes shifts. Which part of the arrangement still helps everyone, and which rule survives because you wrote it?"
+        },
+        {
+          "title": "5 · The Hierophant",
+          "body": "A family recipe comes with firm instructions about who gets to make it. Which tradition would you pass along intact, and what would you invite a newcomer to change?"
+        },
+        {
+          "title": "6 · The Lovers",
+          "body": "A friend asks for your honest opinion about a project they love. How could you tell them what you really think while showing which part of their work you value?"
+        },
+        {
+          "title": "7 · The Chariot",
+          "body": "You get everyone out the door on time but arrive too rushed to enjoy the evening. At what point did keeping to the schedule become more important than the outing?"
+        },
+        {
+          "title": "8 · Strength",
+          "body": "A child struggles with a stubborn zipper. You can finish the job in seconds. How do you tell when to lend a hand and when to stay close while they try again?"
+        },
+        {
+          "title": "9 · The Hermit",
+          "body": "A walk alone helps you find words for a difficult feeling. What could you say before leaving so the person waiting knows you plan to come back?"
+        },
+        {
+          "title": "10 · Wheel of Fortune",
+          "body": "A train cancellation gives you an unexpected afternoon in town. Which part of your original plan would you protect, and what would you gladly trade for a new experience?"
+        },
+        {
+          "title": "11 · Justice",
+          "body": "Two housemates split the chores evenly on paper. One task takes twice as long as the others. What would each person count when deciding whether the arrangement feels fair?"
+        },
+        {
+          "title": "12 · The Hanged Man",
+          "body": "A draft looks different after a night away from it. What did you see on the second reading, and what would tell you another delay was unlikely to help?"
+        },
+        {
+          "title": "13 · Death",
+          "body": "A group chat for a finished project keeps filling with reminders. Think of an ending you have yet to acknowledge. What small goodbye would let everyone move on?"
+        },
+        {
+          "title": "14 · Temperance",
+          "body": "You’re learning a language with someone who likes longer sessions. What mix of speaking and listening would let both of you leave with enough energy to come back tomorrow?"
+        },
+        {
+          "title": "15 · The Devil",
+          "body": "You reach for your phone during every quiet stretch of a film. What do you hope to find there, and when does the habit stop giving you that pleasure?"
+        },
+        {
+          "title": "16 · The Tower",
+          "body": "A lost key exposes how much your routine depends on one person being home. What did the disruption reveal about an arrangement you thought was working well?"
+        },
+        {
+          "title": "17 · The Star",
+          "body": "You save pictures of gardens while your windowsill stands empty. Which detail in those pictures keeps drawing you back, and what could you grow in the space you have?"
+        },
+        {
+          "title": "18 · The Moon",
+          "body": "You hear laughter just after you leave a room and start filling in the missing conversation. Which part of your story rests on something you actually heard?"
+        },
+        {
+          "title": "19 · The Sun",
+          "body": "You get applause for a presentation built from a colleague’s careful notes. How would you share the delight of that moment with someone who worked behind the scenes?"
+        },
+        {
+          "title": "20 · Judgement",
+          "body": "An old recording reminds you how nervous you once sounded. If you could answer that earlier version of yourself today, what progress would you point out first?"
+        },
+        {
+          "title": "21 · The World",
+          "body": "The last box is unpacked, yet the new place still feels temporary. What ordinary ritual would make the move feel complete enough to call this place home?"
+        },
+        {
+          "title": "22 · The Fool",
+          "body": "You arrive at a pottery class with no idea what to make. What would you try on the first lump of clay if nobody expected you to keep it?"
+        }
+      ]
+    },
+    {
+      "id": "share",
+      "title": "What the card shows",
+      "body": "Save a free 9:16 PNG story card at 1080 × 1920 pixels. The preview shows the image you’ll download, including the core number, its theme and a question.",
+      "items": [
+        {
+          "title": "For two people",
+          "body": "The couple card labels the two personal cores A and B and includes the shared core. Ask before posting a comparison, especially if your caption would identify the other person."
+        },
+        {
+          "title": "What stays off",
+          "body": "The image leaves out names, birthday points, formulas and links that could reload the inputs. Neither birthday appears in the filename or image metadata."
+        },
+        {
+          "title": "For a longer exercise",
+          "body": "If you’d like space to record separate answers and agree on a next step, [compare personal and couple PDF reports](/pricing/)."
+        }
+      ]
+    },
+    {
+      "id": "faq",
+      "title": "Chart questions",
+      "body": "Check a calendar exception, a difference between readings or how ArcanaPair handles your dates."
+    },
+    {
+      "id": "return",
+      "title": "Try your birthday",
+      "body": "[Draw my chart](/#calculator)"
+    }
+  ],
+  "faq": [
+    {
+      "question": "Can I use 29 February?",
+      "answer": "Yes, in a Gregorian leap year. Years divisible by 4 qualify except century years that aren’t divisible by 400. That makes 2000 valid for a leap birthday and 1900 invalid. See the [U.S. Naval Observatory’s leap year rule](https://aa.usno.navy.mil/faq/leap_years) (26 December 2026)."
+    },
+    {
+      "question": "Why does another reading give a different name for my number?",
+      "answer": "Check whether the number itself changed or just the name attached to it. If two lists put the same symbols in a different order, the arithmetic can agree even when the titles don’t. Compare the numbered positions before comparing interpretations."
+    },
+    {
+      "question": "Do my birth details leave my device?",
+      "answer": "The free calculations run in your browser. Your dates stay on your device, and you don’t need a birth time, location or time zone. The [privacy policy](/privacy/) explains what changes if you sign in to buy a report."
+    },
+    {
+      "question": "How do I report a sum that looks wrong?",
+      "answer": "Use the [contact form](/contact/) to send the point letter, the numbers added together and the result you expected. If you can reproduce the problem with an example date, use that instead of sharing a personal birthday."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "ArcanaPair",
+        "url": "https://arcanapair.com/",
+        "applicationCategory": "EntertainmentApplication",
+        "operatingSystem": "Web",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Can I use 29 February?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes, in a Gregorian leap year. Years divisible by 4 qualify except century years that aren’t divisible by 400. That makes 2000 valid for a leap birthday and 1900 invalid."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why does another reading give a different name for my number?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Check whether the number itself changed or just the name attached to it. If two lists put the same symbols in a different order, the arithmetic can agree even when the titles don’t. Compare the numbered positions before comparing interpretations."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do my birth details leave my device?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The free calculations run in your browser. Your dates stay on your device, and you don’t need a birth time, location or time zone. The privacy policy explains what changes if you sign in to buy a report."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I report a sum that looks wrong?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Use the contact form to send the point letter, the numbers added together and the result you expected. If you can reproduce the problem with an example date, use that instead of sharing a personal birthday."
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

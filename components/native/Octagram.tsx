@@ -1,0 +1,11 @@
+import {ring,type Chart} from '@/lib/chart'
+import type {UiStrings} from '@/lib/ui-strings'
+const positions:Record<string,number[]>={E:[250,250],X:[314,314],M:[346,282],L:[282,346]}
+ring.forEach((k,i)=>{for(const [s,r] of [['',218],['1',171],['2',128]] as const){positions[k+s]=[250-r*Math.cos(i*Math.PI/4),250-r*Math.sin(i*Math.PI/4)]}})
+export function Octagram({chart,t,selected,select}:{chart:Chart;t:UiStrings;selected?:string;select?:(p:string)=>void}){
+ return <svg viewBox="0 0 500 500" className="octagram" role={select?'group':'img'} aria-label={t.chart}>
+ <g stroke="#90526e" fill="none" strokeWidth="2"><circle cx="250" cy="250" r="218"/>{['ABCDA','FGHIF','AC','BD','FH','GI'].map(line=><polyline key={line} points={line.split('').map(p=>positions[p].join(',')).join(' ')}/>)}<path stroke="#00665e" strokeWidth="4" d="M250 378L378 250"/></g>
+ {Object.entries(positions).map(([key,[x,y]])=>{const big=key.length===1&&!'MLX'.includes(key),active=selected===key,core=key==='E',channel='MLX'.includes(key);return <g key={key} transform={`translate(${x} ${y})`} role={select?'button':undefined} tabIndex={select?0:undefined} aria-label={select?`${key}: ${chart[key].value}`:undefined} aria-pressed={select?active:undefined} onClick={()=>select?.(key)} onKeyDown={e=>{if(select&&['Enter',' '].includes(e.key)){e.preventDefault();select(key)}}}>
+ <circle r={core?40:big?25:18} fill={active||core?'#970044':channel?'#00665e':big?'#ffcddd':'white'} stroke={active?'#381329':channel?'#00665e':'#970044'} strokeWidth={active?5:2}/><text textAnchor="middle" y=".34em" fontSize={core?38:big?24:18} fontWeight="700" fill={active||core||channel?'white':'#381329'}>{chart[key].value}</text></g>})}</svg>
+}
+export function PointTable({chart,t,selected,select}:{chart:Chart;t:UiStrings;selected:string;select:(p:string)=>void}){return <details><summary>{t.points}</summary><div className="ss-scroll"><table><thead><tr>{[t.point,t.value,t.source,t.sum].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{Object.entries(chart).map(([p,v])=><tr key={p} data-current={selected===p}><th><button className="quiet" aria-pressed={selected===p} onClick={()=>select(p)}>{p}</button></th><td>{v.value}</td><td>{v.source}</td><td>{v.steps}</td></tr>)}</tbody></table></div></details>}
