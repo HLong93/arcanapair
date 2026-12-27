@@ -20,7 +20,12 @@ function browser(hostname = 'arcanapair.com') {
   vi.stubGlobal('window', windowMock);
   vi.stubGlobal('document', {
     referrer: 'https://example.org/private?secret=hidden',
-    createElement: () => ({ dataset: {} }),
+    createElement: () => {
+      const dataset: Record<string, string> = {};
+      return { dataset, setAttribute(name: string, value: string) {
+        if (name === 'data-domain') dataset.domain = value;
+      }};
+    },
     querySelector: () => scripts[0] ?? null,
     head: { appendChild: (script: (typeof scripts)[number]) => scripts.push(script) },
   });
