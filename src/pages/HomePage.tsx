@@ -1,6 +1,6 @@
 import {useBilling, refreshBilling} from '../billing';
 import {loadFolio, type FolioDraft, type OpenEdition} from '../lib/folio';
-import {forgetDraft, saveDraft} from '../lib/handoff';
+import {forgetDraft, updateDraft} from '../lib/handoff';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
@@ -616,8 +616,9 @@ export function HomePage({
   useEffect(() => {
     if (persistDraft && isPersonalUnlocked) {
       try {
-        saveDraft({view, dateA, dateB:mode === 'pair' || view === 'couples' ? dateB : undefined,
+        const saved = updateDraft({view, dateA, dateB:mode === 'pair' || view === 'couples' ? dateB : undefined,
           confirmedA:hasEditedA, confirmedB:(mode === 'pair' || view === 'couples') && confirmedB});
+        if (!saved) setPersistDraft(false);
       } catch { setPersistDraft(false); }
     }
   }, [persistDraft, isPersonalUnlocked, dateA, dateB, mode, view, hasEditedA, confirmedB]);
