@@ -139,6 +139,20 @@ body {
   position: relative;
 }
 
+/* The header is fixed. The first choice sits below it, before the scrollable app. */
+body > aside[aria-label='Optional analytics']:first-child {
+  margin-top: calc(var(--header-height) + 12px) !important;
+}
+body:has(> aside[aria-label='Optional analytics']:first-child) .ap-page-stage {
+  padding-top: 1.5rem;
+}
+body:has([role='dialog'][aria-modal='true']:not([hidden]):not([aria-hidden='true'])) > aside[aria-label='Optional analytics'] {
+  visibility: hidden;
+}
+@media print {
+  body > aside[aria-label='Optional analytics'] { display: none; }
+}
+
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -2336,6 +2350,7 @@ section[id] {
 .ap-modal {
   width: min(560px, 100%);
   max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
   overflow-y: auto;
   background:
     radial-gradient(ellipse 90% 50% at 50% 0%, rgba(217, 179, 114, 0.1) 0%, transparent 62%),
@@ -3860,7 +3875,29 @@ button.ap-eq-pill:hover {
 }
 
 .ap-route-panel {
+  min-width: 0;
   padding: clamp(1.2rem, 2.2vw, 1.75rem);
+}
+
+@media (max-width: 420px) {
+  .ap-edition-slab { padding-inline: 1rem; }
+  .ap-edition-slab .ap-btn, .ap-modal .ap-btn, .ap-route-hero .ap-btn {
+    max-width: 100%;
+    white-space: normal;
+    text-wrap: balance;
+  }
+}
+@media (max-width: 385px) {
+  .ap-header-inner { gap: 0.4rem; }
+  .ap-brand { gap: 0.3rem; }
+  .ap-brand-name { font-size: 1.25rem; }
+  .ap-mobile-header-controls { gap: 0.2rem; }
+  .ap-mobile-vault-btn { padding-inline: 0.35rem; }
+  .ap-route-panel { padding-inline: 0.75rem; }
+  .ap-smart-date-pill { gap: 0.15rem; padding-inline: 0.32rem; }
+  .ap-smart-num { font-size: 1.06rem; }
+  .ap-smart-num.is-year { width: 56px; }
+  .ap-smart-month-input { width: 112px; min-width: 0; font-size: 1rem; letter-spacing: 0.01em; }
 }
 
 .ap-vault-quickfill {
