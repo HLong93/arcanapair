@@ -30,6 +30,7 @@ type MeasurementWindow = Window & {
   __shipsiteEvents?: Array<{ name: string; path: string; at: string }>;
   gtag?: (command: string, name: string, props: SiteProps) => void;
   plausible?: (name: string, options: { props: SiteProps }) => void;
+  clarity?: (...args: unknown[]) => void;
 };
 
 let initialized = false;
@@ -194,12 +195,18 @@ export function track(name: SiteEventName, input: SiteProps = {}): void {
     // Measurement is best-effort and never blocks the calculator.
   }
   // Existing vendor loaders own their automatic page views and GA configuration.
-  if (!isProductionSite() || name === 'page_view' || window.location.hash.includes('invite=')) return;
-  const vendorProps = { ...props };
-  delete vendorProps.site_version_id;
-  delete vendorProps.probe;
-  try { browser.gtag?.('event', name, vendorProps); } catch { /* Vendor unavailable. */ }
-  try { browser.plausible?.(name, { props: vendorProps }); } catch { /* Vendor unavailable. */ }
+  if (!isProductionSite() || window.location.hash.includes('invite=')) return;
+  if (name !== 'page_view') {
+    const vendorProps = { ...props };
+    delete vendorProps.site_version_id;
+    delete vendorProps.probe;
+    try { browser.gtag?.('event', name, vendorProps); } catch { /* Vendor unavailable. */ }
+    try { browser.plausible?.(name, { props: vendorProps }); } catch { /* Vendor unavailable. */ }
+  }
+  try {
+    browser.clarity?.('event', name);
+    browser.clarity?.('set', 'funnel_step', name);
+  } catch { /* Vendor unavailable. */ }
 }
 
 export function finishToolJob(next: 'play' | 'download' | 'adjust' | 'retry' | 'another' | 'leave'): void {
