@@ -14,6 +14,8 @@ import { applyRouteSeo } from './lib/seo';
 import { listSavedCharts } from './lib/vault';
 import { Header, type AppRoute } from './components/Header';
 import { Footer } from './components/Footer';
+import type {FolioDraft, OpenEdition} from './lib/folio';
+import {useBilling} from './billing';
 import { HomePage, type ExternalVaultLoad } from './pages/HomePage';
 import type { PosterEdition } from './lib/posterCanvas';
 import type { DateFields } from './components/DateInstrument';
@@ -136,7 +138,8 @@ export default function App() {
     edition: PosterEdition;
     initialFormat?: ExportInitialFormat;
   } | null>(null);
-  const [checkoutTarget, setCheckoutTarget] = useState<{ sku: CheckoutSku; label: string } | null>(null);
+  const billing = useBilling();
+  const [checkoutTarget, setCheckoutTarget] = useState<{ sku: CheckoutSku; label: string; draft: FolioDraft } | null>(null);
   const [vaultOpen, setVaultOpen] = useState(false);
   const [vaultCount, setVaultCount] = useState<number>(() => listSavedCharts().length);
   const [vaultVersion, setVaultVersion] = useState(0);
@@ -250,6 +253,16 @@ export default function App() {
     [route, navigate]
   );
 
+  const openEdition: OpenEdition = (sku, label, draft) => {
+    if (billing.access.includes(sku)) {
+      setExternalVaultLoad({nonce:Date.now(), dateA:draft.dateA, dateB:draft.dateB,
+        mode:draft.dateB ? 'pair' : 'solo', folio:draft});
+      if (route !== '/') navigate('/');
+      return;
+    }
+    setCheckoutTarget({sku, label, draft});
+  };
+
   const handleUnlocked = useCallback((sku: CheckoutSku) => {
     setCheckoutTarget(null);
     setUnlockVersion((v) => v + 1);
@@ -292,7 +305,7 @@ export default function App() {
             selectedNodeId={drawerTarget?.nodeId ?? null}
             onOpenInvite={(chart) => setInviteChart(chart)}
             onOpenPoster={handleOpenPoster}
-            onOpenCheckout={(sku, label) => setCheckoutTarget({ sku, label })}
+            onOpenCheckout={openEdition}
             onOpenVault={handleOpenVault}
             vaultCount={vaultCount}
             onVaultChange={handleVaultCountSync}
@@ -313,7 +326,7 @@ export default function App() {
                 onInspectNode={handleInspectNode}
                 onOpenInvite={(chart) => setInviteChart(chart)}
                 onOpenPoster={handleOpenPoster}
-                onOpenCheckout={(sku, label) => setCheckoutTarget({ sku, label })}
+                onOpenCheckout={openEdition}
                 onOpenVault={() => setVaultOpen(true)}
                 vaultVersion={vaultVersion}
               />
@@ -331,7 +344,7 @@ export default function App() {
               <ChildMatrixPage
                 onNavigate={navigate}
                 onInspectNode={handleInspectNode}
-                onOpenCheckout={(sku, label) => setCheckoutTarget({ sku, label })}
+                onOpenCheckout={openEdition}
                 vaultVersion={vaultVersion}
               />
             )}
@@ -405,6 +418,7 @@ export default function App() {
           <CheckoutModal
             sku={checkoutTarget.sku}
             contextLabel={checkoutTarget.label}
+            draft={checkoutTarget.draft}
             onClose={() => setCheckoutTarget(null)}
             onUnlocked={handleUnlocked}
             onSelectSample={() => navigate('/sample-report')}

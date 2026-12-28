@@ -1,4 +1,6 @@
-import {useBilling} from '../billing';
+import {useBilling, refreshBilling} from '../billing';
+import {loadFolio, type FolioDraft, type OpenEdition} from '../lib/folio';
+import {forgetDraft, saveDraft} from '../lib/handoff';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
@@ -95,6 +97,9 @@ const PersonalYearCard = lazy(() =>
 const MonographVitrine = lazy(() =>
   import('../components/MonographVitrine').then((m) => ({ default: m.MonographVitrine }))
 );
+const HouseholdFolio = lazy(() =>
+  import('../components/HouseholdFolio').then(m => ({default: m.HouseholdFolio}))
+);
 const ReportView = lazy(() =>
   import('../components/ReportView').then((m) => ({ default: m.ReportView }))
 );
@@ -109,6 +114,7 @@ type SpreadKey = 'karmic' | 'talents' | 'bridge';
 
 export interface ExternalVaultLoad {
   nonce: number;
+  folio?: FolioDraft;
   mode: 'solo' | 'pair';
   dateA: DateFields;
   dateB?: DateFields;
@@ -122,7 +128,7 @@ export interface HomePageProps {
   selectedNodeId: NodeId | null;
   onOpenInvite: (chart: MatrixChart) => void;
   onOpenPoster: (chart: MatrixChart, edition?: PosterEdition) => void;
-  onOpenCheckout: (sku: CheckoutSku, contextLabel: string) => void;
+  onOpenCheckout: OpenEdition;
   onOpenVault: () => void;
   vaultCount: number;
   onVaultChange?: (count: number) => void;
@@ -258,16 +264,20 @@ export function HomePage({
   const activeInvite: InvitePayload | null =
     inviteState.status === 'valid' ? inviteState.payload : null;
 
-  const [mode, setMode] = useState<'solo' | 'pair'>('solo');
-  const [dateA, setDateA] = useState<DateFields>(DEFAULT_SOLO);
-  const [dateB, setDateB] = useState<DateFields>(DEFAULT_PARTNER_B);
+  const [draft] = useState(() => activeInvite ? null : loadFolio());
+  const [persistDraft, setPersistDraft] = useState(!!draft);
+  const [view, setView] = useState<FolioDraft['view']>(draft?.view ?? 'personal');
+  const [mode, setMode] = useState<'solo' | 'pair'>(draft?.dateB || draft?.view === 'couples' ? 'pair' : 'solo');
+  const [dateA, setDateA] = useState<DateFields>(draft?.dateA ?? DEFAULT_SOLO);
+  const [dateB, setDateB] = useState<DateFields>(draft?.dateB ?? DEFAULT_PARTNER_B);
+  const [confirmedB, setConfirmedB] = useState(!!draft?.confirmedB);
   const [inviteDate, setInviteDate] = useState<DateFields>({
     name: '',
     day: '22',
     month: '11',
     year: '1991',
   });
-  const [hasEditedA, setHasEditedA] = useState(false);
+  const [hasEditedA, setHasEditedA] = useState(!!draft?.confirmedA);
   const [soloBridgeDismissed, setSoloBridgeDismissed] = useState(false);
   const [editingPlacardName, setEditingPlacardName] = useState(false);
   const [justSavedToast, setJustSavedToast] = useState<string | null>(null);
@@ -280,7 +290,7 @@ export function HomePage({
   const [pairLens, setPairLens] = useState<HarmonicLens>('shared');
   const [activeCycleIdx, setActiveCycleIdx] = useState(3);
   const [selectedMeridianIdx, setSelectedMeridianIdx] = useState(3);
-  const [showUnlockedReport, setShowUnlockedReport] = useState(true);
+  const [showUnlockedReport, setShowUnlockedReport] = useState(!!draft);
   const [tourActive, setTourActive] = useState(false);
   const [tourStopIndex, setTourStopIndex] = useState(0);
   const [vaultOpen, setVaultOpen] = useState(false);
@@ -313,7 +323,10 @@ export function HomePage({
     if (!externalVaultLoad) return;
     pendingCalculation.current = null;
     setDateA(externalVaultLoad.dateA);
-    setHasEditedA(true);
+    setHasEditedA(externalVaultLoad.folio?.confirmedA ?? true);
+    setConfirmedB(externalVaultLoad.folio?.confirmedB ?? !!externalVaultLoad.dateB);
+    setView(externalVaultLoad.folio?.view ?? (externalVaultLoad.mode === 'pair' ? 'couples' : 'personal'));
+    setShowUnlockedReport(true);
     setActivePresetId(null);
     if (externalVaultLoad.mode === 'pair' && externalVaultLoad.dateB) {
       setDateB(externalVaultLoad.dateB);
@@ -552,22 +565,62 @@ export function HomePage({
     setActiveCycleIdx(bucket);
   }, [currentAge]);
 
-  const {grants, ready} = useBilling();
-  const isPersonalUnlocked = useMemo(
-    () => grants.some(g=>['personal','couples','family'].includes(g)) || (!ready && isReportUnlocked('personal')),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [unlockVersion, grants, ready]
-  );
-  const isCouplesUnlocked = useMemo(
-    () => grants.some(g=>['couples','family'].includes(g)) || (!ready && isReportUnlocked('couples')),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [unlockVersion, grants, ready]
-  );
-  const isFamilyUnlocked = useMemo(
-    () => grants.some(g=>['family'].includes(g)) || (!ready && isReportUnlocked('family')),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [unlockVersion, grants, ready]
-  );
+  const billing = useBilling();
+  const hasEdition = (sku: CheckoutSku) => billing.access.includes(sku) ||
+    (import.meta.env.DEV && !billing.ready && isReportUnlocked(sku));
+  const isPersonalUnlocked = hasEdition('personal');
+  const isCouplesUnlocked = hasEdition('couples');
+  const isFamilyUnlocked = hasEdition('family');
+  const selectedView = (view === 'child' || view === 'gift') && !isFamilyUnlocked
+    ? 'personal' : view === 'couples' && !isCouplesUnlocked ? 'personal' : view;
+  const needsPartner = selectedView === 'couples' || (selectedView === 'child' && mode === 'pair');
+  const canPrint = parsedA.valid && hasEditedA && (!needsPartner || (confirmedB && parsedB.valid));
+  const hasScrolled = useRef(false);
+  const revealReport = () => {
+    setShowUnlockedReport(true);
+    requestAnimationFrame(() => document.getElementById('unlocked-report')?.scrollIntoView({block:'start', behavior:'instant'}));
+  };
+  const chooseView = (next: FolioDraft['view']) => {
+    if (next === 'couples') setMode('pair');
+    setView(next);
+    setShowUnlockedReport(true);
+  };
+  const openFromChart = (sku: CheckoutSku) => {
+    const next = sku === 'personal' ? 'personal' : sku === 'couples' || mode === 'pair' ? 'couples' : 'personal';
+    if (hasEdition(sku)) {
+      chooseView(next);
+      revealReport();
+      return;
+    }
+    // An invitation only contains derived partner vertices. Never substitute a sample birth date.
+    const fromInvite = !!(activeInvite && inviteSelfChart && hasSubmittedInvite);
+    const includeB = !fromInvite && mode === 'pair';
+    const record: FolioDraft = {
+      view:next, dateA:fromInvite ? inviteDate : dateA, confirmedA:fromInvite || hasEditedA,
+      dateB:includeB ? dateB : undefined, confirmedB:includeB && confirmedB,
+    };
+    onOpenCheckout(sku, fromInvite ? inviteSelfChart!.label : hasEditedA && parsedA.valid
+      ? [soloChartA.label, includeB && confirmedB && soloChartB?.label].filter(Boolean).join(' & ')
+      : 'Your chart — confirm dates in the report', record);
+  };
+  useEffect(() => {
+    if (!isPersonalUnlocked) return;
+    if (!hasScrolled.current && (billing.receiptStatus === 'confirmed' || draft || externalVaultLoad?.folio)) {
+      hasScrolled.current = true;
+      revealReport();
+    }
+  }, [billing.receiptStatus, draft, isPersonalUnlocked, externalVaultLoad, unlockVersion]);
+  useEffect(() => {
+    if (externalVaultLoad && isPersonalUnlocked) revealReport();
+  }, [externalVaultLoad, isPersonalUnlocked]);
+  useEffect(() => {
+    if (persistDraft && isPersonalUnlocked) {
+      try {
+        saveDraft({view, dateA, dateB:mode === 'pair' || view === 'couples' ? dateB : undefined,
+          confirmedA:hasEditedA, confirmedB:(mode === 'pair' || view === 'couples') && confirmedB});
+      } catch { setPersistDraft(false); }
+    }
+  }, [persistDraft, isPersonalUnlocked, dateA, dateB, mode, view, hasEditedA, confirmedB]);
 
   // A render alone, a restored chart, a preset or a label edit is not a task.
   // Complete only after React has committed the result of an actual action.
@@ -601,6 +654,7 @@ export function HomePage({
   const handleDateBChange = (next: DateFields) => {
     if (mode === 'pair') beginDateCalculation(dateB, next, parsedA.valid);
     setDateB(next);
+    setConfirmedB(true);
     setActivePresetId(null);
     if (parseFields(next).valid) {
       trackEvent('compat_completed', { source: 'manual_pair' });
@@ -677,6 +731,7 @@ export function HomePage({
     setPulseNonce((n) => n + 1);
     if (preset.kind === 'pair' && preset.dateB) {
       setDateB(preset.dateB);
+      setConfirmedB(true);
       setMode('pair');
       setPairPlateTab('pair');
       trackEvent('compat_completed', { source: 'preset_pair' });
@@ -691,6 +746,10 @@ export function HomePage({
     playPlateReveal();
     setDateA(DEFAULT_SOLO);
     setDateB(DEFAULT_PARTNER_B);
+    setConfirmedB(false);
+    setView('personal');
+    forgetDraft();
+    setPersistDraft(false);
     setHasEditedA(false);
     setActivePresetId(null);
     setMode('solo');
@@ -1054,6 +1113,112 @@ export function HomePage({
 
   return (
     <div className="ap-v3-world">
+      {(billing.returning || billing.phase === 'failed' || isPersonalUnlocked ||
+        ['unknown','refunded','expired'].includes(billing.receiptStatus ?? '')) && (
+        <aside className="ap-paid-access no-print" role="status">
+          {billing.returning ? 'Waiting for payment confirmation. Please keep this tab open and avoid paying again.'
+            : billing.phase === 'failed' ? 'Could not refresh purchase access. Check again before paying.'
+            : billing.receiptStatus === 'unknown' ? 'Use the original browser or send your receipt to hello@arcanapair.com.'
+            : isPersonalUnlocked ? 'Your edition is available in this browser.' : 'This order is no longer active.'}
+          {isPersonalUnlocked && <button type="button" className="ap-btn ap-btn-brass ap-btn-sm" onClick={revealReport}>Open my report</button>}
+          {(billing.returning || billing.phase === 'failed') && <>
+            <button type="button" className="ap-btn ap-btn-brass ap-btn-sm" onClick={refreshBilling}>Check again</button>
+            <a href="mailto:hello@arcanapair.com">Get help with a receipt</a>
+          </>}
+        </aside>
+      )}
+      {(isPersonalUnlocked || isCouplesUnlocked || isFamilyUnlocked) && (
+        <section id="unlocked-report" className="ap-act-section" style={{ paddingTop: '1rem' }}>
+          <div className="ap-editorial-shell">
+            <div
+              className="no-print"
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '0.75rem',
+                marginBottom: '1rem',
+              }}
+            >
+              <strong className="font-display" style={{ fontSize: '1.35rem', color: 'var(--gold-bright)' }}>
+                {isFamilyUnlocked
+                  ? 'Unlocked Family & Circle 5-Chart Pass Monograph'
+                  : isCouplesUnlocked
+                    ? 'Unlocked Couples Edition Monograph'
+                    : 'Unlocked Personal Folio Monograph'}
+              </strong>
+              <button
+                type="button"
+                className="ap-btn ap-btn-sm ap-btn-brass"
+                onClick={() => setShowUnlockedReport((prev) => !prev)}
+              >
+                {showUnlockedReport ? 'Collapse monograph' : 'Expand monograph'}
+              </button>
+            </div>
+
+            {showUnlockedReport && (
+              <div className="no-print ap-folio-panel">
+                <div className="ap-folio-actions">
+                  <button className="ap-btn ap-btn-sm ap-btn-brass" type="button" aria-pressed={selectedView === 'personal'} onClick={() => chooseView('personal')}>Personal folio</button>
+                  {isCouplesUnlocked && <button className="ap-btn ap-btn-sm ap-btn-brass" type="button" aria-pressed={selectedView === 'couples'} onClick={() => chooseView('couples')}>Couples folio</button>}
+                  {isFamilyUnlocked && <>
+                    <button className="ap-btn ap-btn-sm ap-btn-brass" type="button" aria-pressed={selectedView === 'child'} onClick={() => chooseView('child')}>Child Matrix folio</button>
+                    <button className="ap-btn ap-btn-sm ap-btn-brass" type="button" aria-pressed={selectedView === 'gift'} onClick={() => chooseView('gift')}>Gift certificate</button>
+                    <button className="ap-btn ap-btn-sm" type="button" onClick={onOpenVault}>Choose from Vault</button>
+                  </>}
+                </div>
+                <div className="ap-folio-fields">
+                  <div>
+                    <strong>{selectedView === 'child' ? 'Child' : selectedView === 'gift' ? 'Recipient' : needsPartner ? 'Partner A' : 'Your chart'}</strong>
+                    <SmartDateBar idPrefix="folio-a" fields={dateA} onChange={handleDateAChange} showName error={parsedA.valid ? null : parsedA.error} />
+                  </div>
+                  {needsPartner && <div>
+                    <strong>{selectedView === 'child' ? 'Parent' : 'Partner B'}</strong>
+                    <SmartDateBar idPrefix="folio-b" fields={dateB} onChange={handleDateBChange} showName error={parsedB.valid ? null : parsedB.error} />
+                  </div>}
+                </div>
+                <div className="ap-folio-actions">
+                  {selectedView === 'child' && <button type="button" className="ap-btn ap-btn-sm ap-btn-brass" onClick={() => setMode(mode === 'pair' ? 'solo' : 'pair')}>
+                    {mode === 'pair' ? 'Remove parent' : 'Add parent'}
+                  </button>}
+                  {!canPrint && <span role="status">Enter your details or confirm the dates shown before printing. Unedited fields use examples.</span>}
+                  {!canPrint && parsedA.valid && (!needsPartner || parsedB.valid) &&
+                    <button className="ap-btn ap-btn-sm ap-btn-wax" type="button" onClick={() => {
+                      setHasEditedA(true);
+                      if (needsPartner) setConfirmedB(true);
+                    }}>Confirm displayed dates</button>}
+                  <button type="button" className="ap-hairline-link" onClick={handleResetSolo}>Clear chart details from this tab</button>
+                </div>
+              </div>
+            )}
+            {showUnlockedReport && canPrint && parsedA.valid && (
+              <div className="ap-monograph-sheet">
+                <Suspense
+                  fallback={
+                    <div className="ap-lazy-skeleton" style={{ minHeight: '420px' }}>
+                      <span>Typesetting archival A4 monograph...</span>
+                    </div>
+                  }
+                >
+                  {selectedView === 'child' || selectedView === 'gift' ?
+                    <HouseholdFolio chart={soloChartA} date={parsedA} parent={needsPartner ? soloChartB : null} gift={selectedView === 'gift'} /> :
+                  <ReportView
+                    soloChartA={soloChartA}
+                    soloChartB={needsPartner ? soloChartB : null}
+                    compatibilityChart={needsPartner && soloChartB ? compatChartManual ?? computeCompatibilityFromCharts(soloChartA, soloChartB) : null}
+                    editionLabel={needsPartner ? 'Couples Edition monograph' : 'Personal Folio monograph'}
+                    selectedNodeId={selectedNodeId}
+                    onSelectNode={onInspectNode}
+                    onOpenPoster={(c) => onOpenPoster(c, defaultPosterEdition)}
+                  />}
+                </Suspense>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
       <div ref={candleHaloRef} className="ap-candle-halo no-print" aria-hidden="true" />
 
       <ChapterRail />
@@ -1979,76 +2144,10 @@ export function HomePage({
             isCouplesUnlocked={isCouplesUnlocked}
             isFamilyUnlocked={isFamilyUnlocked}
             onOpenSample={() => onNavigate('/sample-report')}
-            onOpenCheckout={onOpenCheckout}
+            onOpenCheckout={openFromChart}
           />
         </LazyActBoundary>
       </div>
-
-      {/* ================================================================
-          LOCALLY UNLOCKED ARCHIVAL MONOGRAPH VIEW (LAZY)
-          ================================================================ */}
-      {(isPersonalUnlocked || isCouplesUnlocked || isFamilyUnlocked) && (
-        <section id="unlocked-report" className="ap-act-section" style={{ paddingTop: '1rem' }}>
-          <div className="ap-editorial-shell">
-            <div
-              className="no-print"
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: '0.75rem',
-                marginBottom: '1rem',
-              }}
-            >
-              <strong className="font-display" style={{ fontSize: '1.35rem', color: 'var(--gold-bright)' }}>
-                {isFamilyUnlocked
-                  ? 'Unlocked Family & Circle 5-Chart Pass Monograph'
-                  : isCouplesUnlocked
-                    ? 'Unlocked Couples Edition Monograph'
-                    : 'Unlocked Personal Folio Monograph'}
-              </strong>
-              <button
-                type="button"
-                className="ap-btn ap-btn-sm ap-btn-brass"
-                onClick={() => setShowUnlockedReport((prev) => !prev)}
-              >
-                {showUnlockedReport ? 'Collapse monograph' : 'Expand monograph'}
-              </button>
-            </div>
-
-            {showUnlockedReport && (
-              <div className="ap-monograph-sheet">
-                <Suspense
-                  fallback={
-                    <div className="ap-lazy-skeleton" style={{ minHeight: '420px' }}>
-                      <span>Typesetting archival A4 monograph...</span>
-                    </div>
-                  }
-                >
-                  <ReportView
-                    soloChartA={soloChartA}
-                    soloChartB={isCouplesUnlocked || isFamilyUnlocked ? soloChartB ?? fusionData.partnerB : null}
-                    compatibilityChart={
-                      isCouplesUnlocked || isFamilyUnlocked ? activeCompatChart ?? fusionData.compat : null
-                    }
-                    editionLabel={
-                      isFamilyUnlocked
-                        ? 'Family & Circle Pass monograph (unlocked locally)'
-                        : isCouplesUnlocked
-                          ? 'Couples Edition monograph (unlocked locally)'
-                          : 'Personal Folio monograph (unlocked locally)'
-                    }
-                    selectedNodeId={selectedNodeId}
-                    onSelectNode={onInspectNode}
-                    onOpenPoster={(c) => onOpenPoster(c, defaultPosterEdition)}
-                  />
-                </Suspense>
-              </div>
-            )}
-          </div>
-        </section>
-      )}
 
       {/* Lazy Full 22-Arcana Collector Gallery Cabinet Modal */}
       {vaultOpen && (

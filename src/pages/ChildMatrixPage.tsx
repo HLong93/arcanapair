@@ -1,3 +1,5 @@
+import type {OpenEdition} from '../lib/folio';
+import {useBilling} from '../billing';
 import { useMemo, useState } from 'react';
 import {
   Compass,
@@ -7,7 +9,7 @@ import {
   Sparkles,
   Users,
 } from 'lucide-react';
-import type { CheckoutSku, MatrixChart, NodeId } from '../types/matrix';
+import type { MatrixChart, NodeId } from '../types/matrix';
 import { computeSoloMatrix, validateBirthDate } from '../lib/matrix';
 import { synthesizeChildDossier } from '../lib/synthesis';
 import { listSavedCharts } from '../lib/vault';
@@ -21,7 +23,7 @@ import type { AppRoute } from '../components/Header';
 export interface ChildMatrixPageProps {
   onNavigate: (path: AppRoute) => void;
   onInspectNode: (chart: MatrixChart, nodeId: NodeId) => void;
-  onOpenCheckout: (sku: CheckoutSku, label: string) => void;
+  onOpenCheckout: OpenEdition;
   vaultVersion?: number;
 }
 
@@ -48,6 +50,7 @@ export function ChildMatrixPage({
   const [includeParent, setIncludeParent] = useState(true);
   const [activeSeasonIdx, setActiveSeasonIdx] = useState(4);
 
+  const billing = useBilling();
   const savedCharts = useMemo(
     () => listSavedCharts(),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -394,10 +397,14 @@ export function ChildMatrixPage({
           <button
             type="button"
             className="ap-btn ap-btn-gold"
-            onClick={() => onOpenCheckout('family', `${childChart.label} — Family & Circle Vault`)}
+            disabled={!parsedChild.valid || (includeParent && !parsedParent.valid)}
+            onClick={() => onOpenCheckout('family', childChart.label + ' — Family & Circle Vault', {
+              dateA:childFields, dateB:includeParent ? parentFields : undefined, view:'child',
+              confirmedA:childFields !== DEFAULT_CHILD, confirmedB:includeParent && parentFields !== DEFAULT_PARENT,
+            })}
           >
             <Sparkles size={15} />
-            Unlock Family Pass ($29.99)
+            {billing.access.includes('family') ? 'Open Child Matrix folio' : 'Unlock Family Pass ($29.99)'}
           </button>
         </section>
       </div>

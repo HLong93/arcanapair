@@ -1,3 +1,5 @@
+import type {OpenEdition} from '../lib/folio';
+import {useBilling} from '../billing';
 import { useMemo, useState } from 'react';
 import {
   Archive,
@@ -9,7 +11,7 @@ import {
   Sparkles,
   Stamp,
 } from 'lucide-react';
-import type { CheckoutSku, MatrixChart, NodeId, SavedChartRecord } from '../types/matrix';
+import type { MatrixChart, NodeId, SavedChartRecord } from '../types/matrix';
 import {
   computeCompatibilityFromCharts,
   computeSoloMatrix,
@@ -35,7 +37,7 @@ export interface CompatibilityPageProps {
   onInspectNode: (chart: MatrixChart, nodeId: NodeId) => void;
   onOpenInvite: (chart: MatrixChart) => void;
   onOpenPoster: (chart: MatrixChart, edition?: PosterEdition) => void;
-  onOpenCheckout: (sku: CheckoutSku, label: string) => void;
+  onOpenCheckout: OpenEdition;
   onOpenVault: () => void;
   vaultVersion?: number;
 }
@@ -79,6 +81,7 @@ export function CompatibilityPage({
   const [activeLens, setActiveLens] = useState<HarmonicLens>('shared');
   const [targetYear, setTargetYear] = useState<2026 | 2027>(2026);
 
+  const billing = useBilling();
   const savedCharts = useMemo(
     () => listSavedCharts(),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -476,10 +479,13 @@ export function CompatibilityPage({
               <button
                 type="button"
                 className="ap-btn ap-btn-wax"
-                onClick={() => onOpenCheckout('couples', compatChart.label)}
+                disabled={!parsedA.valid || !parsedB.valid}
+                onClick={() => onOpenCheckout('couples', compatChart.label, {
+                  dateA, dateB, view:'couples', confirmedA:dateA !== DEFAULT_A, confirmedB:dateB !== DEFAULT_B,
+                })}
               >
                 <Sparkles size={15} strokeWidth={1.8} />
-                Unlock Couples Edition ($19.99)
+                {billing.access.includes('couples') ? 'Open Couples Edition' : 'Unlock Couples Edition ($19.99)'}
               </button>
               <button
                 type="button"

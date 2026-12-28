@@ -69,7 +69,7 @@ export function LegalPage() {
               <strong style={{ color: 'var(--ivory)' }}>Wax-sealed partner invite links.</strong> Stamped partner links encode four reduced corner values (<span className="tabular">A, B, C, D</span>), an optional display name, and an expiry timestamp after the <code>#</code> URL fragment, which browsers never send in HTTP requests to servers.
             </p>
             <p style={{ marginTop: '0.6rem', color: 'var(--ivory-muted)' }}>
-              <strong style={{ color: 'var(--ivory)' }}>Payment processing.</strong> When live checkout is enabled, payment details are handled directly by the authorized third-party payment processor displayed on the checkout screen (Waffo, PayPal, or Creem). ArcanaPair never sees or stores card numbers.
+              <strong style={{ color: 'var(--ivory)' }}>Payment processing.</strong> During checkout this tab keeps a temporary copy of the selected chart fields in session storage for up to two hours. You can clear it from the report. A first-party cookie links your purchase to this browser. Keep your receipt if you change devices or clear site data. Waffo processes the payment details. ArcanaPair never sees or stores card numbers.
             </p>
           </section>
 

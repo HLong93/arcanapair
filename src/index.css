@@ -4353,3 +4353,34 @@ button.ap-eq-pill:hover {
     color: #181614 !important;
   }
 }
+
+/* Purchase handoff and print-only report selection. */
+.ap-paid-access, .ap-folio-panel {
+  position:relative; z-index:3; background:var(--obsidian, #18151e); color:var(--ivory);
+  border:1px solid var(--gold-hairline); padding:1rem; margin:1rem auto;
+  border-radius:12px; max-width:min(1120px, 96vw); line-height:1.5;
+}
+.ap-paid-access, .ap-folio-actions { display:flex; gap:.8rem; align-items:center; flex-wrap:wrap; }
+.ap-paid-access { justify-content:center; }
+.ap-paid-access a { color:var(--gold-bright); }
+.ap-folio-actions [aria-pressed="true"] { box-shadow:0 0 0 2px var(--gold-bright); }
+.ap-folio-fields { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 350px),1fr)); gap:1rem; margin:1rem 0; }
+.ap-folio-fields > div { min-width:0; }
+#unlocked-report { scroll-margin-top:86px; overflow-wrap:anywhere; }
+.ap-household h1, .ap-household h2, .ap-household h3 { margin:1em 0 .4em; color:var(--etch-ink); }
+.ap-household p { line-height:1.55; margin:.65em 0; break-inside:avoid; }
+.ap-certificate { border:5px double var(--copper); margin:1rem 0; padding:6% 7%; text-align:center; }
+.ap-certificate h2 { font-size:clamp(1.8rem,5vw,3.5rem); font-style:italic; }
+.ap-certificate p { margin:1.8em 0; }
+@media print {
+  .ap-v3-world:has(#unlocked-report .ap-report) > :not(#unlocked-report) { display:none !important; }
+  #unlocked-report, #unlocked-report .ap-editorial-shell, .ap-v3-world:has(.ap-report) {
+    display:block !important; padding:0 !important; margin:0 !important; width:100% !important;
+    min-height:0 !important; overflow:visible !important; transform:none !important;
+  }
+  #unlocked-report .ap-monograph-sheet { overflow:visible !important; }
+  #unlocked-report .ap-report { color:#181614; }
+  #unlocked-report .ap-report h1, #unlocked-report .ap-report h2, #unlocked-report .ap-report h3 { color:#181614 !important; }
+  .ap-certificate h2 { font-size:26pt !important; }
+  .ap-certificate { margin:10mm 0; padding:15mm; }
+}
