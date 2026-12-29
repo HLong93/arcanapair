@@ -94,10 +94,14 @@ describe('ArcanaPair compliance & data integrity audit', () => {
     expect(hits).toEqual([]);
   });
 
-  it('contains zero middle-dot meta separators across UI and config strings', () => {
+  it('reserves middle dots for the approved one-time unlock message only', () => {
+    const trust = 'One-Time Unlock \u00B7 No Subscription \u00B7 100% Local Calculation';
+    const trustFile = '../components/UnlockTrust.tsx';
+    expect(RAW_PROJECT_FILES[trustFile]).toContain(trust);
     const hits: string[] = [];
     for (const [file, content] of Object.entries(RAW_PROJECT_FILES)) {
-      if (content.includes('\u00B7')) {
+      const rest = file === trustFile ? content.replace(trust, '') : content;
+      if (rest.includes('\u00B7')) {
         hits.push(file);
       }
     }
@@ -149,9 +153,12 @@ describe('ArcanaPair compliance & data integrity audit', () => {
   });
 
   it('ships required Cloudflare Pages, full 30-URL sitemap, SEO, and Google Fonts config files', () => {
-    // An explicit catch-all masks generated HTML. Pages has native SPA fallback without a root 404.
+    // A root error document disables Pages' implicit 200 SPA fallback for unknown paths.
     expect(RAW_PROJECT_FILES['../../public/_redirects']).not.toMatch(/^\s*\/\*\s+\/index\.html\s+200/m);
-    expect(RAW_PROJECT_FILES['../../public/404.html']).toBeUndefined();
+    const missing = RAW_PROJECT_FILES['../../public/404.html'];
+    expect(missing).toContain('noindex');
+    expect(missing).toContain('Page not found');
+    expect(missing).not.toMatch(/<script|rel="canonical"/i);
     expect(RAW_PROJECT_FILES['../../wrangler.toml']).toContain('pages_build_output_dir = "dist"');
     expect(RAW_PROJECT_FILES['../../public/robots.txt']).toContain('Sitemap:');
 

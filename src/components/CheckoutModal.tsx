@@ -2,6 +2,8 @@ import {useBilling, checkout, refreshBilling} from '../billing';
 import {saveDraft} from '../lib/handoff';
 import type {FolioDraft} from '../lib/folio';
 import {trackEvent} from '../lib/analytics';
+import { UnlockTrust } from './UnlockTrust';
+import { useOffer } from './useFunnel';
 import { useEffect, useMemo, useState } from 'react';
 import { Check, ExternalLink, Gift, ShieldCheck, X } from 'lucide-react';
 import type { CheckoutSku } from '../types/matrix';
@@ -32,6 +34,7 @@ export function CheckoutModal({
   onSelectSample,
 }: CheckoutModalProps) {
   const billing = useBilling();
+  const offer = useOffer(sku, 'panel', sku);
   const [giftConfirmed, setGiftConfirmed] = useState(false);
 
   useEffect(() => {
@@ -137,9 +140,7 @@ export function CheckoutModal({
           }}
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-            <span style={{ fontSize: '0.92rem', color: 'var(--ivory)', fontWeight: 500 }}>
-              One-time collector purchase — never auto-renews
-            </span>
+            <UnlockTrust />
             <span
               style={{
                 fontSize: '0.8rem',
@@ -198,9 +199,12 @@ export function CheckoutModal({
         ) : billing.returning ? (
           <button type="button" className="ap-btn ap-btn-wax" onClick={refreshBilling}>Check pending payment</button>
         ) : billing.products.includes(sku) ? (
-          <button type="button" className="ap-btn ap-btn-wax" disabled={billing.opening}
-            onClick={() => void checkout(sku, () => saveDraft(draft))}>
-            {billing.opening ? 'Opening secure checkout…' : 'Continue to Waffo for ' + item.formattedPrice}
+          <button ref={offer.ref} type="button" className="ap-btn ap-btn-wax" disabled={billing.opening}
+            onClick={event => {
+              offer.onClick(event);
+              void checkout(sku, () => saveDraft(draft));
+            }}>
+            {billing.opening ? 'Opening secure checkout…' : `Continue to Waffo for ${item.formattedPrice} — ${item.title}`}
           </button>
         ) : !import.meta.env.DEV ? (
           <div role="status">

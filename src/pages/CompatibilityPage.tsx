@@ -23,7 +23,11 @@ import { SKU_CATALOG } from '../lib/checkout';
 import { getArcana } from '../data/arcana';
 import { COMPATIBILITY_DATA, SAMPLE_PERSONAS } from '../data/compatibility';
 import { playPlateReveal, playSwitchDetent } from '../lib/atelierAudio';
-import { SmartDateBar, type DateFields } from '../components/DateInstrument';
+import { SAMPLE_PAIR, sameDate, SmartDateBar, type DateFields } from '../components/DateInstrument';
+import { SamplePairButton } from '../components/SamplePairButton';
+import { OrreryAstrolabe } from '../components/OrreryAstrolabe';
+import { UnlockTrust } from '../components/UnlockTrust';
+import { useOffer } from '../components/useFunnel';
 import { HarmonicFusionViz, type HarmonicLens } from '../components/HarmonicFusionViz';
 import { CoupleConversationDeck } from '../components/CoupleConversationDeck';
 import { WaxSealSvg } from '../components/WaxSealSvg';
@@ -42,19 +46,7 @@ export interface CompatibilityPageProps {
   vaultVersion?: number;
 }
 
-const DEFAULT_A: DateFields = {
-  name: SAMPLE_PERSONAS.partnerA.name,
-  day: String(SAMPLE_PERSONAS.partnerA.day),
-  month: String(SAMPLE_PERSONAS.partnerA.month),
-  year: String(SAMPLE_PERSONAS.partnerA.year),
-};
-
-const DEFAULT_B: DateFields = {
-  name: SAMPLE_PERSONAS.partnerB.name,
-  day: String(SAMPLE_PERSONAS.partnerB.day),
-  month: String(SAMPLE_PERSONAS.partnerB.month),
-  year: String(SAMPLE_PERSONAS.partnerB.year),
-};
+const { dateA: DEFAULT_A, dateB: DEFAULT_B } = SAMPLE_PAIR;
 
 function parseDate(fields: DateFields) {
   const day = Number(fields.day);
@@ -82,6 +74,8 @@ export function CompatibilityPage({
   const [targetYear, setTargetYear] = useState<2026 | 2027>(2026);
 
   const billing = useBilling();
+  const [showSample, setShowSample] = useState(false);
+  const demo = showSample && sameDate(dateA, DEFAULT_A) && sameDate(dateB, DEFAULT_B);
   const savedCharts = useMemo(
     () => listSavedCharts(),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -144,6 +138,12 @@ export function CompatibilityPage({
 
   const unionEntry = COMPATIBILITY_DATA[compatChart.nodes.E.value];
   const sharedCore = getArcana(compatChart.nodes.E.value);
+  const confirmedA = !sameDate(dateA, DEFAULT_A);
+  const confirmedB = !sameDate(dateB, DEFAULT_B);
+  // Reset the instance only for a new pair, not a name change or a rerender.
+  const pairInstance = useMemo(() => ({}), [parsedA.day, parsedA.month, parsedA.year, parsedB.day, parsedB.month, parsedB.year]);
+  const result = confirmedA && confirmedB;
+  const offer = useOffer('couples', result ? 'result' : 'page', result ? pairInstance : null, parsedA.valid && parsedB.valid);
 
   const applySavedToSlot = (slot: 'A' | 'B', rec: SavedChartRecord) => {
     playPlateReveal();
@@ -170,6 +170,12 @@ export function CompatibilityPage({
             <p style={{ marginTop: '0.55rem', color: 'var(--ivory-muted)', maxWidth: '64ch', fontSize: '1.02rem' }}>
               Edit both dates to compare charts, or send a private invite that shares four chart values and keeps birth dates on your device.
             </p>
+            <SamplePairButton onTry={() => {
+              setDateA(DEFAULT_A);
+              setDateB(DEFAULT_B);
+              setActiveLens('shared');
+              setShowSample(true);
+            }} />
           </div>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
@@ -275,9 +281,14 @@ export function CompatibilityPage({
         </section>
 
         {/* Live Harmonic Fusion Viz + Shared Union Summary */}
-        <section className="ap-v3-folio-card" aria-label="Harmonic Pair Fusion geometry">
+        <section id="pair-preview" tabIndex={-1} className="ap-v3-folio-card"
+          aria-label={demo ? 'Fictional couple compatibility matrix and reading' : 'Harmonic Pair Fusion geometry'}>
           <div className="ap-fusion-grid is-in-view">
-            <div className="ap-fusion-viz-slot">
+            {demo ? (
+              <div className="ap-orrery-frame">
+                <OrreryAstrolabe chart={compatChart} onSelectNode={id => onInspectNode(compatChart, id)} />
+              </div>
+            ) : <div className="ap-fusion-viz-slot">
               <HarmonicFusionViz
                 partnerAChart={chartA}
                 partnerBChart={chartB}
@@ -289,14 +300,14 @@ export function CompatibilityPage({
                 }}
                 onInspectCenter={() => onInspectNode(compatChart, 'E')}
               />
-            </div>
+            </div>}
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
                 <WaxSealSvg size={54} variant="crimson" monogram={sharedCore.roman} />
                 <div>
                   <span className="ap-act-eyebrow" style={{ marginBottom: '0.1rem' }}>
-                    Shared Center {sharedCore.roman} ({sharedCore.number}) — {sharedCore.title}
+                    {demo && `Fictional pair: ${SAMPLE_PAIR.label} / `}Shared Center {sharedCore.roman} ({sharedCore.number}) — {sharedCore.title}
                   </span>
                   <h2 style={{ fontSize: 'clamp(1.6rem, 2.5vw, 2.2rem)', color: 'var(--ivory)' }}>
                     {unionEntry.unionTitle}
@@ -476,13 +487,16 @@ export function CompatibilityPage({
                   </span>
                 )}
               </div>
+              {!billing.access.includes('couples') && <UnlockTrust />}
               <button
+                ref={offer.ref}
                 type="button"
                 className="ap-btn ap-btn-wax"
                 disabled={!parsedA.valid || !parsedB.valid}
-                onClick={() => onOpenCheckout('couples', compatChart.label, {
-                  dateA, dateB, view:'couples', confirmedA:dateA !== DEFAULT_A, confirmedB:dateB !== DEFAULT_B,
-                })}
+                onClick={event => {
+                  offer.onClick(event);
+                  onOpenCheckout('couples', compatChart.label, {dateA, dateB, view:'couples', confirmedA, confirmedB});
+                }}
               >
                 <Sparkles size={15} strokeWidth={1.8} />
                 {billing.access.includes('couples') ? 'Open Couples Edition' : 'Unlock Couples Edition ($19.99)'}

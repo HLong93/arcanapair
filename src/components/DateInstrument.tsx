@@ -13,6 +13,10 @@ export interface DateFields {
   year: string;
 }
 
+export function sameDate(a: DateFields, b: DateFields): boolean {
+  return Number(a.day) === Number(b.day) && Number(a.month) === Number(b.month) && Number(a.year) === Number(b.year);
+}
+
 export interface ArchivePreset {
   id: 'kahlo' | 'turing' | 'sagan' | 'pair';
   label: string;
@@ -21,6 +25,15 @@ export interface ArchivePreset {
   dateA: DateFields;
   dateB?: DateFields;
 }
+
+function sampleFields(person: typeof SAMPLE_PERSONAS.partnerA | typeof SAMPLE_PERSONAS.partnerB): DateFields {
+  return { name: person.name, day: String(person.day), month: String(person.month), year: String(person.year) };
+}
+
+export const SAMPLE_PAIR = {
+  id: 'pair', label: 'Claire & Julian', sublabel: 'Pair — Shared VIII', kind: 'pair',
+  dateA: sampleFields(SAMPLE_PERSONAS.partnerA), dateB: sampleFields(SAMPLE_PERSONAS.partnerB),
+} satisfies ArchivePreset;
 
 export const ARCHIVE_PRESETS: readonly ArchivePreset[] = [
   {
@@ -44,24 +57,7 @@ export const ARCHIVE_PRESETS: readonly ArchivePreset[] = [
     kind: 'solo',
     dateA: { name: 'Carl Sagan', day: '9', month: '11', year: '1934' },
   },
-  {
-    id: 'pair',
-    label: 'Claire & Julian',
-    sublabel: 'Pair — Shared VIII',
-    kind: 'pair',
-    dateA: {
-      name: SAMPLE_PERSONAS.partnerA.name,
-      day: String(SAMPLE_PERSONAS.partnerA.day),
-      month: String(SAMPLE_PERSONAS.partnerA.month),
-      year: String(SAMPLE_PERSONAS.partnerA.year),
-    },
-    dateB: {
-      name: SAMPLE_PERSONAS.partnerB.name,
-      day: String(SAMPLE_PERSONAS.partnerB.day),
-      month: String(SAMPLE_PERSONAS.partnerB.month),
-      year: String(SAMPLE_PERSONAS.partnerB.year),
-    },
-  },
+  SAMPLE_PAIR,
 ];
 
 export const MONTHS = [

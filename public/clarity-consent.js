@@ -1,7 +1,8 @@
 // Optional GA4 and Microsoft Clarity on public pages only. Never load in preview builds.
 (() => {
   const tag = document.currentScript;
-  const key = 'analytics-choice-v2';
+  // v2 covered vendors only. Carry refusals forward, never broaden an old opt-in.
+  const key = 'analytics-choice-v3';
   const blocked = () => location.hostname !== 'arcanapair.com' || location.search || location.hash ||
     /\b(room|invite|report|checkout|profile|account|vault|payment|private|share)\b/i.test(location.pathname) ||
     navigator.globalPrivacyControl || [navigator.doNotTrack, window.doNotTrack, navigator.msDoNotTrack].some(v => /^(1|yes)$/i.test(v)) ||
@@ -62,6 +63,7 @@
   }
   function choose(allow) {
     try { localStorage.setItem(key, allow ? 'yes' : 'no'); } catch {}
+    window.dispatchEvent(new Event('arcanapair:analytics-choice'));
     panel.replaceChildren();
     panel.style.padding = '0';
     document.body.append(panel);
@@ -104,7 +106,7 @@
     const p = document.createElement('p');
     panel.style.padding = '12px';
     p.style.cssText = 'margin:0 0 10px;color:inherit;font:inherit';
-    p.textContent = 'Allow Google Analytics to count visits and tool use, and Microsoft Clarity to record masked interactions for heatmaps and replay? Both use analytics cookies. You can change this here anytime.';
+    p.textContent = 'Allow anonymous counts of demo use, report views, clicks and checkout redirects, Google Analytics for visits and tool use, and Microsoft Clarity for masked interactions, heatmaps and replay? Both use analytics cookies. You can change this here anytime.';
     panel.replaceChildren(p);
     button('Allow', () => choose(true));
     button('Decline', () => choose(false));
@@ -120,7 +122,7 @@
     promptChoice();
   }
   function localStorageSafeDecline() {
-    try { return localStorage.getItem('clarity-choice-v1') === 'no'; } catch { return false; }
+    try { return localStorage.getItem('analytics-choice-v2') === 'no' || localStorage.getItem('clarity-choice-v1') === 'no'; } catch { return false; }
   }
   addEventListener('shipsite:analytics-consent', e => { if (e.detail === false) choose(false); });
   addEventListener('storage', e => { if (e.key === key && e.newValue !== 'yes' && active) choose(false); });

@@ -13,7 +13,10 @@ interface EventContext {
 
 type Scalar = string | number | boolean;
 
-const SERVER_ONLY = new Set([
+// Funnel measurements use a separate strict aggregate endpoint, never this legacy bridge.
+const RESERVED = new Set([
+  'sample_demo_click', 'paywall_impression', 'paywall_cta_click', 'nav_pricing_click',
+  'buy_cta_click', 'checkout_redirect', 'purchase_confirmed',
   'purchase', 'refund', 'paid_task', 'checkout_started', 'checkout_completed',
   'checkout_expired', 'payment_failed', 'checkout_error',
 ]);
@@ -33,8 +36,8 @@ const MAX_VISITORS = 4096;
 const visitors = new Map<string, { expires: number; count: number }>();
 
 // A bounded, isolate-local burst limit. Visitor keys are never written to D1.
-function rateLimited(headers: Headers): boolean {
-  const qa = headers.get('x-shipsite-qa-visit');
+export function rateLimited(headers: Headers, allowQA = true): boolean {
+  const qa = allowQA && headers.get('x-shipsite-qa-visit');
   const key = qa ? `qa:${qa.slice(0, 128)}` : `ip:${headers.get('cf-connecting-ip') ?? 'unknown'}`;
   const now = Date.now();
   const current = visitors.get(key);
@@ -93,7 +96,7 @@ function error(status: number, code: string): Response {
   return Response.json({ error: code }, { status, headers: { 'Cache-Control': 'no-store' } });
 }
 
-async function readBody(request: Request): Promise<unknown> {
+export async function readBody(request: Request, limit = MAX_BODY_BYTES): Promise<unknown> {
   const reader = request.body?.getReader();
   if (!reader) return null;
   const decoder = new TextDecoder('utf-8', { fatal: true });
@@ -104,7 +107,7 @@ async function readBody(request: Request): Promise<unknown> {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > MAX_BODY_BYTES) {
+      if (size > limit) {
         await reader.cancel();
         return null;
       }
@@ -132,7 +135,7 @@ export async function onRequestPost({ request, env }: EventContext): Promise<Res
   }
   if (!isObject(body)) return error(400, 'invalid_event');
   const { name, path, props = {}, sid = '' } = body;
-  if (typeof name !== 'string' || !EVENT_NAME.test(name) || SERVER_ONLY.has(name)) {
+  if (typeof name !== 'string' || !EVENT_NAME.test(name) || RESERVED.has(name)) {
     return error(400, 'invalid_name');
   }
   if (typeof path !== 'string' || path.length > 512 || !path.startsWith('/') || path.startsWith('//') || /[?#\\\s\u0000-\u001f\u007f@]/.test(path)) {
