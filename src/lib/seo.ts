@@ -1,4 +1,5 @@
 import { getArcana } from '../data/arcana';
+import { couplesFaq, helpArticles } from '../data/faq';
 
 export const SITE_ORIGIN = 'https://arcanapair.com';
 export const SITE_NAME = 'ArcanaPair';
@@ -170,6 +171,25 @@ export function getRouteSeo(pathname: string): RouteSeoMeta {
               a: 'Every paid ArcanaPair edition is a one-time purchase that never auto-renews, backed by a clear 7-day refund policy.',
             },
           ]),
+        ],
+      };
+    }
+
+    case '/help':
+    case '/for-couples': {
+      const help = path === '/help';
+      const name = help ? 'Help Center' : 'Destiny Matrix for Couples';
+      const title = help ? 'Help Center: Charts, Privacy & Refunds | ArcanaPair' : 'Destiny Matrix for Couples: A Date Night Reading | ArcanaPair';
+      const description = help
+        ? 'Search ArcanaPair help for Destiny Matrix calculations, partner invites, birth date privacy, printable reports, one-time purchases and 7-day refunds.'
+        : 'Try a free 60-second Destiny Matrix reading for two. Pick a date night or anniversary question and explore your shared chart together, no account needed.';
+      const canonicalPath = `${path}/`;
+      return {
+        path: canonicalPath, canonical: SITE_ORIGIN + canonicalPath, title, description,
+        ogTitle: title, ogDescription: description, ogImage: DEFAULT_OG_IMAGE,
+        jsonLd: [
+          buildFaqSchema(help ? helpArticles : couplesFaq),
+          buildBreadcrumbs([{ name: SITE_NAME, path: '/' }, { name, path: canonicalPath }]),
         ],
       };
     }

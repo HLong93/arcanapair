@@ -27,6 +27,7 @@ import { SmartDateBar, type DateFields } from '../components/DateInstrument';
 import { HarmonicFusionViz, type HarmonicLens } from '../components/HarmonicFusionViz';
 import { CoupleConversationDeck } from '../components/CoupleConversationDeck';
 import { WaxSealSvg } from '../components/WaxSealSvg';
+import { PrintButton } from '../components/Print';
 import type { AppRoute } from '../components/Header';
 import type { PosterEdition } from '../lib/posterCanvas';
 
@@ -55,6 +56,10 @@ const DEFAULT_B: DateFields = {
   month: String(SAMPLE_PERSONAS.partnerB.month),
   year: String(SAMPLE_PERSONAS.partnerB.year),
 };
+
+function matchesDate(fields: DateFields, sample: DateFields) {
+  return Number(fields.day) === Number(sample.day) && Number(fields.month) === Number(sample.month) && fields.year === sample.year;
+}
 
 function parseDate(fields: DateFields) {
   const day = Number(fields.day);
@@ -90,6 +95,8 @@ export function CompatibilityPage({
 
   const parsedA = useMemo(() => parseDate(dateA), [dateA]);
   const parsedB = useMemo(() => parseDate(dateB), [dateB]);
+  const readingReady = parsedA.valid && parsedB.valid;
+  const includesExample = (!initialDateA && matchesDate(dateA, DEFAULT_A)) || (!initialDateB && matchesDate(dateB, DEFAULT_B));
 
   const fallbackA = useMemo(
     () =>
@@ -167,7 +174,11 @@ export function CompatibilityPage({
             <h1 style={{ color: 'var(--ivory)' }}>
               Destiny Matrix Compatibility Calculator
             </h1>
-            <p style={{ marginTop: '0.55rem', color: 'var(--ivory-muted)', maxWidth: '64ch', fontSize: '1.02rem' }}>
+            <p className="ap-print-only">
+              {!readingReady ? 'Enter two valid dates to print a reading.' :
+                `${includesExample ? 'Includes example data — ' : ''}Shared pace: ${targetYear} / Rule v1.1`}
+            </p>
+            <p className="no-print" style={{ marginTop: '0.55rem', color: 'var(--ivory-muted)', maxWidth: '64ch', fontSize: '1.02rem' }}>
               Edit both dates to compare charts, or send a private invite that shares four chart values and keeps birth dates on your device.
             </p>
           </div>
@@ -189,11 +200,12 @@ export function CompatibilityPage({
               <Download size={15} strokeWidth={1.8} />
               Export Pair Poster / SVG
             </button>
+            <PrintButton disabled={!readingReady} />
           </div>
         </header>
 
         {/* Side-by-Side Partner A & Partner B Casting Cards */}
-        <section className="ap-pair-input-grid" aria-label="Partner A and Partner B date inputs">
+        <section className="ap-pair-input-grid no-print" aria-label="Partner A and Partner B date inputs">
           <div className="ap-v3-folio-card ap-route-panel">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
               <strong className="font-display" style={{ fontSize: '1.32rem', color: '#E58558' }}>
@@ -275,7 +287,7 @@ export function CompatibilityPage({
         </section>
 
         {/* Live Harmonic Fusion Viz + Shared Union Summary */}
-        <section className="ap-v3-folio-card" aria-label="Harmonic Pair Fusion geometry">
+        <section className={`ap-v3-folio-card${readingReady ? '' : ' no-print'}`} aria-label="Harmonic Pair Fusion geometry">
           <div className="ap-fusion-grid is-in-view">
             <div className="ap-fusion-viz-slot">
               <HarmonicFusionViz
@@ -362,7 +374,7 @@ export function CompatibilityPage({
         </section>
 
         {/* 5-Chapter Cross-Synthesized Pair Dossier */}
-        <section aria-labelledby="pair-dossier-heading" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+        <section className={readingReady ? undefined : 'no-print'} aria-labelledby="pair-dossier-heading" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: '1rem' }}>
             <div>
               <span className="ap-act-eyebrow">Deterministic 5-chapter synastry synthesis</span>
@@ -434,7 +446,7 @@ export function CompatibilityPage({
         </section>
 
         {/* Couple Conversation Deck */}
-        <section className="ap-v3-folio-card" aria-label="Couple conversation card deck">
+        <section className="ap-v3-folio-card no-print" aria-label="Couple conversation card deck">
           <div style={{ textAlign: 'center', marginBottom: '1.25rem' }}>
             <span className="ap-act-eyebrow">Draw a live conversation card</span>
             <h2 style={{ color: 'var(--ivory)' }}>Couple Conversation Deck</h2>
@@ -450,7 +462,7 @@ export function CompatibilityPage({
         </section>
 
         {/* Couples Edition Collector CTA */}
-        <section className="ap-edition-slab ap-edition-obsidian" aria-label="Couples Edition monograph offer">
+        <section className="ap-edition-slab ap-edition-obsidian no-print" aria-label="Couples Edition monograph offer">
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '1.25rem' }}>
             <div style={{ maxWidth: '60ch', display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>

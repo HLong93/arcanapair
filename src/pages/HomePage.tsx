@@ -38,6 +38,7 @@ import { listSavedCharts, saveChartRecord } from '../lib/vault';
 import type { ParseInviteResult } from '../lib/invite';
 import { finishChartTask, finishToolJob, startChartTask, trackEvent } from '../lib/analytics';
 import { isReportUnlocked } from '../lib/checkout';
+import { PrintButton } from '../components/Print';
 import {
   playDialTick,
   playOrbitMerge,
@@ -1103,6 +1104,10 @@ export function HomePage({
   }, [pairLens, fusionData]);
 
   const isAwaitingUnseal = Boolean(activeInvite && !compatChartFromInvite);
+  const readingReady = activeInvite ? Boolean(compatChartFromInvite) : parsedA.valid && (mode !== 'pair' || parsedB.valid);
+  const hasReportAccess = isPersonalUnlocked || isCouplesUnlocked || isFamilyUnlocked;
+  const printingReport = hasReportAccess && showUnlockedReport && canPrint;
+  const includesExample = !activeInvite && (!hasEditedA || (mode === 'pair' && !confirmedB));
 
   const heroSubtitleLine = isAwaitingUnseal
     ? 'Rule v1.1 — Awaiting Partner B'
@@ -1128,7 +1133,7 @@ export function HomePage({
           </>}
         </aside>
       )}
-      {(isPersonalUnlocked || isCouplesUnlocked || isFamilyUnlocked) && (
+      {hasReportAccess && (
         <section id="unlocked-report" className="ap-act-section" style={{ paddingTop: '1rem' }}>
           <div className="ap-editorial-shell">
             <div
@@ -1193,7 +1198,7 @@ export function HomePage({
                 </div>
               </div>
             )}
-            {showUnlockedReport && canPrint && parsedA.valid && (
+            {printingReport && parsedA.valid && (
               <div className="ap-monograph-sheet">
                 <Suspense
                   fallback={
@@ -1218,6 +1223,28 @@ export function HomePage({
             )}
           </div>
         </section>
+      )}
+
+      {!printingReport && (
+        <article className="ap-print-only ap-print-reading">
+          <strong>ArcanaPair / {compatUnion ? 'Compatibility' : 'Destiny Matrix'} / Rule v1.1</strong>
+          {!readingReady ? <p>Complete the dates in the calculator before printing.</p> : (
+            <>
+              {/* A chart without a name can have its ISO birth date as its label. */}
+              <h2>{compatUnion ? 'Our shared reading' : 'My reading'}</h2>
+              {includesExample && <p>Includes example data</p>}
+              <p>Center {coreEntry.roman} — {coreEntry.title} / Karmic Tail {displayedChart.karmicTail.key}</p>
+              <h3>{compatUnion ? compatUnion.unionTitle : personalDossier.maskVsCore.headline}</h3>
+              <p>{compatUnion ? compatUnion.gift : personalDossier.maskVsCore.body}</p>
+              <h3>For this week</h3>
+              <p>{compatUnion ? compatUnion.tenMinuteRitual : personalDossier.weeklyMicroPractice}</p>
+              <blockquote>{compatUnion ? compatUnion.conflictRepairScript : personalDossier.maskVsCore.prompt}</blockquote>
+              <h3>Notes for next time</h3>
+              <hr /><hr /><hr />
+              <small>For reflection only. Your chart is a conversation starter, not a prediction.</small>
+            </>
+          )}
+        </article>
       )}
 
       <div ref={candleHaloRef} className="ap-candle-halo no-print" aria-hidden="true" />
@@ -1705,6 +1732,7 @@ export function HomePage({
                 <p style={{ fontSize: '0.88rem', fontStyle: 'italic', color: 'var(--gold-bright)' }}>
                   Mirror question: {personalDossier.maskVsCore.prompt}
                 </p>
+                {!printingReport && <div><PrintButton disabled={!readingReady} /></div>}
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>

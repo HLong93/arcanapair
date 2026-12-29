@@ -91,6 +91,7 @@ export function Footer({ onNavigate }: FooterProps) {
             <h3 className="ap-footer-heading">Library &amp; Folios</h3>
             <ul className="ap-footer-links">
               <li><a href="#pricing">Report pricing</a></li>
+              <li><a href="/for-couples/" onClick={e => go(e, '/for-couples/')}>For couples</a></li>
               <li>
                 <a href="/arcana" onClick={(e) => go(e, '/arcana')}>
                   22 Major Arcana
@@ -110,8 +111,9 @@ export function Footer({ onNavigate }: FooterProps) {
           </div>
 
           <div>
-            <h3 className="ap-footer-heading">Policies</h3>
+            <h3 className="ap-footer-heading">Help &amp; policies</h3>
             <ul className="ap-footer-links">
+              <li><a href="/help/" onClick={e => go(e, '/help/')}>Help Center</a></li>
               <li>
                 <a href="/legal#disclaimer" onClick={(e) => go(e, '/legal', 'disclaimer')}>
                   Reflection Disclaimer

@@ -15,6 +15,8 @@ export type StaticAppRoute =
   | '/child-matrix'
   | '/arcana'
   | '/sample-report'
+  | '/help/'
+  | '/for-couples/'
   | '/methodology'
   | '/legal';
 
@@ -40,6 +42,8 @@ const PRIMARY_NAV_ITEMS: Array<{ path: StaticAppRoute; label: string }> = [
 const SECONDARY_MOBILE_ITEMS: Array<{ path: StaticAppRoute; label: string }> = [
   { path: '/sample-report', label: 'Sample Folio' },
   { path: '/methodology', label: 'Methodology' },
+  { path: '/for-couples/', label: 'For couples' },
+  { path: '/help/', label: 'Help Center' },
   { path: '/legal', label: 'Policies' },
 ];
 

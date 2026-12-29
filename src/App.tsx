@@ -14,6 +14,7 @@ import { applyRouteSeo } from './lib/seo';
 import { listSavedCharts } from './lib/vault';
 import { Header, type AppRoute } from './components/Header';
 import { Footer } from './components/Footer';
+import { PrintButton, PrintFooter } from './components/Print';
 import type {FolioDraft, OpenEdition} from './lib/folio';
 import {useBilling} from './billing';
 import { HomePage, type ExternalVaultLoad } from './pages/HomePage';
@@ -21,6 +22,8 @@ import type { PosterEdition } from './lib/posterCanvas';
 import type { DateFields } from './components/DateInstrument';
 
 // Lazy-loaded non-home routes for <= 220 kB entry JS
+const HelpPage = lazy(() => import('./pages/HelpPage').then(m => ({ default: m.HelpPage })));
+const ForCouplesPage = lazy(() => import('./pages/ForCouplesPage').then(m => ({ default: m.ForCouplesPage })));
 const CompatibilityPage = lazy(() =>
   import('./pages/CompatibilityPage').then((m) => ({ default: m.CompatibilityPage }))
 );
@@ -67,6 +70,8 @@ export type ExportInitialFormat = 'poster' | 'foil-card' | 'karmic-card' | 'vect
 
 function resolveRoute(pathname: string): AppRoute {
   const clean = pathname.split('#')[0].split('?')[0].replace(/\/+$/, '') || '/';
+  if (clean === '/help') return '/help/';
+  if (clean === '/for-couples') return '/for-couples/';
   if (clean === '/compatibility') return '/compatibility';
   if (clean === '/karmic-tail') return '/karmic-tail';
   if (clean === '/child-matrix') return '/child-matrix';
@@ -324,6 +329,8 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
 
         {route !== '/' && (
           <RouteContent>
+            {route === '/help/' && <HelpPage />}
+            {route === '/for-couples/' && <ForCouplesPage />}
             {route === '/compatibility' && (
               <CompatibilityPage
                 initialDateA={externalVaultLoad?.dateA}
@@ -382,6 +389,10 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
         )}
       </main>
 
+      {route !== '/' && route !== '/compatibility' && route !== '/sample-report' && (
+        <div className="ap-print-action no-print"><PrintButton /></div>
+      )}
+      <PrintFooter />
       <Footer onNavigate={navigate} />
 
       <Suspense fallback={null}>
