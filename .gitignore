@@ -1,5 +1,6 @@
 node_modules/
 dist/
+/edge/manifest.json
 .vite/
 .wrangler/
 .dev.vars*

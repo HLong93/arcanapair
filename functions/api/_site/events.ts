@@ -116,6 +116,11 @@ async function readBody(request: Request): Promise<unknown> {
   }
 }
 
+// Never fall through to static HTML for unsupported event methods.
+export function onRequest(): Response {
+  return new Response(null, { status: 405, headers: { Allow: 'POST', 'Cache-Control': 'no-store' } });
+}
+
 export async function onRequestPost({ request, env }: EventContext): Promise<Response> {
   if (request.headers.get('DNT') === '1' || request.headers.get('Sec-GPC') === '1' ||
       (request.headers.has('Origin') && request.headers.get('Origin') !== new URL(request.url).origin)) {

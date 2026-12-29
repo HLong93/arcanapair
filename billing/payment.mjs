@@ -52,7 +52,7 @@ async function handleNotice(req,db,scope,config){
 
 export async function payment(req,env){
  try{
-  const url=new URL(req.url), route=url.pathname.replace(/\/+$/,'').split('/').pop()
+  const url=new URL(req.url), route=/^\/api\/pay\/([^/]+)\/*$/.exec(url.pathname)?.[1]
   const db=env.DB, config=JSON.parse(env.WAFFO_CHECKOUT||'{}')
   const production=url.hostname===site
   const scope=[site,config.mode,config.store].join('|')

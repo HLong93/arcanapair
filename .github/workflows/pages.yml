@@ -39,7 +39,10 @@ jobs:
         run: |
           set -euo pipefail
           test -s dist/index.html
-          test -s dist/_redirects
+          test -s dist/404.html
+          test -s dist/indexnow-key.txt
+          test -s edge/manifest.json
+          test -s functions/_middleware.js
           test -s dist/_routes.json
           test -s functions/api/_site/events.ts
           test -s wrangler.toml
@@ -57,6 +60,7 @@ jobs:
           path: |
             dist/
             functions/
+            edge/
             analytics/gateway.mjs
             billing/catalog.mjs
             billing/order-events.mjs
@@ -91,6 +95,9 @@ jobs:
       - name: Check Pages deployment inputs
         run: |
           test -s dist/index.html
+          test -s dist/404.html
+          test -s edge/manifest.json
+          test -s functions/_middleware.js
           test -s functions/api/_site/events.ts
           test -s wrangler.toml
           test -s 'functions/api/pay/[[route]].js'
