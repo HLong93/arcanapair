@@ -1,3 +1,4 @@
+import {AccountNav} from './AccountNav'
 import { useEffect, useState } from 'react';
 import { Archive, Download, Menu, Stamp, X } from 'lucide-react';
 import {
@@ -213,9 +214,11 @@ export function Header({
               </button>
             </>
           )}
+          <AccountNav />
         </div>
 
         <div className="ap-mobile-header-controls">
+          <AccountNav />
           {onOpenVault && (
             <button
               type="button"
