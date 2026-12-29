@@ -191,7 +191,7 @@ export function CheckoutModal({
 
         <p style={{fontSize:'0.85rem', color:'var(--ivory-muted)'}}>
           This tab will keep your chart details for up to two hours to restore your report after checkout.
-          Waffo receives only the product selection. Keep this browser and your receipt for access.
+          Waffo receives only the product selection. Sign in with Google before payment. <a href="/api/pay/account" style={{color:"inherit",textDecoration:"underline"}}>Google account and purchase recovery</a>
         </p>
         {billing.access.includes(sku) ? (
           <button type="button" className="ap-btn ap-btn-wax" onClick={() => onUnlocked(sku)}>View unlocked report</button>
@@ -289,3 +289,4 @@ export function CheckoutModal({
     </div>
   );
 }
+
