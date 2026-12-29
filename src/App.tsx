@@ -178,6 +178,19 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
     };
   }, []);
 
+  useEffect(() => {
+    if (route !== '/karmic-tail') return;
+    function clearReading() {
+      setDrawerTarget(null);
+      setPosterTarget(null);
+    }
+    window.addEventListener('pagehide', clearReading);
+    return () => {
+      window.removeEventListener('pagehide', clearReading);
+      clearReading();
+    };
+  }, [route]);
+
   const navigate = useCallback((path: AppRoute | string) => {
     const resolved = resolveRoute(path);
     if (window.location.pathname !== resolved) {
@@ -287,7 +300,8 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
   const arcanaDetailNum = parseArcanaRouteNumber(route);
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div data-clarity-mask={route === '/karmic-tail' ? 'true' : undefined}
+      style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <a href="#main-content" className="skip-link">
         Skip to main content
       </a>
@@ -340,7 +354,6 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
 
             {route === '/karmic-tail' && (
               <KarmicTailPage
-                onNavigate={navigate}
                 onInspectNode={handleInspectNode}
                 onOpenPoster={handleOpenPoster}
               />

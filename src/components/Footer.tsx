@@ -76,7 +76,7 @@ export function Footer({ onNavigate }: FooterProps) {
               </li>
               <li>
                 <a href="/karmic-tail" onClick={(e) => go(e, '/karmic-tail')}>
-                  Karmic Tail Archive
+                  Karmic Tail Calculator
                 </a>
               </li>
               <li>
@@ -91,6 +91,7 @@ export function Footer({ onNavigate }: FooterProps) {
             <h3 className="ap-footer-heading">Library &amp; Folios</h3>
             <ul className="ap-footer-links">
               <li><a href="#pricing">Report pricing</a></li>
+              <li><a href="/widgets/daily-arcana">Embed a Daily Arcana card</a></li>
               <li>
                 <a href="/arcana" onClick={(e) => go(e, '/arcana')}>
                   22 Major Arcana

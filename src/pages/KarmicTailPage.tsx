@@ -1,346 +1,202 @@
-import { useMemo, useState } from 'react';
-import {
-  ChevronDown,
-  ChevronUp,
-  Compass,
-  Download,
-  Search,
-  Sparkles,
-} from 'lucide-react';
-import type { MatrixChart, NodeId } from '../types/matrix';
-import { computeSoloMatrix, validateBirthDate } from '../lib/matrix';
-import { describeKarmicTail, KARMIC_TAILS } from '../data/karmicTails';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronDown, ChevronUp, Compass, Download, Search } from 'lucide-react';
+import type { KarmicTailEntry, MatrixChart, NodeId } from '../types/matrix';
+import { KARMIC_TAILS, findCanonicalKarmicTail } from '../data/karmicTails';
 import { getArcana } from '../data/arcana';
+import { tailPractices } from '../data/tailPractices';
+import { decodeTail, localDay, type DecoderMode, type Decoding } from '../lib/karmicDecoder';
+import { KARMIC_FAQ, SITE_ORIGIN } from '../lib/seo';
 import { playSwitchDetent } from '../lib/atelierAudio';
-import { SmartDateBar, type DateFields } from '../components/DateInstrument';
-import type { AppRoute } from '../components/Header';
 import type { PosterEdition } from '../lib/posterCanvas';
 
 export interface KarmicTailPageProps {
-  initialDate?: DateFields;
-  onNavigate: (path: AppRoute) => void;
   onInspectNode: (chart: MatrixChart, nodeId: NodeId) => void;
-  onOpenPoster: (
-    chart: MatrixChart,
-    edition?: PosterEdition,
-    initialFormat?: 'poster' | 'foil-card' | 'karmic-card' | 'vector-svg'
-  ) => void;
+  onOpenPoster: (chart: MatrixChart, edition: PosterEdition, initialFormat: 'karmic-card') => void;
 }
 
+const EXAMPLE = findCanonicalKarmicTail('15-8-11');
 const ROOT_FILTERS = ['all', 3, 6, 9, 12, 15, 18, 21] as const;
-type RootFilter = (typeof ROOT_FILTERS)[number];
+const disclaimer = 'For entertainment only. This is a symbolic reflection exercise, not evidence of a past life, a diagnosis, or a verdict on your relationships.';
 
-const DEFAULT_DATE: DateFields = { name: '', day: '14', month: '7', year: '1988' };
+function ThreeNumbers({ tail }: { tail: KarmicTailEntry }) {
+  return <ol className="tail-nodes" aria-label="Your three numbers in reading order">
+    {([['Inner', 'A tendency', tail.inner], ['Middle', 'A tension', tail.middle], ['Outer', 'A practice', tail.outer]] as const)
+      .map(([position, meaning, n]) => <li key={position}>
+        <a href={`/arcana/${n}`}><b>{n}</b><span>{position} — {meaning}<strong>{getArcana(n).title}</strong></span></a>
+      </li>)}
+  </ol>;
+}
 
-export function KarmicTailPage({
-  initialDate,
-  onNavigate,
-  onInspectNode,
-  onOpenPoster,
-}: KarmicTailPageProps) {
-  const [fields, setFields] = useState<DateFields>(initialDate ?? DEFAULT_DATE);
-  const [rootFilter, setRootFilter] = useState<RootFilter>('all');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [expandedKey, setExpandedKey] = useState<string | null>(null);
+function Practice({ tail }: { tail: KarmicTailEntry }) {
+  return <div className="tail-practice">
+    <p><strong>What to notice:</strong> {tail.shadowLoop}</p>
+    <p><strong>Another way to respond:</strong> {tail.growthInvitation}</p>
+    <p><strong>In a relationship:</strong> {tail.relationalEcho}</p>
+    <p><strong>First practice:</strong> {tail.firstPractice}</p>
+    <h3>5-Step Pattern Reset</h3>
+    <ol>{tail.fiveStepReset.map(step => <li key={step}>{step}</li>)}</ol>
+    <p><strong>This week:</strong> {tail.weeklyStep}</p>
+    <p><em>“{tail.affirmation}”</em></p>
+  </div>;
+}
 
-  const parsed = useMemo(() => {
-    const day = Number(fields.day);
-    const month = Number(fields.month);
-    const year = Number(fields.year);
-    const check = validateBirthDate(year, month, day);
-    if (!check.valid) return { valid: false as const, error: check.error ?? 'Enter a valid date.' };
-    return { valid: true as const, day, month, year };
-  }, [fields]);
+function MathTrace({ chart }: { chart: MatrixChart }) {
+  return <details>
+    <summary>How these numbers add up</summary>
+    {(['D', 'E', 'D2', 'D1'] as const).map(id => <p key={id}>{id}: {chart.nodes[id].formula}</p>)}
+  </details>;
+}
 
-  const fallbackChart = useMemo(
-    () => computeSoloMatrix({ year: 1988, month: 7, day: 14, label: '1988-07-14' }),
-    []
-  );
+function CopyPractice({ tail }: { tail: KarmicTailEntry }) {
+  const [status, setStatus] = useState('');
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(`${tailPractices[tail.key]}\n${SITE_ORIGIN}/karmic-tail`);
+      setStatus('Practice and link copied. No date or numbers included.');
+    } catch {
+      setStatus('Select the practice text above to copy it manually.');
+    }
+  }
+  return <div><button type="button" className="ap-btn ap-btn-brass" onClick={copy}>Copy practice only</button>
+    <p role="status">{status}</p></div>;
+}
 
-  const chart = useMemo(() => {
-    if (!parsed.valid) return fallbackChart;
-    return computeSoloMatrix({
-      year: parsed.year,
-      month: parsed.month,
-      day: parsed.day,
-      label: fields.name.trim() || undefined,
-    });
-  }, [parsed, fallbackChart, fields.name]);
-
-  const myTail = useMemo(
-    () =>
-      describeKarmicTail(
-        chart.karmicTail.inner,
-        chart.karmicTail.middle,
-        chart.karmicTail.outer
-      ),
-    [chart]
-  );
-
-  const filteredTails = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return KARMIC_TAILS.filter((tail) => {
-      if (rootFilter !== 'all' && tail.inner !== rootFilter) return false;
-      if (!q) return true;
-      return (
-        tail.key.includes(q) ||
-        tail.title.toLowerCase().includes(q) ||
-        tail.corePattern.toLowerCase().includes(q) ||
-        tail.shadowLoop.toLowerCase().includes(q) ||
-        tail.affirmation.toLowerCase().includes(q)
-      );
-    });
-  }, [rootFilter, searchQuery]);
-
-  const activeExpandedKey = expandedKey ?? myTail.key;
-
-  return (
-    <div className="ap-page-stage ap-calculator-page">
-      <div className="ap-editorial-shell" style={{ display: 'flex', flexDirection: 'column', gap: '2.2rem' }}>
-        <header className="ap-route-hero">
-          <div>
-            <span className="ap-act-eyebrow">Rule v1.1 Karmic Tail Finder &amp; 26-Triad Illuminated Archive</span>
-            <h1 style={{ color: 'var(--ivory)' }}>Karmic Tail Calculator &amp; All 26 Meanings</h1>
-            <p className="ap-date-hint">Edit the sample birth date to find your three Karmic Tail numbers.</p>
-          </div>
-        </header>
-
-        {/* Instant Birth-Date Karmic Tail Finder */}
-        <section className="ap-v3-folio-card ap-route-panel" aria-labelledby="my-tail-heading">
-          <div className="ap-split-2" style={{ alignItems: 'start' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <span className="ap-act-eyebrow" style={{ marginBottom: 0 }}>
-                Instant birth-date lookup
-              </span>
-              <h2 id="my-tail-heading" style={{ fontSize: '1.78rem', color: 'var(--ivory)' }}>
-                Find Your Karmic Tail Code
-              </h2>
-              <SmartDateBar
-                idPrefix="karmic-finder"
-                fields={fields}
-                onChange={(next) => {
-                  setFields(next);
-                  setExpandedKey(null);
-                }}
-                error={parsed.valid ? null : parsed.error}
-              />
-
-              <div className="ap-v3-inlay is-emerald" style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                <strong style={{ fontSize: '0.84rem', color: 'var(--emerald-glow)' }}>
-                  Open Rule v1.1 mod-9 Mathematical Proof
-                </strong>
-                <p style={{ fontSize: '0.86rem', color: 'var(--ivory-muted)', lineHeight: 1.56 }}>
-                  Because <span className="tabular">E = reduce22(2D)</span> and <span className="tabular">D2 = reduce22(D + E)</span>, every Gregorian birth date satisfies <span className="tabular">D2 ≡ 3D (mod 9)</span> and <span className="tabular">D1 = reduce22(D2 + D)</span>. Thus inner node <span className="tabular">D2</span> is always a multiple of 3 (<span className="tabular">3, 6, 9, 12, 15, 18, 21</span>), restricting all solo birth dates to exactly <strong>26 canonical triads</strong>.
-                </p>
-              </div>
-            </div>
-
-            <div className="ap-v3-inlay" style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', padding: '1.25rem' }}>
-              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
-                <span className="ap-vertex-chip is-locked">Your Live Triad</span>
-                <div style={{ display: 'flex', gap: '0.45rem' }}>
-                  {[myTail.inner, myTail.middle, myTail.outer].map((num, i) => (
-                    <button
-                      key={`${num}-${i}`}
-                      type="button"
-                      className="ap-quickfill-chip tabular"
-                      onClick={() => onNavigate(`/arcana/${num}`)}
-                    >
-                      {getArcana(num).roman} ({num})
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <div className="font-lapidary tabular" style={{ fontSize: '2.15rem', color: 'var(--gold-bright)', lineHeight: 1.05 }}>
-                  {myTail.inner} — {myTail.middle} — {myTail.outer}
-                </div>
-                <h3 style={{ fontSize: '1.48rem', color: 'var(--ivory)', marginTop: '0.2rem' }}>
-                  {myTail.title}
-                </h3>
-              </div>
-
-              <p style={{ fontSize: '0.94rem', color: 'var(--ivory-muted)', lineHeight: 1.62 }}>
-                {myTail.corePattern}
-              </p>
-              <p style={{ fontSize: '0.9rem', color: 'var(--ivory-muted)', lineHeight: 1.6 }}>
-                <strong style={{ color: 'var(--ivory)' }}>Shadow loop:</strong> {myTail.shadowLoop}
-              </p>
-
-              <div className="ap-v3-inlay is-copper" style={{ fontSize: '0.88rem', color: 'var(--ivory)' }}>
-                <strong style={{ color: 'var(--copper-glow)', display: 'block', marginBottom: '0.2rem' }}>
-                  Week-1 Micro-Step
-                </strong>
-                {myTail.weeklyStep}
-              </div>
-
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
-                <button
-                  type="button"
-                  className="ap-btn ap-btn-gold"
-                  onClick={() => onInspectNode(chart, 'D1')}
-                >
-                  <Compass size={15} strokeWidth={1.8} />
-                  Trace D2–D1–D Math
-                </button>
-                <button
-                  type="button"
-                  className="ap-btn ap-btn-brass"
-                  onClick={() => onOpenPoster(chart, 'midnight', 'karmic-card')}
-                >
-                  <Download size={15} strokeWidth={1.8} />
-                  Export Karmic Card PNG
-                </button>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <p style={{ marginTop: '0.55rem', color: 'var(--ivory-muted)', maxWidth: '64ch', fontSize: '1.02rem' }}>
-          Derive your lower triad (<span className="tabular">D2–D1–D</span>) instantly from your birth date, inspect its 5-Step Pattern Reset, and explore all 26 mathematically reachable canonical triads — written in 100% original cultural prose.
-          {' '}<a href="/" className="ap-chart-link">View your Karmic Tail in the full Destiny Matrix calculator</a>
-        </p>
-
-        {/* Searchable & Filterable Archive of All 26 Canonical Karmic Tails */}
-        <section aria-labelledby="archive-26-heading" style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
-          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: '1rem' }}>
-            <div>
-              <span className="ap-act-eyebrow">Complete illuminated index</span>
-              <h2 id="archive-26-heading" style={{ color: 'var(--ivory)' }}>
-                All 26 Canonical Karmic Tails ({filteredTails.length} shown)
-              </h2>
-            </div>
-
-            <div className="ap-search-box">
-              <Search size={16} strokeWidth={1.8} color="#B2925A" aria-hidden="true" />
-              <input
-                type="search"
-                className="ap-search-input"
-                aria-label="Search Karmic Tails by numbers or keyword"
-                placeholder="Search code (e.g. 15-20-5) or theme..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-            </div>
-          </div>
-
-          <div className="ap-filter-pill-row" role="tablist" aria-label="Filter Karmic Tails by inner root D2">
-            {ROOT_FILTERS.map((root) => {
-              const active = rootFilter === root;
-              return (
-                <button
-                  key={String(root)}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  className={active ? 'ap-filter-pill is-active' : 'ap-filter-pill'}
-                  onClick={() => {
-                    playSwitchDetent();
-                    setRootFilter(root);
-                  }}
-                >
-                  {root === 'all' ? 'All 26 Triads' : `Inner Root ${root}`}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="ap-tail-archive-list">
-            {filteredTails.map((tail) => {
-              const isMine = tail.key === myTail.key;
-              const isOpen = activeExpandedKey === tail.key;
-              return (
-                <article
-                  key={tail.key}
-                  className={
-                    isMine
-                      ? 'ap-tail-archive-card is-mine'
-                      : isOpen
-                        ? 'ap-tail-archive-card is-open'
-                        : 'ap-tail-archive-card'
-                  }
-                >
-                  <button
-                    type="button"
-                    className="ap-tail-archive-trigger"
-                    aria-expanded={isOpen}
-                    onClick={() => {
-                      playSwitchDetent();
-                      setExpandedKey(isOpen ? '__none__' : tail.key);
-                    }}
-                  >
-                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.65rem', textAlign: 'left' }}>
-                      <span className="ap-tail-code-badge tabular">
-                        {tail.inner} — {tail.middle} — {tail.outer}
-                      </span>
-                      <strong className="font-display" style={{ fontSize: '1.3rem', color: 'var(--ivory)' }}>
-                        {tail.title}
-                      </strong>
-                      {isMine && (
-                        <span className="ap-vertex-chip is-locked">
-                          <Sparkles size={11} />
-                          Your Chart
-                        </span>
-                      )}
-                    </div>
-                    <span style={{ color: 'var(--gold)', flexShrink: 0 }}>
-                      {isOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-                    </span>
-                  </button>
-
-                  {isOpen && (
-                    <div className="ap-tail-archive-body">
-                      <p style={{ color: 'var(--ivory)', lineHeight: 1.64 }}>{tail.corePattern}</p>
-
-                      <div className="ap-split-2" style={{ gap: '1rem' }}>
-                        <div className="ap-v3-inlay">
-                          <strong style={{ fontSize: '0.84rem', color: 'var(--copper-glow)' }}>Shadow Loop</strong>
-                          <p style={{ fontSize: '0.89rem', color: 'var(--ivory-muted)', marginTop: '0.28rem' }}>
-                            {tail.shadowLoop}
-                          </p>
-                        </div>
-                        <div className="ap-v3-inlay is-emerald">
-                          <strong style={{ fontSize: '0.84rem', color: 'var(--emerald-glow)' }}>Growth Invitation</strong>
-                          <p style={{ fontSize: '0.89rem', color: 'var(--ivory-muted)', marginTop: '0.28rem' }}>
-                            {tail.growthInvitation}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="ap-v3-inlay">
-                        <strong style={{ fontSize: '0.88rem', color: 'var(--gold-bright)', display: 'block', marginBottom: '0.45rem' }}>
-                          5-Step Pattern Reset
-                        </strong>
-                        <ol style={{ margin: 0, paddingLeft: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.38rem', color: 'var(--ivory-muted)', fontSize: '0.9rem' }}>
-                          {tail.fiveStepReset.map((step, idx) => (
-                            <li key={idx}>{step}</li>
-                          ))}
-                        </ol>
-                      </div>
-
-                      <div className="ap-split-2" style={{ gap: '1rem' }}>
-                        <div className="ap-v3-inlay is-copper">
-                          <strong style={{ fontSize: '0.83rem', color: 'var(--copper-glow)' }}>One Step This Week</strong>
-                          <p style={{ fontSize: '0.88rem', color: 'var(--ivory)', marginTop: '0.24rem' }}>
-                            {tail.weeklyStep}
-                          </p>
-                        </div>
-                        <div className="ap-v3-inlay">
-                          <strong style={{ fontSize: '0.83rem', color: 'var(--gold-bright)' }}>Grounded Affirmation</strong>
-                          <p style={{ fontSize: '0.9rem', fontStyle: 'italic', color: 'var(--ivory)', marginTop: '0.24rem' }}>
-                            &ldquo;{tail.affirmation}&rdquo;
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </article>
-              );
-            })}
-          </div>
-        </section>
-      </div>
+function Archive({ myKey }: { myKey?: string }) {
+  const [root, setRoot] = useState<(typeof ROOT_FILTERS)[number]>('all');
+  const [query, setQuery] = useState('');
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const q = query.trim().toLowerCase();
+  const matches = KARMIC_TAILS.filter(tail => (root === 'all' || tail.inner === root) &&
+    [tail.key, tail.title, tail.corePattern, tail.shadowLoop, tail.affirmation].some(text => text.toLowerCase().includes(q)));
+  return <section className="tail-stack" aria-labelledby="archive-26-heading">
+    <h2 id="archive-26-heading">All 26 karmic tail meanings</h2>
+    <div className="ap-search-box"><Search size={16} aria-hidden="true" />
+      <input type="search" className="ap-search-input" aria-label="Search Karmic Tails by numbers or keyword"
+        autoComplete="off" placeholder="Search by code or theme" value={query} onChange={e => setQuery(e.target.value)} />
     </div>
-  );
+    <div className="ap-filter-pill-row" role="group" aria-label="Filter by inner number">
+      {ROOT_FILTERS.map(value => <button type="button" key={value} aria-pressed={root === value}
+        className={`ap-filter-pill${root === value ? ' is-active' : ''}`}
+        onClick={() => { playSwitchDetent(); setRoot(value); }}>
+        {value === 'all' ? 'All 26 Triads' : `Inner Root ${value}`}
+      </button>)}
+    </div>
+    <p role="status">{matches.length ? `${matches.length} shown` : 'No matches. Try another number or clear the filters.'}</p>
+    <div className="ap-tail-archive-list">{matches.map(tail => {
+      const mine = tail.key === myKey;
+      const open = tail.key === expanded;
+      return <article key={tail.key} className={`ap-tail-archive-card${mine ? ' is-mine' : open ? ' is-open' : ''}`}>
+        <button type="button" className="ap-tail-archive-trigger" aria-expanded={open}
+          onClick={() => { playSwitchDetent(); setExpanded(open ? null : tail.key); }}>
+          <span className="tail-row"><span className="ap-tail-code-badge tabular">{tail.key}</span>
+            <strong className="font-display">{tail.title}</strong>{mine && <span>Your result</span>}</span>
+          {open ? <ChevronUp /> : <ChevronDown />}
+        </button>
+        {open && <div className="ap-tail-archive-body">
+          <p>{mine ? 'Your result' : 'Example'}: {tail.corePattern}</p>
+          <p>{tail.reflectionQuestion}</p><p>{tailPractices[tail.key]}</p><Practice tail={tail} />
+        </div>}
+      </article>;
+    })}</div>
+  </section>;
+}
+
+export function KarmicTailPage({ onInspectNode, onOpenPoster }: KarmicTailPageProps) {
+  const [mode, setMode] = useState<DecoderMode>('date');
+  const [value, setValue] = useState('');
+  const [result, setResult] = useState<Decoding>();
+  const [archiveVersion, setArchiveVersion] = useState(0);
+  const input = useRef<HTMLInputElement>(null);
+  const dateMode = mode === 'date';
+  const error = result && 'error' in result ? result.error : undefined;
+  const matched = result?.status === 'matched' ? result : undefined;
+  const chart = matched?.chart;
+  const tail = matched?.entry;
+  const example = !value && !result ? EXAMPLE : undefined;
+
+  function clear() {
+    setValue('');
+    setResult(undefined);
+    setArchiveVersion(v => v + 1);
+  }
+  useEffect(() => {
+    window.addEventListener('pagehide', clear);
+    return () => window.removeEventListener('pagehide', clear);
+  }, []);
+
+  return <div className="ap-page-stage ap-calculator-page">
+    <div className="ap-editorial-shell tail-page">
+      <header className="ap-route-hero">
+        <h1>Karmic Tail Calculator</h1>
+        <p>Find your three numbers, then try one small change to a familiar habit.</p>
+      </header>
+      <section className="ap-v3-folio-card ap-route-panel ap-split-2 tail-decoder" aria-label="Three-number decoder">
+        <div className="tail-stack">
+          <div className="tail-row" role="group" aria-label="Choose how to decode">
+            {(['date', 'numbers'] as const).map(key => <button key={key} type="button" aria-pressed={mode === key}
+              className={`ap-filter-pill${mode === key ? ' is-active' : ''}`}
+              onClick={() => { if (key !== mode) { clear(); setMode(key); } }}>
+              {key === 'date' ? 'From birth date' : 'I know my numbers'}
+            </button>)}
+          </div>
+          <form className="tail-stack" autoComplete="off" noValidate onSubmit={e => {
+            e.preventDefault();
+            const next = decodeTail(mode, value);
+            setResult(next);
+            if ('error' in next) input.current?.focus();
+          }}>
+            <label htmlFor="tail-input">{dateMode ? 'Birth date' : 'Inner – Middle – Outer'}</label>
+            <input key={mode} ref={input} id="tail-input" type={dateMode ? 'date' : 'text'} required autoComplete="off"
+              min={dateMode ? '1900-01-01' : undefined} max={dateMode ? localDay(new Date()) : undefined}
+              placeholder={dateMode ? undefined : 'e.g. 15-8-11'} aria-describedby="tail-hint tail-error" aria-invalid={!!error}
+              value={value} onChange={e => { setValue(e.target.value); setResult(undefined); }} />
+            <p id="tail-error" role="alert">{error}</p>
+            <div className="tail-row">
+              <button type="submit" className="ap-btn ap-btn-gold">{result?.status === 'catalog-miss' ? 'Retry' : 'Decode my numbers'}</button>
+              <button type="button" className="ap-btn ap-btn-brass" onClick={clear}>Clear my data</button>
+            </div>
+            <p id="tail-hint">Your date stays in this browser. You can enter three numbers instead.</p>
+          </form>
+          <p>{disclaimer}</p>
+        </div>
+        <div className="tail-reading tail-stack">
+          <div role="status">
+            {tail && <><p>Your three numbers: {tail.key}</p><h2>{tail.title}</h2></>}
+            {example && <><p>Example: {example.key}</p><h2>{example.title}</h2></>}
+          </div>
+          {result?.status === 'catalog-miss' && <><p role="alert">{result.chart.karmicTail.key} — The reading is unavailable. Please retry.</p>
+            <MathTrace chart={result.chart} /></>}
+          {!tail && !example && result?.status !== 'catalog-miss' && <p>Your three numbers will appear here after you decode them.</p>}
+          {tail && <ThreeNumbers tail={tail} />}
+          {example && <><ThreeNumbers tail={example} /><p>For example, ask: “Can I take a moment before saying yes?”</p></>}
+          {chart && <MathTrace chart={chart} />}
+        </div>
+      </section>
+      {tail && <section className="tail-stack tail-result" aria-label="Your reading">
+        <h2>{tail.reflectionQuestion}</h2>
+        <p>{tail.corePattern}</p>
+        <p><strong>Try this today:</strong> {tailPractices[tail.key]}</p>
+        <CopyPractice tail={tail} />
+        <details><summary>Read the 5-Step Pattern Reset</summary><Practice tail={tail} /></details>
+        {chart && <><p>Anyone you share the PNG with can see your three numbers. Clearing this page won’t delete saved copies.</p>
+        <div className="tail-row">
+          <button type="button" className="ap-btn ap-btn-brass" onClick={() => onInspectNode(chart, 'D1')}><Compass size={16} /> Inspect the chart math</button>
+          <button type="button" className="ap-btn ap-btn-brass" onClick={() => onOpenPoster(chart, 'midnight', 'karmic-card')}><Download size={16} /> Export Karmic Card PNG</button>
+        </div></>}
+        <p>{disclaimer}</p>
+      </section>}
+      {!error && result?.status !== 'catalog-miss' && <aside className="ap-v3-inlay is-emerald tail-compare">
+        <div><h2>How do your habits fit together?</h2>
+          <p>Compare two charts for conversation starters about shared routines and how you each handle disagreements. Your date won’t carry over.</p></div>
+        <a className="ap-btn ap-btn-gold" href="/compatibility">Compare our charts</a>
+      </aside>}
+      <section className="tail-stack tail-faq" aria-label="Frequently asked questions">
+        <h2>Reading your karmic tail</h2>
+        <p>Example: July 14, 1988 gives 14 + 7 + 8 = 29. The outer number is 11, the center is 29 + 11 → 4, the inner is 11 + 4 = 15 and the middle is 11 + 15 → 8. The code is 15-8-11.</p>
+        {KARMIC_FAQ.map(({ q, a }) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}
+        <p><a className="ap-chart-link" href="/">Explore your full Destiny Matrix</a> or <a className="ap-chart-link" href="/arcana">read the 22 Major Arcana meanings</a>.</p>
+      </section>
+      <Archive key={archiveVersion} myKey={tail?.key} />
+    </div>
+  </div>;
 }

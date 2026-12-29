@@ -1,1 +1,4 @@
-# Cloudflare Pages serves matching .html files, then falls back to the SPA.
+# Serve prerendered HTML and a real 404. No SPA catch-all.
+/karmic-tail/ /karmic-tail 301
+/widgets/daily-arcana/ /widgets/daily-arcana 308
+/embed/daily-arcana /embed/daily-arcana/ 308

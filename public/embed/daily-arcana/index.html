@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Daily Arcana</title>
+  <style>
+    :root { color-scheme: light dark; --paper: #fbf7ed; --text: #122e27; --ink: #805017; --line: #a68a59; --well: #fffdf7; --button: #184939; --label: #fffdf7; }
+    :root[data-theme=light] { color-scheme: light; }
+    :root[data-theme=dark] { color-scheme: dark; }
+    :root[data-theme=dark] { --paper: #0c1d19; --text: #f4ede0; --ink: #edcb8b; --line: #947c55; --well: #0b1513; --button: #edcb8b; --label: #10271f; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme]) { --paper: #0c1d19; --text: #f4ede0; --ink: #edcb8b; --line: #947c55; --well: #0b1513; --button: #edcb8b; --label: #10271f; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 16px/1.35 system-ui,sans-serif; color: var(--text); background: var(--paper); }
+    main { margin: auto; width: 100%; max-width: 400px; min-height: 100vh; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; padding: 17px clamp(12px,5vw,24px); border: 1px solid var(--line); text-align: center; overflow-wrap: anywhere; }
+    h1, h2, p { margin: 0; }
+    h1 { font: 30px/1.2 Georgia,serif; }
+    h1::before, h1::after { content: '✧'; font-size: 20px; margin: 0 9px; color: var(--ink); }
+    #today, #credit { color: var(--ink); font-size: 14px; }
+    .pair { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(0,1fr); gap: 10px; margin: 12px 0; text-align: left; }
+    select, input, button { display: block; width: 100%; min-width: 0; min-height: 44px; font: inherit; border: 1px solid var(--line); border-radius: 6px; background: var(--well); color: var(--text); padding: 6px; margin-top: 4px; }
+    button { background: var(--button); color: var(--label); font-weight: 600; cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    [hidden] { display: none; }
+    #message:not(:empty) { margin-bottom: 8px; font-weight: 600; }
+    h2 { font: 27px/1.15 Georgia,serif; margin: 5px 0 10px; }
+    #theme { color: var(--ink); }
+    #prompt { font: 20px/1.35 Georgia,serif; }
+    #credit { margin-top: 6px; }
+    @media (max-width: 299px) {
+      main { padding-block: 10px; gap: 6px; }
+      .pair { grid-template-columns: 1fr; gap: 4px; margin: 6px 0; }
+      h1 { font-size: 25px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header><h1>Daily Arcana</h1><p id="today"></p></header>
+    <noscript>Turn on JavaScript to reveal a card, or write about a moment you noticed today.</noscript>
+    <div id="fields" hidden>
+      <p>Month and day only. Calculated in this card.</p>
+      <div class="pair">
+        <label>Birth month
+          <select id="month" autocomplete="off" aria-describedby="message">
+            <option value="">Month</option>
+            <option value="1">January</option><option value="2">February</option><option value="3">March</option>
+            <option value="4">April</option><option value="5">May</option><option value="6">June</option>
+            <option value="7">July</option><option value="8">August</option><option value="9">September</option>
+            <option value="10">October</option><option value="11">November</option><option value="12">December</option>
+          </select>
+        </label>
+        <label>Day<input id="day" inputmode="numeric" autocomplete="off" placeholder="1–31" aria-describedby="message"></label>
+      </div>
+      <p role="alert" id="message"></p>
+      <button type="button" id="reveal">Reveal my card</button>
+    </div>
+    <div id="result" aria-live="polite" aria-atomic="true" hidden>
+      <p id="theme"></p><h2 id="card"></h2><p id="prompt"></p>
+    </div>
+    <button type="button" id="reset" hidden>Reset</button>
+    <footer>A daily writing prompt, not a prediction.<p id="credit" hidden>Powered by ArcanaPair</p></footer>
+  </main>
+  <script type="module" src="/src/widget/main.ts"></script>
+</body>
+</html>

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { PassThrough } from 'node:stream';
 import { renderToPipeableStream } from 'react-dom/server';
 import { pageFor } from '../node_modules/.cache/ap-render/entry-server.js';
+import { buildDailyWidget } from './build-daily-widget.mjs';
 
 // Start writing only once lazy pages have resolved. With the shell alone React
 // needs an inline script to reveal hidden chunks, which breaks no-JS readers.
@@ -26,6 +27,11 @@ const sitemap = await readFile('dist/sitemap.xml', 'utf8');
 const paths = [...sitemap.matchAll(/<loc>https:\/\/arcanapair\.com(\/[^<]*)<\/loc>/g)].map(match => match[1]);
 const interactive = new Set(['/', '/compatibility', '/karmic-tail', '/child-matrix']);
 for (const path of interactive) assert.ok(paths.includes(path), 'Missing page ' + path);
+await buildDailyWidget();
+assert.ok(!paths.some(path => /^\/(embed|widgets)\//.test(path)));
+const guide = await readFile('dist/widgets/daily-arcana.html', 'utf8');
+assert.equal(guide.match(/<h1\b/g)?.length, 1);
+assert.ok(guide.includes('name="robots" content="noindex,follow"'));
 for (const path of paths) {
   assert.match(path, /^\/(?:[a-z0-9-]+(?:\/[a-z0-9-]+)*)?$/);
   const { app, meta } = pageFor(path);
@@ -57,6 +63,13 @@ for (const path of paths) {
     const key = attr + '="' + name + '"';
     replaceOnce(new RegExp('<meta\\s+' + key + '[^>]*>', 'g'),
       '<meta ' + key + ' content="' + escape(value) + '" />');
+  }
+  if (path === '/karmic-tail') {
+    assert.ok(meta.jsonLd.some(item => item['@type'] === 'SoftwareApplication'));
+    const faq = meta.jsonLd.find(item => item['@type'] === 'FAQPage');
+    for (const question of faq.mainEntity) {
+      assert.ok(body.includes(question.name) && body.includes(question.acceptedAnswer.text));
+    }
   }
   const schemas = JSON.stringify(meta.jsonLd.length === 1 ? meta.jsonLd[0] : meta.jsonLd).replaceAll('<', '\\u003c');
   replaceOnce(/<script id="ap-base-jsonld"[\s\S]*?<\/script>/g,
