@@ -14,6 +14,7 @@ const RAW_PROJECT_FILES = import.meta.glob<string>(
     '../../public/_redirects',
     '../../public/404.html',
     '../../public/robots.txt',
+    '../../public/llms.txt',
     '../../public/sitemap.xml',
   ],
   { query: '?raw', import: 'default', eager: true }
@@ -148,21 +149,25 @@ describe('ArcanaPair compliance & data integrity audit', () => {
     expect(['waffo', 'paypal', 'creem', 'demo']).toContain(getCheckoutConfig().provider);
   });
 
-  it('ships required Cloudflare Pages, full 30-URL sitemap, SEO, and Google Fonts config files', () => {
-    // An explicit catch-all masks generated HTML. Pages has native SPA fallback without a root 404.
+  it('ships required Cloudflare Pages, full 31-URL sitemap, SEO, and Google Fonts config files', () => {
+    // Neither a rewrite nor a missing root 404 should turn a miss into a 200 home page.
     expect(RAW_PROJECT_FILES['../../public/_redirects']).not.toMatch(/^\s*\/\*\s+\/index\.html\s+200/m);
-    expect(RAW_PROJECT_FILES['../../public/404.html']).toBeUndefined();
+    expect(RAW_PROJECT_FILES['../../public/404.html']).toContain('noindex');
     expect(RAW_PROJECT_FILES['../../wrangler.toml']).toContain('pages_build_output_dir = "dist"');
     expect(RAW_PROJECT_FILES['../../public/robots.txt']).toContain('Sitemap:');
 
     const sitemap = RAW_PROJECT_FILES['../../public/sitemap.xml'] ?? '';
     const locs = Array.from(sitemap.matchAll(/<loc>(.*?)<\/loc>/g), (m) => m[1]);
-    expect(locs).toHaveLength(30);
-    expect(new Set(locs).size).toBe(30);
+    expect(locs).toHaveLength(31);
+    expect(new Set(locs).size).toBe(31);
+    const llms = RAW_PROJECT_FILES['../../public/llms.txt'];
+    expect(llms).toContain('(https://arcanapair.com/vs-costar/)');
+    for (const [, url] of llms.matchAll(/\]\(([^)]+)\)/g)) expect(locs).toContain(url);
 
     for (const route of [
       'https://arcanapair.com/',
       'https://arcanapair.com/compatibility',
+      'https://arcanapair.com/vs-costar/',
       'https://arcanapair.com/karmic-tail',
       'https://arcanapair.com/child-matrix',
       'https://arcanapair.com/arcana',

@@ -1,1 +1,1 @@
-# Cloudflare Pages serves matching .html files, then falls back to the SPA.
+# Pages serves flat HTML and directory indexes. Root 404.html disables SPA fallback.

@@ -24,7 +24,7 @@ const analyticsTags = {
   },
 } as const;
 
-type SiteEventName = 'page_view' | 'task_start' | 'task_complete' | 'task_error' | 'export' | 'tool_job';
+type SiteEventName = 'page_view' | 'cta_click' | 'task_start' | 'task_complete' | 'task_error' | 'export' | 'tool_job';
 type SiteProps = Record<string, string | number | boolean>;
 type MeasurementWindow = Window & {
   __shipsiteEvents?: Array<{ name: string; path: string; at: string }>;
@@ -143,6 +143,9 @@ function siteProps(name: SiteEventName, input: SiteProps): SiteProps {
       const value = input[key];
       if (typeof value === 'string' && /^[a-z0-9_.-]{1,80}$/i.test(value)) props[key] = value;
     }
+  }
+  if (name === 'cta_click' && (input.placement === 'hero' || input.placement === 'closing')) {
+    props.placement = input.placement;
   }
   if (name === 'task_start' && input.retry === true) props.retry = true;
   if ((name === 'task_error' || name === 'tool_job') && input.reason === 'invalid_date') {

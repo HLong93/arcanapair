@@ -1,0 +1,71 @@
+.ap-costar {
+  max-width: 1120px;
+  color: var(--ivory-muted);
+  line-height: 1.65;
+  font-size: 1.06rem;
+  --rule: 1px solid rgba(217, 179, 114, .24);
+}
+
+.ap-costar :is(h1, h2, summary) { color: var(--ivory); }
+.ap-costar h1 { font-size: clamp(2.1rem, 4.2vw, 4rem); text-wrap: balance; }
+.ap-costar h2 { margin-bottom: 1.15rem; text-wrap: balance; }
+.ap-costar p + p { margin-top: 1em; }
+.ap-costar a:not(.ap-btn) { color: var(--gold-bright); }
+.ap-costar a:not(.ap-btn):hover { color: var(--ivory); }
+.ap-costar .ap-btn { min-height: 46px; white-space: normal; }
+.ap-costar .ap-act-eyebrow { font-size: 1.2rem; }
+.ap-costar .ap-costar-note { font-size: .94rem; margin-top: 1rem; }
+.ap-costar section { border-top: var(--rule); padding-block: clamp(2rem, 4vw, 3.5rem); }
+
+.ap-costar-hero, .ap-costar-example {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: clamp(2rem, 5vw, 4.5rem);
+  align-items: center;
+}
+.ap-costar-hero { padding-block: 1.25rem 3rem; }
+.ap-costar-hero h1 + p { font-size: 1.18rem; margin-top: 1rem; max-width: 48ch; }
+.ap-costar-actions { display: flex; align-items: center; gap: .85rem 1.5rem; flex-wrap: wrap; margin-top: 1.6rem; }
+.ap-costar-hero figure { margin: 0; text-align: center; }
+.ap-costar-hero figcaption { font: italic 1.16rem/1.4 var(--font-display); margin-top: 1.3rem; }
+.ap-costar-spread {
+  display: grid;
+  place-items: center;
+  width: min(100%, 26rem);
+  aspect-ratio: 1.35;
+  margin: auto;
+  background: radial-gradient(ellipse, rgba(217, 179, 114, .16), transparent 70%);
+}
+.ap-costar-spread svg {
+  grid-area: 1 / 1;
+  width: 46%;
+  height: auto;
+  filter: drop-shadow(0 .6rem .8rem rgba(0, 0, 0, .55));
+}
+.ap-costar-spread svg:first-child { transform: translate(-46%, 3%) rotate(-13deg); }
+.ap-costar-spread svg:nth-child(2) { transform: translate(46%, 3%) rotate(13deg); }
+.ap-costar-spread svg:last-child { transform: translateY(-3%); }
+
+.ap-costar table { border-collapse: collapse; table-layout: fixed; width: 100%; text-align: left; }
+.ap-costar :is(td, th) { padding: .9rem 1rem .9rem 0; vertical-align: top; border-bottom: var(--rule); }
+.ap-costar th { font-weight: 600; color: var(--ivory); }
+.ap-costar th:first-child { width: 22%; }
+.ap-costar thead th { color: var(--gold-bright); }
+.ap-costar-example { grid-template-columns: .85fr 1.35fr; align-items: start; }
+.ap-costar-example h2 + p { font: italic 1.5rem/1.35 var(--font-display); }
+.ap-costar-faq details { border-bottom: var(--rule); }
+.ap-costar-faq summary { padding-block: 1rem; cursor: pointer; font-size: 1.12rem; }
+.ap-costar-faq summary::marker { color: var(--gold); }
+.ap-costar-faq details p { max-width: 68ch; padding-bottom: 1rem; }
+
+@media (max-width: 760px) {
+  .ap-costar-hero, .ap-costar-example { grid-template-columns: 1fr; gap: 1.4rem; }
+  .ap-costar-hero { padding-block: 0 2rem; }
+  .ap-costar-spread { width: min(86%, 19rem); }
+  .ap-costar-hero h1 + p { font-size: 1.06rem; }
+  .ap-costar-actions { gap: .8rem 1rem; font-size: .97rem; }
+  .ap-costar table { font-size: .94rem; line-height: 1.45; overflow-wrap: anywhere; }
+  .ap-costar th:first-child { width: 24%; }
+  .ap-costar :is(td, th) { padding-right: .5rem; }
+  .ap-costar :is(td, th):last-child { padding-right: 0; }
+}

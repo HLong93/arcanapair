@@ -1,4 +1,5 @@
 import { getArcana } from '../data/arcana';
+import { comparisonFaq, comparisonHeadline } from '../data/costarComparison';
 
 export const SITE_ORIGIN = 'https://arcanapair.com';
 export const SITE_NAME = 'ArcanaPair';
@@ -9,6 +10,7 @@ export interface RouteSeoMeta {
   title: string;
   description: string;
   canonical: string;
+  ogType?: 'article';
   ogTitle: string;
   ogDescription: string;
   ogImage: string;
@@ -91,6 +93,7 @@ export function getRouteSeo(pathname: string): RouteSeoMeta {
         title,
         description,
         canonical,
+        ogType: 'article',
         ogTitle: `${entry.roman} ${entry.title} — Arcana ${num} Guide | ArcanaPair`,
         ogDescription: description,
         ogImage: DEFAULT_OG_IMAGE,
@@ -170,6 +173,26 @@ export function getRouteSeo(pathname: string): RouteSeoMeta {
               a: 'Every paid ArcanaPair edition is a one-time purchase that never auto-renews, backed by a clear 7-day refund policy.',
             },
           ]),
+        ],
+      };
+    }
+
+    case '/vs-costar': {
+      const canonical = `${SITE_ORIGIN}/vs-costar/`;
+      const title = `${comparisonHeadline}: Destiny Matrix or Astrology?`;
+      const description = 'Compare Co-Star’s astrology app with ArcanaPair’s free two-date Destiny Matrix. Try a sample pair without signing in and see what the one-time report adds.';
+      const publisher = { '@type': 'Organization', name: SITE_NAME, url: SITE_ORIGIN };
+      return {
+        path: '/vs-costar/', title, description, canonical,
+        ogType: 'article', ogTitle: title, ogDescription: description, ogImage: DEFAULT_OG_IMAGE,
+        jsonLd: [
+          {
+            '@context': 'https://schema.org', '@type': 'Article',
+            headline: comparisonHeadline, description, mainEntityOfPage: canonical,
+            author: publisher, publisher, image: DEFAULT_OG_IMAGE,
+          },
+          buildFaqSchema(comparisonFaq),
+          buildBreadcrumbs([{ name: SITE_NAME, path: '/' }, { name: comparisonHeadline, path: '/vs-costar/' }]),
         ],
       };
     }
@@ -498,7 +521,7 @@ export function applyRouteSeo(pathname: string): RouteSeoMeta {
   upsertCanonicalLink(meta.canonical);
 
   upsertMetaTag('property', 'og:site_name', SITE_NAME);
-  upsertMetaTag('property', 'og:type', meta.path.startsWith('/arcana/') ? 'article' : 'website');
+  upsertMetaTag('property', 'og:type', meta.ogType ?? 'website');
   upsertMetaTag('property', 'og:title', meta.ogTitle);
   upsertMetaTag('property', 'og:description', meta.ogDescription);
   upsertMetaTag('property', 'og:url', meta.canonical);

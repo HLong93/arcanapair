@@ -24,6 +24,9 @@ import type { DateFields } from './components/DateInstrument';
 const CompatibilityPage = lazy(() =>
   import('./pages/CompatibilityPage').then((m) => ({ default: m.CompatibilityPage }))
 );
+const CostarComparisonPage = lazy(() =>
+  import('./pages/CostarComparisonPage').then((m) => ({ default: m.CostarComparisonPage }))
+);
 const KarmicTailPage = lazy(() =>
   import('./pages/KarmicTailPage').then((m) => ({ default: m.KarmicTailPage }))
 );
@@ -68,6 +71,7 @@ export type ExportInitialFormat = 'poster' | 'foil-card' | 'karmic-card' | 'vect
 function resolveRoute(pathname: string): AppRoute {
   const clean = pathname.split('#')[0].split('?')[0].replace(/\/+$/, '') || '/';
   if (clean === '/compatibility') return '/compatibility';
+  if (clean === '/vs-costar') return '/vs-costar/';
   if (clean === '/karmic-tail') return '/karmic-tail';
   if (clean === '/child-matrix') return '/child-matrix';
   if (clean === '/arcana') return '/arcana';
@@ -337,6 +341,8 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
                 vaultVersion={vaultVersion}
               />
             )}
+
+            {route === '/vs-costar/' && <CostarComparisonPage />}
 
             {route === '/karmic-tail' && (
               <KarmicTailPage

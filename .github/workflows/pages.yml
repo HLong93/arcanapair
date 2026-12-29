@@ -69,8 +69,13 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # PRs run the standalone SEO check. Releases must also pass it on the exact main SHA.
+  seo:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    uses: ./.github/workflows/seo-gate.yml
+
   production:
-    needs: build
+    needs: [build, seo]
     if: vars.PAGES_DEPLOY_ENABLED == 'true' && github.repository == 'HLong93/arcanapair' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 15

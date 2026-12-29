@@ -11,6 +11,7 @@ import { WaxSealSvg } from './WaxSealSvg';
 export type StaticAppRoute =
   | '/'
   | '/compatibility'
+  | '/vs-costar/'
   | '/karmic-tail'
   | '/child-matrix'
   | '/arcana'

@@ -32,7 +32,7 @@ export function Footer({ onNavigate }: FooterProps) {
               </li>
             ))}
           </ul>
-          <p>One-time prices in USD. Access stays in the browser used for purchase.
+          <p>One-time prices in USD. Use the same Google account to buy or restore reports.
             {' '}<a href="/sample-report" onClick={e => go(e, '/sample-report')}>See a sample report</a>
             {' / '}<a href="/legal#refunds" onClick={e => go(e, '/legal', 'refunds')}>Refund policy</a>
           </p>
@@ -91,6 +91,7 @@ export function Footer({ onNavigate }: FooterProps) {
             <h3 className="ap-footer-heading">Library &amp; Folios</h3>
             <ul className="ap-footer-links">
               <li><a href="#pricing">Report pricing</a></li>
+              <li><a href="/vs-costar/" onClick={(e) => go(e, '/vs-costar/')}>ArcanaPair vs Co-Star</a></li>
               <li>
                 <a href="/arcana" onClick={(e) => go(e, '/arcana')}>
                   22 Major Arcana

@@ -1,4 +1,17 @@
+# Search crawlers share the same public pages and private-path exclusions.
 User-agent: *
+User-agent: OAI-SearchBot
+User-agent: PerplexityBot
 Allow: /
+Disallow: /api/
+Disallow: /metrics/
+Disallow: /vault/
+Disallow: /invite/
+Disallow: /*?dob=
+Disallow: /*?*&dob=
+Disallow: /*?birthdate=
+Disallow: /*?*&birthdate=
+Disallow: /*?partner=
+Disallow: /*?*&partner=
 
 Sitemap: https://arcanapair.com/sitemap.xml
