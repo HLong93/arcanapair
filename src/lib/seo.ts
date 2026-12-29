@@ -1,11 +1,19 @@
 import { getArcana } from '../data/arcana';
+import { landingLanguages, landingMeta, localizedLanguage, type LandingLanguage } from '../i18n/landings';
 
 export const SITE_ORIGIN = 'https://arcanapair.com';
 export const SITE_NAME = 'ArcanaPair';
 export const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/og-cover.svg`;
 
+const landingAlternates = [
+  ...landingLanguages.map(({ code, path }) => ({ hreflang: code, href: SITE_ORIGIN + path })),
+  { hreflang: 'x-default', href: SITE_ORIGIN + '/' },
+];
+
 export interface RouteSeoMeta {
   path: string;
+  lang?: LandingLanguage['code'];
+  alternates?: typeof landingAlternates;
   title: string;
   description: string;
   canonical: string;
@@ -77,6 +85,19 @@ function buildWebAppSchema(params: {
 
 export function getRouteSeo(pathname: string): RouteSeoMeta {
   const path = normalizePath(pathname);
+  const language = localizedLanguage(path);
+  if (language) {
+    const { title, description } = landingMeta[language.code];
+    const canonical = SITE_ORIGIN + language.path;
+    return {
+      path: language.path, lang: language.code, alternates: landingAlternates,
+      title, description, canonical, ogTitle: title, ogDescription: description, ogImage: DEFAULT_OG_IMAGE,
+      jsonLd: [{
+        '@context': 'https://schema.org', '@type': 'WebPage', name: title, description,
+        url: canonical, inLanguage: language.code,
+      }],
+    };
+  }
 
   const arcanaMatch = /^\/arcana\/(\d+)$/.exec(path);
   if (arcanaMatch) {
@@ -131,6 +152,8 @@ export function getRouteSeo(pathname: string): RouteSeoMeta {
         'Calculate your 39-node Destiny Matrix, 64-point 1.25-year age ring, 2026 / 2027 Personal Year, Karmic Tail, and privacy-first Couples Compatibility chart 100% locally in your browser.';
       return {
         path: '/',
+        lang: 'en',
+        alternates: landingAlternates,
         title,
         description,
         canonical,
@@ -493,6 +516,16 @@ export function applyRouteSeo(pathname: string): RouteSeoMeta {
     return meta;
   }
 
+  document.documentElement.lang = meta.lang ?? 'en';
+  // English SPA navigation must not carry home alternates onto the calculators.
+  document.head.querySelectorAll('link[rel="alternate"][hreflang]').forEach(link => link.remove());
+  for (const { hreflang, href } of meta.alternates ?? []) {
+    const link = document.createElement('link');
+    link.setAttribute('rel', 'alternate');
+    link.setAttribute('hreflang', hreflang);
+    link.setAttribute('href', href);
+    document.head.appendChild(link);
+  }
   document.title = meta.title;
   upsertMetaTag('name', 'description', meta.description);
   upsertCanonicalLink(meta.canonical);

@@ -579,6 +579,7 @@ describe('Dynamic SEO & JSON-LD Route Manager (src/lib/seo.ts)', () => {
       textContent: string;
       attrs: Record<string, string>;
       setAttribute: (k: string, v: string) => void;
+      remove: () => void;
     };
     const elements: FakeEl[] = [];
     const makeEl = (tag: string): FakeEl => {
@@ -588,6 +589,7 @@ describe('Dynamic SEO & JSON-LD Route Manager (src/lib/seo.ts)', () => {
         type: '',
         textContent: '',
         attrs: {},
+        remove() { elements.splice(elements.indexOf(this), 1); },
         setAttribute(k: string, v: string) {
           this.attrs[k] = v;
         },
@@ -596,7 +598,12 @@ describe('Dynamic SEO & JSON-LD Route Manager (src/lib/seo.ts)', () => {
     };
     const fakeDocument = {
       title: '',
+      documentElement: { lang: 'en' },
       head: {
+        querySelectorAll(selector: string) {
+          expect(selector).toBe('link[rel="alternate"][hreflang]');
+          return elements.filter(el => el.attrs.rel === 'alternate' && el.attrs.hreflang);
+        },
         appendChild(el: FakeEl) {
           elements.push(el);
           return el;
@@ -634,6 +641,15 @@ describe('Dynamic SEO & JSON-LD Route Manager (src/lib/seo.ts)', () => {
       expect(fakeDocument.title).toContain('Justice');
       const canonical = elements.find((e) => e.tagName === 'LINK');
       expect(canonical?.attrs.href).toBe(`${SITE_ORIGIN}/arcana/8`);
+
+      applyRouteSeo('/ja/');
+      expect(fakeDocument.documentElement.lang).toBe('ja');
+      applyRouteSeo('/');
+      expect(fakeDocument.documentElement.lang).toBe('en');
+      expect(elements.filter(el => el.attrs.hreflang)).toHaveLength(5);
+      applyRouteSeo('/compatibility');
+      expect(elements).toHaveLength(countAfterFirst);
+      expect(elements.filter(el => el.attrs.hreflang)).toHaveLength(0);
     } finally {
       vi.unstubAllGlobals();
     }

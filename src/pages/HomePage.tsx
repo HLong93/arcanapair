@@ -69,6 +69,7 @@ import { MobileCastingBar } from '../components/MobileCastingBar';
 import { SmartDateBar, clampInt } from '../components/DateInstrument';
 import { WaxSealSvg } from '../components/WaxSealSvg';
 import type { AppRoute } from '../components/Header';
+import { LanguageBar } from '../components/LanguageBar';
 import type { PosterEdition } from '../lib/posterCanvas';
 import type { HarmonicLens } from '../components/HarmonicFusionViz';
 
@@ -1425,6 +1426,8 @@ export function HomePage({
             </div>
           )}
         </div>
+
+        {!isAwaitingUnseal && <LanguageBar />}
 
         {/* Two-Artifact Open Celestial Stage */}
         <div className="ap-hero-stage">

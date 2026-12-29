@@ -16,6 +16,9 @@ export interface AnalyticsRecord {
 }
 
 import type { AppRoute } from '../components/Header';
+import type { LocalizedLanguage } from '../i18n/landings';
+
+type MeasuredRoute = AppRoute | LocalizedLanguage['path'];
 
 const analyticsTags = {
   plausible: {
@@ -35,8 +38,8 @@ type MeasurementWindow = Window & {
 
 let initialized = false;
 let allowed = true;
-let currentRoute: AppRoute | undefined;
-let lastReportedRoute: AppRoute | undefined;
+let currentRoute: MeasuredRoute | undefined;
+let lastReportedRoute: MeasuredRoute | undefined;
 let firstRoute = true;
 let taskStartedAt: number | undefined;
 let hasStarted = false;
@@ -120,7 +123,7 @@ function entranceProps(): SiteProps {
   return props;
 }
 
-export function reportPageView(route: AppRoute): void {
+export function reportPageView(route: MeasuredRoute): void {
   if (currentRoute !== route) {
     if (currentRoute) finishToolJob('leave');
     currentRoute = route;

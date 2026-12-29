@@ -6,6 +6,15 @@
     <priority>1.0</priority>
   </url>
   <url>
+    <loc>https://arcanapair.com/fr/</loc>
+  </url>
+  <url>
+    <loc>https://arcanapair.com/ja/</loc>
+  </url>
+  <url>
+    <loc>https://arcanapair.com/pt/</loc>
+  </url>
+  <url>
     <loc>https://arcanapair.com/compatibility</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>

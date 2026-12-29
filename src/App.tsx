@@ -17,6 +17,8 @@ import { Footer } from './components/Footer';
 import type {FolioDraft, OpenEdition} from './lib/folio';
 import {useBilling} from './billing';
 import { HomePage, type ExternalVaultLoad } from './pages/HomePage';
+import { localizedLanguage } from './i18n/landings';
+import { LocalizedLanding } from './pages/LocalizedLanding';
 import type { PosterEdition } from './lib/posterCanvas';
 import type { DateFields } from './components/DateInstrument';
 
@@ -122,9 +124,14 @@ function RouteFallback() {
 }
 
 export default function App({ initialPath = '/' }: { initialPath?: string }) {
-  const [route, setRoute] = useState<AppRoute>(() =>
-    typeof window !== 'undefined' ? resolveRoute(window.location.pathname) : resolveRoute(initialPath)
-  );
+  const path = typeof window !== 'undefined' ? window.location.pathname : initialPath;
+  const language = localizedLanguage(path);
+  // Entry pages use ordinary links and never mount billing, vault or invite state.
+  return language ? <LocalizedLanding language={language} /> : <CalculatorApp initialPath={path} />;
+}
+
+function CalculatorApp({ initialPath }: { initialPath: string }) {
+  const [route, setRoute] = useState<AppRoute>(() => resolveRoute(initialPath));
   const [inviteState, setInviteState] = useState<ParseInviteResult>(() =>
     typeof window !== 'undefined' ? parseInviteHash(window.location.hash) : { status: 'none' }
   );

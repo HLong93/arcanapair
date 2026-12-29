@@ -21,13 +21,14 @@ const template = await readFile('dist/index.html', 'utf8');
 const escape = value => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
   .replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
-// A flat file keeps the extensionless URL used by the app and its sitemap.
+// Directory indexes preserve trailing slashes on language roots. English tools
+// stay flat so Pages serves their existing extensionless canonical URLs.
 const sitemap = await readFile('dist/sitemap.xml', 'utf8');
 const paths = [...sitemap.matchAll(/<loc>https:\/\/arcanapair\.com(\/[^<]*)<\/loc>/g)].map(match => match[1]);
 const interactive = new Set(['/', '/compatibility', '/karmic-tail', '/child-matrix']);
 for (const path of interactive) assert.ok(paths.includes(path), 'Missing page ' + path);
 for (const path of paths) {
-  assert.match(path, /^\/(?:[a-z0-9-]+(?:\/[a-z0-9-]+)*)?$/);
+  assert.match(path, /^\/(?:[a-z0-9-]+(?:\/[a-z0-9-]+)*\/?)?$/);
   const { app, meta } = pageFor(path);
   assert.equal(meta.path, path);
   const body = await render(app);
@@ -47,7 +48,13 @@ for (const path of paths) {
     html = html.replace(pattern, () => value);
   }
   replaceOnce(/<title>[^<]*<\/title>/g, '<title>' + escape(meta.title) + '</title>');
-  replaceOnce(/<link rel="canonical"[^>]*>/g, '<link rel="canonical" href="' + escape(meta.canonical) + '" />');
+  replaceOnce(/<html lang="en"/g, '<html lang="' + (meta.lang ?? 'en') + '"');
+  const links = ['<link rel="canonical" href="' + escape(meta.canonical) + '" />'];
+  for (const { hreflang, href } of meta.alternates ?? []) {
+    assert.ok(paths.includes(new URL(href).pathname), 'Missing alternate ' + href);
+    links.push(`<link rel="alternate" hreflang="${hreflang}" href="${escape(href)}" />`);
+  }
+  replaceOnce(/<link rel="canonical"[^>]*>/g, links.join('\n    '));
   for (const [name, value] of Object.entries({
     description: meta.description, 'og:title': meta.ogTitle, 'og:description': meta.ogDescription,
     'og:url': meta.canonical, 'og:image': meta.ogImage, 'twitter:title': meta.ogTitle,
@@ -62,7 +69,7 @@ for (const path of paths) {
   replaceOnce(/<script id="ap-base-jsonld"[\s\S]*?<\/script>/g,
     '<script id="ap-route-jsonld" type="application/ld+json">' + schemas + '</script>');
   replaceOnce(/<div id="root"><\/div>/g, '<div id="root">' + body + '</div>');
-  const file = 'dist/' + (path === '/' ? 'index' : path.slice(1)) + '.html';
+  const file = 'dist' + path + (path.endsWith('/') ? 'index.html' : '.html');
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, html);
   console.log('Rendered', path, Buffer.byteLength(html), 'bytes');

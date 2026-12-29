@@ -38,8 +38,22 @@
     if (attempt === 0) loader.onerror = () => window.setTimeout(() => loadTag(1), 1800);
     document.head.append(loader);
   }
+  const labels = {
+    fr: {
+      title: 'Mesure d’audience facultative', settings: 'Paramètres de mesure d’audience', yes: 'Accepter', no: 'Refuser',
+      prompt: 'Autorisez-vous Google Analytics à mesurer les visites et l’utilisation des outils, et Microsoft Clarity à enregistrer les interactions masquées pour créer des cartes de chaleur et rejouer les sessions ? Ces services utilisent des cookies de mesure d’audience. Vous pouvez modifier votre choix ici à tout moment.',
+    },
+    ja: {
+      title: 'アクセス解析（任意）', settings: 'アクセス解析の設定', yes: '許可する', no: '許可しない',
+      prompt: 'Google アナリティクスによる訪問数とツールの利用状況の集計、および Microsoft Clarity によるヒートマップとセッション再生のためのマスキング済みの操作記録を許可しますか？ どちらも解析用の Cookie を使用します。設定はここでいつでも変更できます。',
+    },
+    pt: {
+      title: 'Análise opcional', settings: 'Configurações de análise', yes: 'Permitir', no: 'Recusar',
+      prompt: 'Você permite que o Google Analytics conte as visitas e o uso das ferramentas e que o Microsoft Clarity registre interações com dados mascarados para mapas de calor e reprodução de sessões? Ambos usam cookies de análise. Você pode alterar sua escolha aqui a qualquer momento.',
+    },
+  }[document.documentElement.lang];
   const panel = document.createElement('aside');
-  panel.setAttribute('aria-label', 'Optional analytics');
+  panel.setAttribute('aria-label', labels?.title ?? 'Optional analytics');
   panel.style.cssText = 'width:fit-content;margin:10px auto;max-width:min(640px,calc(100vw - 24px));box-sizing:border-box;background:#172029;color:#fff;border-radius:10px;font:13px/1.5 system-ui;box-shadow:0 2px 12px #0002';
   function button(label, action) {
     const el = document.createElement('button');
@@ -94,7 +108,7 @@
       location.reload();
       return;
     }
-    button('Analytics settings', () => {
+    button(labels?.settings ?? 'Analytics settings', () => {
       promptChoice();
       panel.scrollIntoView({ block: 'nearest', behavior: 'instant' });
       panel.querySelector('button')?.focus({ preventScroll: true });
@@ -104,10 +118,10 @@
     const p = document.createElement('p');
     panel.style.padding = '12px';
     p.style.cssText = 'margin:0 0 10px;color:inherit;font:inherit';
-    p.textContent = 'Allow Google Analytics to count visits and tool use, and Microsoft Clarity to record masked interactions for heatmaps and replay? Both use analytics cookies. You can change this here anytime.';
+    p.textContent = labels?.prompt ?? 'Allow Google Analytics to count visits and tool use, and Microsoft Clarity to record masked interactions for heatmaps and replay? Both use analytics cookies. You can change this here anytime.';
     panel.replaceChildren(p);
-    button('Allow', () => choose(true));
-    button('Decline', () => choose(false));
+    button(labels?.yes ?? 'Allow', () => choose(true));
+    button(labels?.no ?? 'Decline', () => choose(false));
     panel.lastElementChild.style.marginLeft = '8px';
   }
   let saved;

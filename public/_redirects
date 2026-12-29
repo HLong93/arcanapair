@@ -1,1 +1,2 @@
-# Cloudflare Pages serves matching .html files, then falls back to the SPA.
+# Pages serves generated files and directory indexes, then the root 404.html.
+# Do not rewrite missing pages to the English calculator.

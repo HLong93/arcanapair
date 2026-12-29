@@ -1,0 +1,92 @@
+.ap-landing {
+  width: min(1140px, 90%);
+  margin: auto;
+  color: var(--ivory);
+  overflow-wrap: anywhere;
+}
+
+.ap-landing-header, .ap-landing footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .25rem 1rem;
+  padding-block: 1rem;
+}
+
+.ap-landing-header { border-bottom: 1px solid var(--gold-hairline); }
+
+.ap-landing-intro, .ap-landing-reading {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(2.5rem, 6vw, 6rem);
+  padding-block: clamp(3rem, 6vw, 6rem);
+}
+
+.ap-landing-intro { align-items: center; }
+.ap-landing h1 {
+  font-size: clamp(2.75rem, 5vw, 4.8rem);
+  text-wrap: balance;
+  line-height: 1.03;
+}
+
+.ap-landing p { color: var(--ivory-muted); margin: 1rem 0; line-height: 1.7; }
+.ap-landing-intro p { font-size: 1.16rem; margin: 1.5rem 0 2rem; }
+.ap-landing-intro .ap-btn { min-height: 50px; font-size: 1.05rem; padding-inline: 1.6rem; white-space: normal; text-align: center; }
+.ap-landing small { display: block; color: var(--ivory-muted); margin-top: .8rem; font-size: .92rem; }
+
+.ap-landing figure { margin: 0; text-align: center; }
+.ap-landing-cards {
+  position: relative;
+  width: min(100%, 470px);
+  aspect-ratio: 1.27;
+  margin: 0 auto 1rem;
+}
+
+.ap-landing-cards::before {
+  content: '';
+  position: absolute;
+  inset: 0 10%;
+  border-radius: 50%;
+  border: 1px solid var(--gold-hairline);
+  outline: 1px dashed var(--gold-hairline);
+  outline-offset: 6px;
+  box-shadow: 0 0 95px #885b2836, inset 0 0 85px #d9b37221;
+}
+
+.ap-landing-cards svg {
+  position: absolute;
+  width: 46%;
+  height: auto;
+  top: 6%;
+  left: 10%;
+  transform: rotate(-12deg);
+  filter: drop-shadow(0 10px 15px #0009);
+}
+
+.ap-landing-cards svg + svg { left: 44%; top: 10%; transform: rotate(10deg); }
+.ap-landing figcaption { color: var(--gold); font-size: .95rem; }
+.ap-landing blockquote { margin: .55rem auto 0; text-wrap: balance; max-width: 38ch; font: italic 500 1.45rem/1.32 var(--font-display); color: var(--ivory); }
+.ap-landing-reading, .ap-landing footer { border-top: 1px solid var(--gold-hairline); }
+.ap-landing-reading h2 { font-size: clamp(1.65rem, 2.1vw, 2rem); text-wrap: balance; }
+.ap-landing-reading p + h2 { margin-top: 2rem; }
+.ap-landing-reading a, .ap-landing footer a { display: inline-block; padding-block: .6rem; color: var(--gold-bright); }
+
+.ap-landing:lang(ja) :is(h1, h2, blockquote) {
+  font-family: 'Yu Mincho', 'Hiragino Mincho ProN', serif;
+  font-style: normal;
+  line-height: 1.5;
+  word-break: auto-phrase;
+}
+.ap-landing:lang(ja) h1 { font-size: clamp(2rem, 3.4vw, 3.25rem); }
+.ap-landing:lang(ja) h2 { font-size: 1.42rem; }
+.ap-landing:lang(ja) blockquote { font-size: 1.15rem; }
+
+@media (max-width: 800px) {
+  .ap-landing { max-width: 540px; }
+  .ap-landing-header, .ap-landing footer { justify-content: center; padding-block: .65rem; }
+  .ap-landing-intro, .ap-landing-reading { grid-template-columns: 1fr; padding-block: 2.25rem; gap: 2rem; }
+  .ap-landing-intro { text-align: center; }
+  .ap-landing-intro p { font-size: 1.02rem; margin: 1.1rem 0 1.5rem; }
+  .ap-landing-cards { width: min(86%, 340px); }
+}
