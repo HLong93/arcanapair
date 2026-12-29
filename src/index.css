@@ -595,7 +595,7 @@ textarea {
   backdrop-filter: blur(18px);
 }
 
-@media (max-width: 1020px) {
+@media (max-width: 1170px) {
   .ap-header-inner {
     display: flex;
     justify-content: space-between;
