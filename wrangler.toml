@@ -1,3 +1,4 @@
+compatibility_flags = ["nodejs_compat"]
 name = "arcanapair"
 pages_build_output_dir = "dist"
 compatibility_date = "2026-12-01"
@@ -14,3 +15,7 @@ binding = "DB"
 database_name = "ss-320cdd1b0f31aea8-01003232eeb3-shipsite-preview"
 database_id = "c16571f5-0f91-4caf-94c4-6b338f68baab"
 migrations_dir = "migrations"
+
+[vars]
+SHIPSITE_PROJECT_ID = "prj_89e812a158138bf78e2831c9"
+WAFFO_CHECKOUT = '{"mode":"prod","store":"STO_7Rt1hrb018ttdpwz31EAoC","merchant":"MER_5aV15AmPGUxXK2RrmrfbkR","products":{"family":"PROD_0eYUVo3ftoRwVHyfqy9y3M","couples":"PROD_5raDQBlEzq7gU7z4WUMB4z","personal":"PROD_7jb6Ix7gN5RAbCCayKuw1b"},"origin":"https://arcanapair.com","webhookVerified":true,"open":true}'

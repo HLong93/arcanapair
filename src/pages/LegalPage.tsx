@@ -69,7 +69,7 @@ export function LegalPage() {
               <strong style={{ color: 'var(--ivory)' }}>Wax-sealed partner invite links.</strong> Stamped partner links encode four reduced corner values (<span className="tabular">A, B, C, D</span>), an optional display name, and an expiry timestamp after the <code>#</code> URL fragment, which browsers never send in HTTP requests to servers.
             </p>
             <p style={{ marginTop: '0.6rem', color: 'var(--ivory-muted)' }}>
-              <strong style={{ color: 'var(--ivory)' }}>Payment processing.</strong> When live checkout is enabled, payment details are handled directly by the authorized third-party payment processor displayed on the checkout screen (Waffo, PayPal, or Creem). ArcanaPair never sees or stores card numbers.
+              <strong style={{ color: 'var(--ivory)' }}>Payment processing.</strong> During checkout this tab keeps a temporary copy of the selected chart fields in session storage for up to two hours. You can clear it from the report. A first-party cookie links your purchase to this browser. Keep your receipt if you change devices or clear site data. Waffo processes the payment details. ArcanaPair never sees or stores card numbers.
             </p>
           </section>
 
@@ -84,7 +84,7 @@ export function LegalPage() {
               <li><strong style={{ color: 'var(--ivory)' }}>Family &amp; Circle 5-Chart Pass — $29.99 one-time (Save $19.96):</strong> Personal, Couples, and Child Matrix Folios for up to 5 charts in your local Vault plus a printable Gift Keepsake Certificate.</li>
             </ul>
             <p style={{ marginTop: '0.6rem', color: 'var(--ivory-muted)' }}>
-              You agree not to scrape, resell, or redistribute our original monograph prose as a competing commercial product. Because ArcanaPair runs deterministically under Rule v1.1, repeating the same inputs always produces the exact same numeric result.
+              You agree not to scrape, resell, or redistribute our original monograph prose as a competing commercial product. If these rules are broken, we may suspend access to the affected reports or revoke the permission to reuse them. Contact support to request a review. This does not limit statutory consumer rights. Because ArcanaPair runs deterministically under Rule v1.1, repeating the same inputs always produces the exact same numeric result.
             </p>
           </section>
 

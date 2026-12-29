@@ -5,6 +5,7 @@ function browser(hostname = 'arcanapair.com') {
   const listeners = new Map<string, (event: Event) => void>();
   const fetchMock = vi.fn().mockRejectedValue(new Error('offline'));
   const gtag = vi.fn();
+  const clarity = vi.fn();
   const location = {
     hostname,
     pathname: '/',
@@ -15,6 +16,7 @@ function browser(hostname = 'arcanapair.com') {
   const windowMock = {
     location,
     gtag,
+    clarity,
     addEventListener: (key: string, listener: (event: Event) => void) => listeners.set(key, listener),
   };
   vi.stubGlobal('window', windowMock);
@@ -32,7 +34,7 @@ function browser(hostname = 'arcanapair.com') {
   vi.stubGlobal('navigator', { doNotTrack: '0', globalPrivacyControl: false });
   vi.stubGlobal('fetch', fetchMock);
   vi.stubEnv('PROD', true);
-  return { scripts, listeners, fetchMock, gtag, location };
+  return { scripts, listeners, fetchMock, gtag, clarity, location };
 }
 
 afterEach(() => {
@@ -124,14 +126,29 @@ describe('anonymous site measurement', () => {
   });
 
   it('keeps anonymous first-party preview events independent of vendor loading', async () => {
-    const { scripts, fetchMock, gtag } = browser('review.arcanapair.pages.dev');
+    const { scripts, fetchMock, gtag, clarity } = browser('review.arcanapair.pages.dev');
     const { initializeAnalytics, reportPageView, track } = await import('../lib/analytics');
     initializeAnalytics();
     reportPageView('/');
     track('task_error', { reason: 'invalid_date' });
     expect(scripts).toHaveLength(0);
     expect(gtag).not.toHaveBeenCalled();
+    expect(clarity).not.toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(JSON.parse(fetchMock.mock.calls[1][1].body).props).toEqual({ reason: 'invalid_date' });
+  });
+
+  it('forwards consented production events to Clarity while skipping invite fragments', async () => {
+    const { clarity, location } = browser();
+    const { initializeAnalytics, reportPageView, track } = await import('../lib/analytics');
+    initializeAnalytics();
+    reportPageView('/');
+    track('task_start');
+    expect(clarity).toHaveBeenCalledWith('event', 'task_start');
+    expect(clarity).toHaveBeenCalledWith('set', 'funnel_step', 'task_start');
+    clarity.mockClear();
+    location.hash = '#invite=secret-token';
+    track('task_complete');
+    expect(clarity).not.toHaveBeenCalled();
   });
 });

@@ -1,5 +1,5 @@
 {
   "version": 1,
-  "include": ["/api/_site/events"],
+  "include": ["/api/_site/events", "/api/pay/*", "/metrics/*"],
   "exclude": []
 }

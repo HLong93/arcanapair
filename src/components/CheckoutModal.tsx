@@ -1,3 +1,7 @@
+import {useBilling, checkout, refreshBilling} from '../billing';
+import {saveDraft} from '../lib/handoff';
+import type {FolioDraft} from '../lib/folio';
+import {trackEvent} from '../lib/analytics';
 import { useEffect, useMemo, useState } from 'react';
 import { Check, ExternalLink, Gift, ShieldCheck, X } from 'lucide-react';
 import type { CheckoutSku } from '../types/matrix';
@@ -12,6 +16,7 @@ import { ArcanaSigil } from './ArcanaSigils';
 
 export interface CheckoutModalProps {
   sku: CheckoutSku | null;
+  draft: FolioDraft;
   contextLabel?: string;
   onClose: () => void;
   onUnlocked: (sku: CheckoutSku) => void;
@@ -21,16 +26,19 @@ export interface CheckoutModalProps {
 export function CheckoutModal({
   sku,
   contextLabel,
+  draft,
   onClose,
   onUnlocked,
   onSelectSample,
 }: CheckoutModalProps) {
+  const billing = useBilling();
   const [giftConfirmed, setGiftConfirmed] = useState(false);
 
   useEffect(() => {
     setGiftConfirmed(false);
     if (!sku) return;
-    startCheckout(sku, contextLabel);
+    if (import.meta.env.DEV) startCheckout(sku, contextLabel);
+    else trackEvent('checkout_opened', {sku, provider:'waffo', mode:'redirect'});
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };
@@ -181,7 +189,28 @@ export function CheckoutModal({
           </div>
         )}
 
-        {isRedirect && targetUrl ? (
+        <p style={{fontSize:'0.85rem', color:'var(--ivory-muted)'}}>
+          This tab will keep your chart details for up to two hours to restore your report after checkout.
+          Waffo receives only the product selection. Keep this browser and your receipt for access.
+        </p>
+        {billing.access.includes(sku) ? (
+          <button type="button" className="ap-btn ap-btn-wax" onClick={() => onUnlocked(sku)}>View unlocked report</button>
+        ) : billing.returning ? (
+          <button type="button" className="ap-btn ap-btn-wax" onClick={refreshBilling}>Check pending payment</button>
+        ) : billing.products.includes(sku) ? (
+          <button type="button" className="ap-btn ap-btn-wax" disabled={billing.opening}
+            onClick={() => void checkout(sku, () => saveDraft(draft))}>
+            {billing.opening ? 'Opening secure checkout…' : 'Continue to Waffo for ' + item.formattedPrice}
+          </button>
+        ) : !import.meta.env.DEV ? (
+          <div role="status">
+            {billing.phase === 'loading' ? 'Checking your access…' : <>
+              <p>Checkout is temporarily unavailable. Already paid? Check access here or contact {supportEmail} with your receipt.</p>
+              <button type="button" className="ap-btn ap-btn-brass" onClick={refreshBilling}>Check again</button>
+              <button type="button" className="ap-btn ap-btn-brass" onClick={onSelectSample}>Read sample</button>
+            </>}
+          </div>
+        ) : isRedirect && targetUrl ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', paddingTop: '0.25rem' }}>
             <a
               href={targetUrl}

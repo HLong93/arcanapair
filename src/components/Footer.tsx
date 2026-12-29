@@ -1,4 +1,4 @@
-import { getCheckoutConfig } from '../lib/checkout';
+import { getCheckoutConfig, SKU_CATALOG } from '../lib/checkout';
 import { BrandMark, type AppRoute } from './Header';
 
 export interface FooterProps {
@@ -22,6 +22,21 @@ export function Footer({ onNavigate }: FooterProps) {
   return (
     <footer className="ap-footer no-print">
       <div className="ap-shell">
+        <section id="pricing" aria-labelledby="folio-pricing" style={{marginBottom:'2rem'}}>
+          <h2 className="ap-footer-heading" id="folio-pricing">Digital report pricing</h2>
+          <ul className="ap-footer-links" style={{display:'flex',flexWrap:'wrap',gap:'0.75rem 2rem'}}>
+            {(['personal', 'couples', 'family'] as const).map(sku => (
+              <li key={sku}>
+                {sku[0].toUpperCase() + sku.slice(1)}{' '}
+                <strong className="tabular">{SKU_CATALOG[sku].formattedPrice}</strong>
+              </li>
+            ))}
+          </ul>
+          <p>One-time prices in USD. Access stays in the browser used for purchase.
+            {' '}<a href="/sample-report" onClick={e => go(e, '/sample-report')}>See a sample report</a>
+            {' / '}<a href="/legal#refunds" onClick={e => go(e, '/legal', 'refunds')}>Refund policy</a>
+          </p>
+        </section>
         <div className="ap-footer-grid ap-footer-grid-4">
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem', maxWidth: '46ch' }}>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
@@ -75,6 +90,7 @@ export function Footer({ onNavigate }: FooterProps) {
           <div>
             <h3 className="ap-footer-heading">Library &amp; Folios</h3>
             <ul className="ap-footer-links">
+              <li><a href="#pricing">Report pricing</a></li>
               <li>
                 <a href="/arcana" onClick={(e) => go(e, '/arcana')}>
                   22 Major Arcana
