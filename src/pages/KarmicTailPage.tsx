@@ -95,20 +95,18 @@ export function KarmicTailPage({
   const activeExpandedKey = expandedKey ?? myTail.key;
 
   return (
-    <div className="ap-page-stage">
+    <div className="ap-page-stage ap-calculator-page">
       <div className="ap-editorial-shell" style={{ display: 'flex', flexDirection: 'column', gap: '2.2rem' }}>
         <header className="ap-route-hero">
           <div>
             <span className="ap-act-eyebrow">Rule v1.1 Karmic Tail Finder &amp; 26-Triad Illuminated Archive</span>
             <h1 style={{ color: 'var(--ivory)' }}>Karmic Tail Calculator &amp; All 26 Meanings</h1>
-            <p style={{ marginTop: '0.55rem', color: 'var(--ivory-muted)', maxWidth: '64ch', fontSize: '1.02rem' }}>
-              Derive your lower triad (<span className="tabular">D2–D1–D</span>) instantly from your birth date, inspect its 5-Step Pattern Reset, and explore all 26 mathematically reachable canonical triads — written in 100% original cultural prose.
-            </p>
+            <p className="ap-date-hint">Edit the sample birth date to find your three Karmic Tail numbers.</p>
           </div>
         </header>
 
         {/* Instant Birth-Date Karmic Tail Finder */}
-        <section className="ap-v3-folio-card" aria-labelledby="my-tail-heading">
+        <section className="ap-v3-folio-card ap-route-panel" aria-labelledby="my-tail-heading">
           <div className="ap-split-2" style={{ alignItems: 'start' }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <span className="ap-act-eyebrow" style={{ marginBottom: 0 }}>
@@ -198,6 +196,11 @@ export function KarmicTailPage({
             </div>
           </div>
         </section>
+
+        <p style={{ marginTop: '0.55rem', color: 'var(--ivory-muted)', maxWidth: '64ch', fontSize: '1.02rem' }}>
+          Derive your lower triad (<span className="tabular">D2–D1–D</span>) instantly from your birth date, inspect its 5-Step Pattern Reset, and explore all 26 mathematically reachable canonical triads — written in 100% original cultural prose.
+          {' '}<a href="/" className="ap-chart-link">View your Karmic Tail in the full Destiny Matrix calculator</a>
+        </p>
 
         {/* Searchable & Filterable Archive of All 26 Canonical Karmic Tails */}
         <section aria-labelledby="archive-26-heading" style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>

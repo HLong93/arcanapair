@@ -1042,6 +1042,44 @@ textarea {
   color: rgba(244, 237, 224, 0.86);
 }
 
+@media (max-width: 600px) {
+  .ap-calculator-page .ap-editorial-shell { gap: 1rem !important; }
+  .ap-calculator-page .ap-route-hero { margin-bottom: 0; }
+  .ap-calculator-page .ap-route-hero h1 { font-size: 1.7rem; }
+  .ap-calculator-page .ap-act-eyebrow { font-size: .83rem; }
+}
+
+.ap-chart-link {
+  color: var(--gold-bright);
+  text-decoration: underline;
+  text-underline-offset: .16em;
+}
+
+.ap-date-hint {
+  margin: .3rem auto 0;
+  font-size: .95rem;
+  color: var(--ivory-muted);
+}
+
+@media (min-width: 1025px) {
+  /* Desktop already puts a date prompt directly above the orrery controls. */
+  .ap-hero-placard .ap-date-hint { display: none; }
+}
+@media (max-width: 600px) {
+  .ap-hero-placard > div:first-child { justify-content: center; }
+  .ap-calculator-page .ap-split-2 > div { min-width: 0; }
+  .ap-calculator-page .ap-smart-date-wrap { max-width: 100%; min-width: 0; }
+  .ap-calculator-page .ap-smart-month-input { width: min(100px, 28vw); }
+  .ap-compare-page .ap-route-hero { display: contents; }
+  .ap-compare-page .ap-route-hero > div:last-child { order: 2; }
+  .ap-compare-page .ap-pair-input-grid { order: 1; }
+  .ap-compare-page .ap-editorial-shell > :not(.ap-route-hero, .ap-pair-input-grid) { order: 3; }
+  .ap-compare-page .ap-route-hero > div:first-child { margin-bottom: 0; }
+}
+@media (max-width: 380px) {
+  .ap-hero-placard .ap-hero-h1 { max-width: 210px; text-wrap: balance; }
+}
+
 .ap-hero-subcaption {
   font-size: 0.78rem;
   letter-spacing: 0.04em;

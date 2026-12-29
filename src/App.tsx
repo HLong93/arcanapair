@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import type {
   ArcanaNumber,
   BirthDateInput,
@@ -103,6 +103,12 @@ function recordToDateFields(rec: SavedChartRecord): DateFields {
   };
 }
 
+function RouteContent({ children }: { children: ReactNode }) {
+  // Static pages must wait for the actual route without emitting a streaming shell.
+  if (import.meta.env.SSR) return children;
+  return <Suspense fallback={<RouteFallback />}>{children}</Suspense>;
+}
+
 function RouteFallback() {
   return (
     <div className="ap-page-stage">
@@ -115,9 +121,9 @@ function RouteFallback() {
   );
 }
 
-export default function App() {
+export default function App({ initialPath = '/' }: { initialPath?: string }) {
   const [route, setRoute] = useState<AppRoute>(() =>
-    typeof window !== 'undefined' ? resolveRoute(window.location.pathname) : '/'
+    typeof window !== 'undefined' ? resolveRoute(window.location.pathname) : resolveRoute(initialPath)
   );
   const [inviteState, setInviteState] = useState<ParseInviteResult>(() =>
     typeof window !== 'undefined' ? parseInviteHash(window.location.hash) : { status: 'none' }
@@ -317,7 +323,7 @@ export default function App() {
         )}
 
         {route !== '/' && (
-          <Suspense fallback={<RouteFallback />}>
+          <RouteContent>
             {route === '/compatibility' && (
               <CompatibilityPage
                 initialDateA={externalVaultLoad?.dateA}
@@ -372,7 +378,7 @@ export default function App() {
             )}
 
             {route === '/legal' && <LegalPage />}
-          </Suspense>
+          </RouteContent>
         )}
       </main>
 

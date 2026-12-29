@@ -12,6 +12,7 @@ const RAW_PROJECT_FILES = import.meta.glob<string>(
     '../../index.html',
     '../../wrangler.toml',
     '../../public/_redirects',
+    '../../public/404.html',
     '../../public/robots.txt',
     '../../public/sitemap.xml',
   ],
@@ -148,7 +149,9 @@ describe('ArcanaPair compliance & data integrity audit', () => {
   });
 
   it('ships required Cloudflare Pages, full 30-URL sitemap, SEO, and Google Fonts config files', () => {
-    expect(RAW_PROJECT_FILES['../../public/_redirects']).toContain('/* /index.html 200');
+    // An explicit catch-all masks generated HTML. Pages has native SPA fallback without a root 404.
+    expect(RAW_PROJECT_FILES['../../public/_redirects']).not.toMatch(/^\s*\/\*\s+\/index\.html\s+200/m);
+    expect(RAW_PROJECT_FILES['../../public/404.html']).toBeUndefined();
     expect(RAW_PROJECT_FILES['../../wrangler.toml']).toContain('pages_build_output_dir = "dist"');
     expect(RAW_PROJECT_FILES['../../public/robots.txt']).toContain('Sitemap:');
 

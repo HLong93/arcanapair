@@ -1312,7 +1312,7 @@ export function HomePage({
                       ? 'Couples Celestial Matrix'
                       : dateA.name.trim()
                         ? `${dateA.name.trim()} — Celestial Matrix`
-                        : 'Your Celestial Matrix'}
+                        : 'Destiny Matrix Chart Calculator'}
               </h1>
             )}
 
@@ -1330,6 +1330,9 @@ export function HomePage({
           </div>
 
           <span className="ap-hero-subcaption tabular">{heroSubtitleLine}</span>
+          {mode === 'solo' && !isAwaitingUnseal && (
+            <p className="ap-date-hint">Edit the sample birth date to calculate your own chart.</p>
+          )}
 
           {!isAwaitingUnseal && (
             <div className="ap-hero-placard-actions no-print">

@@ -1,0 +1,4 @@
+https://arcanapair.com/*
+  Strict-Transport-Security: max-age=86400
+  X-Content-Type-Options: nosniff
+  Content-Security-Policy: script-src 'self' https://static.cloudflareinsights.com https://www.clarity.ms https://scripts.clarity.ms https://plausible.shipsolo.io https://www.googletagmanager.com https://www.google-analytics.com; object-src 'none'; base-uri 'self'
