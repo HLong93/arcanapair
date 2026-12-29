@@ -2,7 +2,7 @@ import { getArcana } from '../data/arcana';
 
 export const SITE_ORIGIN = 'https://arcanapair.com';
 export const SITE_NAME = 'ArcanaPair';
-export const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/og-cover.png`;
+export const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/og-cover.svg`;
 
 export interface RouteSeoMeta {
   path: string;
@@ -219,7 +219,7 @@ export function getRouteSeo(pathname: string): RouteSeoMeta {
 
     case '/karmic-tail': {
       const canonical = `${SITE_ORIGIN}/karmic-tail`;
-      const title = 'Karmic Tail Calculator & All 26 Canonical Meanings | ArcanaPair';
+      const title = 'Karmic Tail | ArcanaPair';
       const description =
         'Find your Destiny Matrix Karmic Tail code (D2-D1-D) from your birth date and browse all 26 mathematically reachable triads with original cultural guides, 5-step resets, and mod-9 proofs.';
       return {
@@ -262,7 +262,7 @@ export function getRouteSeo(pathname: string): RouteSeoMeta {
 
     case '/child-matrix': {
       const canonical = `${SITE_ORIGIN}/child-matrix`;
-      const title = 'Child Destiny Matrix Calculator — Talents & Gentle Parenting Lens | ArcanaPair';
+      const title = 'Child Destiny Matrix: A Guide for Parents';
       const description =
         'Explore a nurturing, non-clinical Child Destiny Matrix chart: natural curiosity and play gifts, talent triad, 0–20 early seasons, and optional Parent-Child communication bridge.';
       return {

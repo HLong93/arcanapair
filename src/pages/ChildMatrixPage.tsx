@@ -101,25 +101,13 @@ export function ChildMatrixPage({
   const activeSeason = dossier.earlySeasons[activeSeasonIdx] ?? dossier.earlySeasons[0];
 
   return (
-    <div className="ap-page-stage">
+    <div className="ap-page-stage ap-calculator-page">
       <div className="ap-editorial-shell" style={{ display: 'flex', flexDirection: 'column', gap: '2.1rem' }}>
-        {/* Prominent Non-Clinical Cultural Reflection Disclaimer Banner */}
-        <aside className="ap-v3-inlay is-emerald" role="note" aria-label="Cultural reflection notice">
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.7rem' }}>
-            <ShieldCheck size={19} strokeWidth={1.8} color="#6AC2A8" style={{ flexShrink: 0, marginTop: '0.15rem' }} />
-            <p style={{ fontSize: '0.9rem', color: 'var(--ivory)', lineHeight: 1.56 }}>
-              <strong>Gentle Cultural Reflection Notice:</strong> {CHILD_MATRIX_DISCLAIMER}
-            </p>
-          </div>
-        </aside>
-
         <header className="ap-route-hero">
           <div>
             <span className="ap-act-eyebrow">Nurturing parenting &amp; play promptbook</span>
             <h1 style={{ color: 'var(--ivory)' }}>Child Destiny Matrix &amp; Talents Lens</h1>
-            <p style={{ marginTop: '0.55rem', color: 'var(--ivory-muted)', maxWidth: '64ch', fontSize: '1.02rem' }}>
-              {CHILD_MATRIX_INTRO.lead}
-            </p>
+            <p className="ap-date-hint">Edit the sample date to explore a child’s strengths as conversation prompts.</p>
           </div>
         </header>
 
@@ -205,6 +193,21 @@ export function ChildMatrixPage({
             )}
           </div>
         </section>
+
+        {/* Prominent Non-Clinical Cultural Reflection Disclaimer Banner */}
+        <aside className="ap-v3-inlay is-emerald" role="note" aria-label="Cultural reflection notice">
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.7rem' }}>
+            <ShieldCheck size={19} strokeWidth={1.8} color="#6AC2A8" style={{ flexShrink: 0, marginTop: '0.15rem' }} />
+            <p style={{ fontSize: '0.9rem', color: 'var(--ivory)', lineHeight: 1.56 }}>
+              <strong>Gentle Cultural Reflection Notice:</strong> {CHILD_MATRIX_DISCLAIMER}
+            </p>
+          </div>
+        </aside>
+
+        <p style={{ marginTop: '0.55rem', color: 'var(--ivory-muted)', maxWidth: '64ch', fontSize: '1.02rem' }}>
+          {CHILD_MATRIX_INTRO.lead}
+          {' '}<a href="/" className="ap-chart-link">Open the full Destiny Matrix calculator</a>
+        </p>
 
         {/* Core Temperament (E) + Social Tone (A) + Calm Growth Cue */}
         <section className="ap-split-2" aria-label="Temperament and calm communication">

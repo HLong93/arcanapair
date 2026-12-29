@@ -58,18 +58,7 @@
       ]
     </script>
     <!-- Start the counter independently of React. The app rechecks consent on changes. -->
-    <script>
-      (() => {
-        if (location.hostname !== 'arcanapair.com' || location.hash.includes('invite=') ||
-            navigator.doNotTrack === '1' || navigator.globalPrivacyControl === true) return;
-        const script = document.createElement('script');
-        script.src = 'https://plausible.shipsolo.io/js/script.js';
-        script.setAttribute('data-domain', 'arcanapair.com');
-        script.defer = true;
-        script.referrerPolicy = 'origin';
-        document.head.appendChild(script);
-      })();
-    </script>
+    <script defer src="/count-visit.js"></script>
   <template id="analytics-google-tag"><script async src="https://www.googletagmanager.com/gtag/js?id=G-9GNRRRY8ST"></script></template>
   <script defer src="/clarity-consent.js?v=20261229ga1" data-ga4="G-9GNRRRY8ST" data-clarity="https://www.clarity.ms/tag/zzomlifmmb"></script>
   </head>

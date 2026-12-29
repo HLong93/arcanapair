@@ -158,7 +158,7 @@ export function CompatibilityPage({
   };
 
   return (
-    <div className="ap-page-stage">
+    <div className="ap-page-stage ap-calculator-page ap-compare-page">
       <div className="ap-editorial-shell" style={{ display: 'flex', flexDirection: 'column', gap: '2.25rem' }}>
         {/* Header */}
         <header className="ap-route-hero">
@@ -168,7 +168,7 @@ export function CompatibilityPage({
               Destiny Matrix Compatibility Calculator
             </h1>
             <p style={{ marginTop: '0.55rem', color: 'var(--ivory-muted)', maxWidth: '64ch', fontSize: '1.02rem' }}>
-              Compare two birth dates side-by-side without reductive match scores — or stamp a private Wax-Sealed Invite link that transmits only four derived vertices while keeping both birth dates strictly on device.
+              Edit both dates to compare charts, or send a private invite that shares four chart values and keeps birth dates on your device.
             </p>
           </div>
 
