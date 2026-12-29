@@ -1,0 +1,126 @@
+.forecast {
+  background:
+    radial-gradient(ellipse 45% 32rem at 72% 18rem, rgba(57, 108, 86, .23), transparent),
+    radial-gradient(ellipse 65% 24rem at 50% 0, var(--gold-soft), transparent), var(--obsidian);
+}
+
+.forecast-hero, .forecast-method {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(2rem, 5vw, 5rem);
+}
+
+.forecast-hero { padding-block: clamp(1rem, 4vw, 4rem) clamp(2.5rem, 6vw, 6rem); }
+.forecast-intro { display: grid; gap: 1rem; }
+.forecast h1, .forecast-intro h2 {
+  font-size: clamp(3rem, 5vw, 4.75rem);
+  line-height: 1.02;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 6rem;
+}
+.forecast h1.forecast-small-title {
+  font: 500 1rem/1.5 var(--font-lapidary);
+  color: var(--gold);
+}
+.forecast p { color: var(--ivory-muted); max-width: 68ch; }
+.forecast .forecast-lead { font-size: 1.18rem; max-width: 44ch; }
+.forecast .forecast-keyword { color: var(--gold-bright); font: italic 1.8rem/1.15 var(--font-display); }
+.forecast-halves { display: grid; grid-template-columns: 1fr 1fr; gap: .875rem; margin: .25rem 0 0; }
+.forecast-halves dt { color: var(--emerald-glow); font-size: .95rem; }
+.forecast-halves dd { margin: 0; font-size: 1.1rem; }
+.forecast .forecast-note { font-size: .925rem; line-height: 1.45; }
+.forecast .forecast-note svg { vertical-align: -.1em; color: var(--emerald-glow); margin-right: .25rem; }
+.forecast a:not(.ap-btn) { color: var(--gold-bright); }
+.forecast a:not(.ap-btn):hover { color: var(--ivory); }
+.forecast .ap-btn { min-height: 48px; font-size: 1rem; white-space: normal; text-align: center; }
+.forecast form, .forecast-share { display: grid; gap: .85rem; margin-top: .75rem; justify-items: start; }
+.forecast-fields {
+  display: grid;
+  align-items: end;
+  grid-template-columns: 1fr 1fr auto;
+  gap: .875rem;
+  width: 100%;
+  max-width: 29rem;
+}
+.forecast-fields label { color: var(--gold-bright); font-weight: 500; }
+.forecast-fields input {
+  display: block;
+  margin-top: .4rem;
+  height: 48px;
+  font-size: 1.25rem;
+  scroll-margin-top: 6rem;
+}
+.forecast-fields input::placeholder { color: var(--ivory-subtle); }
+.forecast-fields input[aria-invalid=true] { border-color: var(--copper-glow); }
+.forecast #forecast-error { color: #ffb49c; }
+
+/* The two opening months flank the year card on a twelve-division dial. */
+.forecast-spread { margin: 0; text-align: center; color: var(--gold); }
+.forecast-cards {
+  width: 100%;
+  max-width: 33rem;
+  aspect-ratio: 1.25;
+  margin: 0 auto 1.25rem;
+  position: relative;
+}
+.forecast-cards .forecast-dial { position: absolute; inset: 0 10%; width: 80%; opacity: .48; }
+.forecast-cards > svg:not(.forecast-dial) {
+  position: absolute;
+  top: 53%;
+  width: 40%;
+  height: auto;
+  filter: drop-shadow(0 14px 16px rgba(0, 0, 0, .62));
+}
+.forecast-left { left: 9%; transform: translateY(-45%) rotate(-17deg); }
+.forecast-right { right: 9%; transform: translateY(-45%) rotate(17deg); }
+.forecast-center { left: 30%; transform: translateY(-51%) scale(1.08); }
+.forecast-spread figcaption { font: italic 1.25rem/1.35 var(--font-display); color: var(--gold-bright); }
+
+.forecast-section { border-top: 1px solid var(--gold-hairline); padding-block: clamp(2rem, 4vw, 3.5rem); scroll-margin-top: 4rem; }
+.forecast-method { grid-template-columns: .85fr 1.4fr; align-items: start; }
+.forecast-method p { margin-bottom: 1rem; }
+.forecast h2 { text-wrap: balance; }
+.forecast details { border-bottom: 1px solid var(--gold-hairline); }
+.forecast summary { padding: 1rem 0; font-size: 1.12rem; cursor: pointer; }
+.forecast summary::marker, .forecast summary:hover { color: var(--gold); }
+.forecast-method details:first-child summary { padding-top: .3rem; }
+.forecast-questions, .forecast-calendar {
+  display: grid;
+  gap: 2rem;
+  list-style: none;
+  padding: 0;
+  margin: 2rem 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.forecast-questions span { color: var(--emerald-glow); }
+.forecast-questions h3 { font-size: 1.7rem; color: var(--gold-bright); margin: .25rem 0 .55rem; }
+.forecast-calendar { row-gap: 0; margin-top: 0; }
+.forecast-calendar strong { display: block; color: var(--gold-bright); font-size: 1rem; font-weight: 500; }
+.forecast-calendar p { margin: .4rem 0 1rem; }
+.forecast-next, .forecast-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem 1.5rem; }
+.forecast-next { justify-content: space-between; margin-top: 3rem; }
+.forecast-next p { margin-top: .8rem; max-width: 56ch; }
+.forecast-actions > a, .forecast-actions > button { display: inline-flex; align-items: center; min-height: 44px; }
+
+@media (max-width: 960px) {
+  .forecast-fields { grid-template-columns: 1fr 1fr; }
+  .forecast-fields .ap-btn { grid-column: 1 / -1; }
+  .forecast-questions, .forecast-calendar { column-gap: 1.25rem; }
+}
+@media (max-width: 760px) {
+  .forecast-hero, .forecast-method, .forecast-questions { grid-template-columns: minmax(0, 1fr); }
+  .forecast-questions { gap: 1.25rem; }
+  .forecast-calendar { grid-template-columns: repeat(2, minmax(0, 1fr)); overflow-wrap: anywhere; }
+  .forecast-calendar summary { min-height: 7rem; }
+  .forecast-hero { gap: 1.5rem; padding-top: 0; }
+  .forecast h1, .forecast-intro h2 { font-size: clamp(2.35rem, 10.9vw, 3.35rem); }
+  .forecast .forecast-lead { font-size: 1.065rem; }
+  .forecast-intro { gap: .85rem; }
+  .forecast form { margin-top: 0; }
+  .forecast-cards { max-width: 23rem; margin-bottom: .7rem; }
+  .forecast-method { gap: 1.25rem; }
+  .forecast-next .forecast-actions { flex-direction: column; width: 100%; gap: .25rem; }
+  .forecast-next .ap-btn, .forecast-share button { width: 100%; }
+}

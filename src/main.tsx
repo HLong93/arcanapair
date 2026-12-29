@@ -1,6 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
+// The prerendered card spread must be styled before the lazy calculator loads.
+import './styles/forecast.css';
 import App from './App';
 import { initializeAnalytics } from './lib/analytics';
 

@@ -21,13 +21,13 @@ const template = await readFile('dist/index.html', 'utf8');
 const escape = value => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
   .replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
-// A flat file keeps the extensionless URL used by the app and its sitemap.
+// Pages serves extensionless paths from flat files and slash paths from directory indexes.
 const sitemap = await readFile('dist/sitemap.xml', 'utf8');
 const paths = [...sitemap.matchAll(/<loc>https:\/\/arcanapair\.com(\/[^<]*)<\/loc>/g)].map(match => match[1]);
-const interactive = new Set(['/', '/compatibility', '/karmic-tail', '/child-matrix']);
+const interactive = new Set(['/', '/compatibility', '/karmic-tail', '/child-matrix', '/2027-forecast/']);
 for (const path of interactive) assert.ok(paths.includes(path), 'Missing page ' + path);
 for (const path of paths) {
-  assert.match(path, /^\/(?:[a-z0-9-]+(?:\/[a-z0-9-]+)*)?$/);
+  assert.match(path, /^\/(?:[a-z0-9-]+(?:\/[a-z0-9-]+)*\/?)?$/);
   const { app, meta } = pageFor(path);
   assert.equal(meta.path, path);
   const body = await render(app);
@@ -62,7 +62,7 @@ for (const path of paths) {
   replaceOnce(/<script id="ap-base-jsonld"[\s\S]*?<\/script>/g,
     '<script id="ap-route-jsonld" type="application/ld+json">' + schemas + '</script>');
   replaceOnce(/<div id="root"><\/div>/g, '<div id="root">' + body + '</div>');
-  const file = 'dist/' + (path === '/' ? 'index' : path.slice(1)) + '.html';
+  const file = `dist${path}${path.endsWith('/') ? 'index' : ''}.html`;
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, html);
   console.log('Rendered', path, Buffer.byteLength(html), 'bytes');
