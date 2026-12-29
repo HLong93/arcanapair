@@ -148,20 +148,24 @@ describe('ArcanaPair compliance & data integrity audit', () => {
     expect(['waffo', 'paypal', 'creem', 'demo']).toContain(getCheckoutConfig().provider);
   });
 
-  it('ships required Cloudflare Pages, full 30-URL sitemap, SEO, and Google Fonts config files', () => {
-    // An explicit catch-all masks generated HTML. Pages has native SPA fallback without a root 404.
+  it('ships Cloudflare Pages with a real 404, 30 English URLs and two localized homes', () => {
+    // A root 404 disables the native Pages SPA fallback; never rewrite misses to the home page.
     expect(RAW_PROJECT_FILES['../../public/_redirects']).not.toMatch(/^\s*\/\*\s+\/index\.html\s+200/m);
-    expect(RAW_PROJECT_FILES['../../public/404.html']).toBeUndefined();
+    const missing = RAW_PROJECT_FILES['../../public/404.html'];
+    expect(missing).toContain('name="robots" content="noindex"');
+    expect(missing).not.toMatch(/<script|rel="canonical"|http-equiv="refresh"/i);
     expect(RAW_PROJECT_FILES['../../wrangler.toml']).toContain('pages_build_output_dir = "dist"');
     expect(RAW_PROJECT_FILES['../../public/robots.txt']).toContain('Sitemap:');
 
     const sitemap = RAW_PROJECT_FILES['../../public/sitemap.xml'] ?? '';
     const locs = Array.from(sitemap.matchAll(/<loc>(.*?)<\/loc>/g), (m) => m[1]);
-    expect(locs).toHaveLength(30);
-    expect(new Set(locs).size).toBe(30);
+    expect(locs).toHaveLength(32);
+    expect(new Set(locs).size).toBe(32);
 
     for (const route of [
       'https://arcanapair.com/',
+      'https://arcanapair.com/es/',
+      'https://arcanapair.com/de/',
       'https://arcanapair.com/compatibility',
       'https://arcanapair.com/karmic-tail',
       'https://arcanapair.com/child-matrix',

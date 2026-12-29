@@ -511,6 +511,8 @@ describe('4-Layer Deterministic Cross-Synthesis Engine (src/lib/synthesis.ts)', 
 describe('Dynamic SEO & JSON-LD Route Manager (src/lib/seo.ts)', () => {
   const staticRoutes = [
     '/',
+    '/es/',
+    '/de/',
     '/compatibility',
     '/karmic-tail',
     '/child-matrix',
@@ -578,6 +580,7 @@ describe('Dynamic SEO & JSON-LD Route Manager (src/lib/seo.ts)', () => {
       type: string;
       textContent: string;
       attrs: Record<string, string>;
+      remove: () => void;
       setAttribute: (k: string, v: string) => void;
     };
     const elements: FakeEl[] = [];
@@ -588,6 +591,7 @@ describe('Dynamic SEO & JSON-LD Route Manager (src/lib/seo.ts)', () => {
         type: '',
         textContent: '',
         attrs: {},
+        remove() { elements.splice(elements.indexOf(this), 1); },
         setAttribute(k: string, v: string) {
           this.attrs[k] = v;
         },
@@ -596,7 +600,10 @@ describe('Dynamic SEO & JSON-LD Route Manager (src/lib/seo.ts)', () => {
     };
     const fakeDocument = {
       title: '',
+      documentElement: { lang: 'en' },
+      getElementById: (id: string) => elements.find(el => el.id === id),
       head: {
+        querySelectorAll: () => elements.filter(el => el.attrs.rel === 'alternate'),
         appendChild(el: FakeEl) {
           elements.push(el);
           return el;
@@ -629,7 +636,14 @@ describe('Dynamic SEO & JSON-LD Route Manager (src/lib/seo.ts)', () => {
       const parsed1 = JSON.parse(script1!.textContent) as Record<string, unknown>[];
       expect(parsed1.map((s) => s['@type'])).toContain('FAQPage');
 
+      for (const lang of ['es', 'de', 'en']) {
+        applyRouteSeo(lang === 'en' ? '/' : `/${lang}/`);
+        expect(fakeDocument.documentElement.lang).toBe(lang);
+        expect(fakeDocument.head.querySelectorAll().map(el => el.attrs.hreflang)).toEqual(['en', 'es', 'de', 'x-default']);
+      }
       applyRouteSeo('/arcana/8');
+      expect(fakeDocument.documentElement.lang).toBe('en');
+      expect(fakeDocument.head.querySelectorAll()).toHaveLength(0);
       expect(elements.length).toBe(countAfterFirst);
       expect(fakeDocument.title).toContain('Justice');
       const canonical = elements.find((e) => e.tagName === 'LINK');

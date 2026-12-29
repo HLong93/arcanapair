@@ -1,11 +1,13 @@
 import { getCheckoutConfig, SKU_CATALOG } from '../lib/checkout';
 import { BrandMark, type AppRoute } from './Header';
+import { FooterLanguages } from './LanguageLinks';
 
 export interface FooterProps {
   onNavigate: (path: AppRoute) => void;
+  isHome: boolean;
 }
 
-export function Footer({ onNavigate }: FooterProps) {
+export function Footer({ onNavigate, isHome }: FooterProps) {
   const config = getCheckoutConfig();
   const supportEmail = config.supportEmail || 'hello@arcanapair.com';
 
@@ -136,6 +138,7 @@ export function Footer({ onNavigate }: FooterProps) {
           </div>
         </div>
 
+        {isHome && <FooterLanguages current="en" />}
         <div className="ap-footer-base">
           <span>
             Cultural numerology for reflection only. Not medical, legal, financial, or relationship-crisis advice.

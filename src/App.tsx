@@ -11,6 +11,9 @@ import { computeSoloMatrix, parseBirthDateIso } from './lib/matrix';
 import { parseInviteHash, type ParseInviteResult } from './lib/invite';
 import { reportPageView, trackEvent } from './lib/analytics';
 import { applyRouteSeo } from './lib/seo';
+import { homeLanguage, resolveRoute } from './lib/routes';
+import { LocalizedHome } from './pages/LocalizedHome';
+import { LocaleHint } from './components/LanguageLinks';
 import { listSavedCharts } from './lib/vault';
 import { Header, type AppRoute } from './components/Header';
 import { Footer } from './components/Footer';
@@ -65,28 +68,6 @@ const SavedChartsDrawer = lazy(() =>
 
 export type ExportInitialFormat = 'poster' | 'foil-card' | 'karmic-card' | 'vector-svg';
 
-function resolveRoute(pathname: string): AppRoute {
-  const clean = pathname.split('#')[0].split('?')[0].replace(/\/+$/, '') || '/';
-  if (clean === '/compatibility') return '/compatibility';
-  if (clean === '/karmic-tail') return '/karmic-tail';
-  if (clean === '/child-matrix') return '/child-matrix';
-  if (clean === '/arcana') return '/arcana';
-  if (clean === '/sample-report') return '/sample-report';
-  if (clean === '/methodology') return '/methodology';
-  if (clean === '/legal') return '/legal';
-
-  const arcanaMatch = /^\/arcana\/(\d+)$/.exec(clean);
-  if (arcanaMatch) {
-    const n = Number(arcanaMatch[1]);
-    if (Number.isInteger(n) && n >= 1 && n <= 22) {
-      return `/arcana/${n}` as AppRoute;
-    }
-    return '/arcana';
-  }
-
-  return '/';
-}
-
 function parseArcanaRouteNumber(route: AppRoute): ArcanaNumber | null {
   const match = /^\/arcana\/(\d+)$/.exec(route);
   if (!match) return null;
@@ -122,9 +103,28 @@ function RouteFallback() {
 }
 
 export default function App({ initialPath = '/' }: { initialPath?: string }) {
-  const [route, setRoute] = useState<AppRoute>(() =>
-    typeof window !== 'undefined' ? resolveRoute(window.location.pathname) : resolveRoute(initialPath)
+  const [route, setRoute] = useState(() =>
+    resolveRoute(typeof window !== 'undefined' ? window.location.pathname : initialPath)
   );
+  useEffect(() => {
+    const sync = () => setRoute(resolveRoute(window.location.pathname));
+    window.addEventListener('popstate', sync);
+    return () => window.removeEventListener('popstate', sync);
+  }, []);
+  useEffect(() => {
+    if (!route) return;
+    applyRouteSeo(route);
+    reportPageView(route);
+  }, [route]);
+
+  // Direct misses are served by Pages' 404.html, never by the calculator.
+  if (!route) return <main><h1>Page not found</h1><a href="/">ArcanaPair</a></main>;
+  const lang = homeLanguage(route);
+  if (lang && lang !== 'en') return <LocalizedHome lang={lang} />;
+  return <Atelier route={route} setRoute={setRoute} />;
+}
+
+function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRoute) => void }) {
   const [inviteState, setInviteState] = useState<ParseInviteResult>(() =>
     typeof window !== 'undefined' ? parseInviteHash(window.location.hash) : { status: 'none' }
   );
@@ -153,41 +153,26 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
   const [unlockVersion, setUnlockVersion] = useState(0);
   const [pairModeNonce, setPairModeNonce] = useState(0);
 
-  // Dynamic route SEO & JSON-LD manager on every route mount & navigation
   useEffect(() => {
-    applyRouteSeo(route);
-    reportPageView(route);
-  }, [route]);
-
-  useEffect(() => {
-    const onPopState = () => {
-      const nextRoute = resolveRoute(window.location.pathname);
-      setRoute(nextRoute);
-      applyRouteSeo(nextRoute);
-      setInviteState(parseInviteHash(window.location.hash));
-    };
-    const onHashChange = () => {
-      const next = parseInviteHash(window.location.hash);
-      setInviteState(next);
-    };
-    window.addEventListener('popstate', onPopState);
-    window.addEventListener('hashchange', onHashChange);
+    const syncInvite = () => setInviteState(parseInviteHash(window.location.hash));
+    window.addEventListener('popstate', syncInvite);
+    window.addEventListener('hashchange', syncInvite);
     return () => {
-      window.removeEventListener('popstate', onPopState);
-      window.removeEventListener('hashchange', onHashChange);
+      window.removeEventListener('popstate', syncInvite);
+      window.removeEventListener('hashchange', syncInvite);
     };
   }, []);
 
   const navigate = useCallback((path: AppRoute | string) => {
     const resolved = resolveRoute(path);
+    if (!resolved) return;
     if (window.location.pathname !== resolved) {
       window.history.pushState({}, '', resolved);
     }
     setRoute(resolved);
-    applyRouteSeo(resolved);
     setDrawerTarget(null);
     window.scrollTo({ top: 0, behavior: 'auto' });
-  }, []);
+  }, [setRoute]);
 
   const handleDismissInvite = useCallback(() => {
     setInviteState({ status: 'none' });
@@ -301,7 +286,8 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
         vaultCount={vaultCount}
       />
 
-      <main id="main-content" style={{ flex: 1 }}>
+      {route === '/' && <LocaleHint current="en" />}
+      <main id="main-content" tabIndex={-1} style={{ flex: 1 }}>
         {route === '/' && (
           <HomePage
             inviteState={inviteState}
@@ -382,7 +368,7 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
         )}
       </main>
 
-      <Footer onNavigate={navigate} />
+      <Footer onNavigate={navigate} isHome={route === '/'} />
 
       <Suspense fallback={null}>
         {drawerTarget && (

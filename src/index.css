@@ -140,17 +140,17 @@ body {
 }
 
 /* The header is fixed. The first choice sits below it, before the scrollable app. */
-body > aside[aria-label='Optional analytics']:first-child {
+html[lang='en'] body > aside.ap-analytics-choice:first-child {
   margin-top: calc(var(--header-height) + 12px) !important;
 }
-body:has(> aside[aria-label='Optional analytics']:first-child) .ap-page-stage {
+body:has(> aside.ap-analytics-choice:first-child) .ap-page-stage {
   padding-top: 1.5rem;
 }
-body:has([role='dialog'][aria-modal='true']:not([hidden]):not([aria-hidden='true'])) > aside[aria-label='Optional analytics'] {
+body:has([role='dialog'][aria-modal='true']:not([hidden]):not([aria-hidden='true'])) > aside.ap-analytics-choice {
   visibility: hidden;
 }
 @media print {
-  body > aside[aria-label='Optional analytics'] { display: none; }
+  body > aside.ap-analytics-choice { display: none; }
 }
 
 ::-webkit-scrollbar {

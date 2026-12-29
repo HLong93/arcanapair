@@ -1,4 +1,6 @@
 import { getArcana } from '../data/arcana';
+import { landings } from '../i18n/landings';
+import { homeLanguage, homePaths, resolveRoute, type HomeLanguage } from './routes';
 
 export const SITE_ORIGIN = 'https://arcanapair.com';
 export const SITE_NAME = 'ArcanaPair';
@@ -15,12 +17,12 @@ export interface RouteSeoMeta {
   jsonLd: Record<string, unknown>[];
 }
 
-function normalizePath(rawPathname: string): string {
-  const withoutHash = rawPathname.split('#')[0] ?? '/';
-  const withoutQuery = withoutHash.split('?')[0] ?? '/';
-  if (withoutQuery === '/' || withoutQuery === '') return '/';
-  const trimmed = withoutQuery.replace(/\/+$/, '');
-  return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+const homeAlternates = Object.entries({ ...homePaths, 'x-default': homePaths.en })
+  .map(([lang, path]) => ({ lang, href: SITE_ORIGIN + path }));
+
+export interface PageSeo extends RouteSeoMeta {
+  lang: HomeLanguage;
+  alternates: typeof homeAlternates;
 }
 
 function buildBreadcrumbs(items: ReadonlyArray<{ name: string; path: string }>): Record<string, unknown> {
@@ -75,8 +77,26 @@ function buildWebAppSchema(params: {
   };
 }
 
-export function getRouteSeo(pathname: string): RouteSeoMeta {
-  const path = normalizePath(pathname);
+export function getRouteSeo(pathname: string): PageSeo {
+  const path = resolveRoute(pathname);
+  if (!path) throw new Error('No SEO entry for unregistered route');
+  const lang = homeLanguage(path);
+  if (lang && lang !== 'en') {
+    const { title, description, faq } = landings[lang];
+    const canonical = SITE_ORIGIN + path;
+    return {
+      path, lang, title, description, canonical, alternates: homeAlternates,
+      ogTitle: title, ogDescription: description, ogImage: DEFAULT_OG_IMAGE,
+      jsonLd: [
+        { '@context': 'https://schema.org', '@type': 'WebPage', inLanguage: lang, name: title, description, url: canonical },
+        { ...buildFaqSchema(faq), inLanguage: lang },
+      ],
+    };
+  }
+  return { ...englishSeo(path), lang: 'en', alternates: lang ? homeAlternates : [] };
+}
+
+function englishSeo(path: string): RouteSeoMeta {
 
   const arcanaMatch = /^\/arcana\/(\d+)$/.exec(path);
   if (arcanaMatch) {
@@ -450,7 +470,7 @@ export function getRouteSeo(pathname: string): RouteSeoMeta {
     }
 
     default: {
-      return getRouteSeo('/');
+      throw new Error('Missing English SEO entry for ' + path);
     }
   }
 }
@@ -487,12 +507,22 @@ function upsertJsonLd(schemas: Record<string, unknown>[]): void {
   script.textContent = JSON.stringify(schemas.length === 1 ? schemas[0] : schemas);
 }
 
-export function applyRouteSeo(pathname: string): RouteSeoMeta {
+export function applyRouteSeo(pathname: string): PageSeo {
   const meta = getRouteSeo(pathname);
   if (typeof document === 'undefined' || !document.head) {
     return meta;
   }
 
+  document.documentElement.lang = meta.lang;
+  document.head.querySelectorAll('link[rel="alternate"][hreflang]').forEach(link => link.remove());
+  for (const { lang, href } of meta.alternates) {
+    const link = document.createElement('link');
+    link.setAttribute('rel', 'alternate');
+    link.setAttribute('hreflang', lang);
+    link.setAttribute('href', href);
+    document.head.appendChild(link);
+  }
+  document.getElementById('ap-base-jsonld')?.remove();
   document.title = meta.title;
   upsertMetaTag('name', 'description', meta.description);
   upsertCanonicalLink(meta.canonical);
