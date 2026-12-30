@@ -11,6 +11,7 @@ import { WaxSealSvg } from './WaxSealSvg';
 export type StaticAppRoute =
   | '/'
   | '/compatibility'
+  | '/2027-forecast/'
   | '/karmic-tail'
   | '/child-matrix'
   | '/arcana'
@@ -38,6 +39,7 @@ const PRIMARY_NAV_ITEMS: Array<{ path: StaticAppRoute; label: string }> = [
 ];
 
 const SECONDARY_MOBILE_ITEMS: Array<{ path: StaticAppRoute; label: string }> = [
+  { path: '/2027-forecast/', label: '2027 Year Card' },
   { path: '/sample-report', label: 'Sample Folio' },
   { path: '/methodology', label: 'Methodology' },
   { path: '/legal', label: 'Policies' },

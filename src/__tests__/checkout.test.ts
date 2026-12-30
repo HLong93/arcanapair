@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearTrackedEvents, getTrackedEvents, trackEvent } from '../lib/analytics';
+import { trapCheckoutTab } from '../lib/checkoutFocus';
 import {
   clearDemoUnlocks,
   getCheckoutConfig,
@@ -60,6 +61,36 @@ describe('checkout abstraction & privacy-safe analytics', () => {
     expect(SKU_CATALOG.family.anchorPriceUsd).toBe(49.95);
     expect(SKU_CATALOG.family.savingsLabel).toBe('Save $19.96');
     expect(SKU_CATALOG.family.badge).toBe('5-Chart Pass');
+  });
+
+  it('keeps Tab and Shift+Tab in Couples checkout instead of activating the background Family offer', () => {
+    const doc = { activeElement: { click: vi.fn() } };
+    const control = () => ({
+      click: vi.fn(), tabIndex: 0, closest: () => null, getClientRects: () => [{}],
+      focus() { doc.activeElement = this; },
+    });
+    const family = control(), close = control(), recovery = control(), pay = control();
+    const controls = [close, recovery, pay];
+    const dialog = { ownerDocument: doc, querySelectorAll: () => controls };
+    function press(key: string, shiftKey = false) {
+      const event = { key, shiftKey, currentTarget: dialog, preventDefault: vi.fn() };
+      trapCheckoutTab(event as unknown as Parameters<typeof trapCheckoutTab>[0]);
+      if (event.preventDefault.mock.calls.length) return;
+      if (key === 'Tab') family.focus(); // Next background offer in the original failure.
+      if (key === 'Enter') doc.activeElement.click();
+    }
+
+    press('Tab');
+    expect(doc.activeElement).toBe(close);
+    press('Tab', true);
+    expect(doc.activeElement).toBe(pay);
+    controls.pop(); // Billing removed the focused payment CTA.
+    press('Tab', true);
+    expect(doc.activeElement).toBe(recovery);
+    press('Tab');
+    press('Enter');
+    expect(close.click).toHaveBeenCalledOnce();
+    expect(family.click).not.toHaveBeenCalled();
   });
 
   it('defaults to demo mode when no provider checkout URLs are configured', () => {

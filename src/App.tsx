@@ -11,9 +11,11 @@ import { computeSoloMatrix, parseBirthDateIso } from './lib/matrix';
 import { parseInviteHash, type ParseInviteResult } from './lib/invite';
 import { reportPageView, trackEvent } from './lib/analytics';
 import { applyRouteSeo } from './lib/seo';
+import { FORECAST_PATH } from './data/forecast';
 import { listSavedCharts } from './lib/vault';
 import { Header, type AppRoute } from './components/Header';
 import { Footer } from './components/Footer';
+import { CheckoutDialog } from './components/CheckoutDialog';
 import type {FolioDraft, OpenEdition} from './lib/folio';
 import {useBilling} from './billing';
 import { HomePage, type ExternalVaultLoad } from './pages/HomePage';
@@ -21,6 +23,7 @@ import type { PosterEdition } from './lib/posterCanvas';
 import type { DateFields } from './components/DateInstrument';
 
 // Lazy-loaded non-home routes for <= 220 kB entry JS
+const ForecastPage = lazy(() => import('./pages/ForecastPage'));
 const CompatibilityPage = lazy(() =>
   import('./pages/CompatibilityPage').then((m) => ({ default: m.CompatibilityPage }))
 );
@@ -56,9 +59,6 @@ const InvitePanel = lazy(() =>
 const PosterExport = lazy(() =>
   import('./components/PosterExport').then((m) => ({ default: m.PosterExport }))
 );
-const CheckoutModal = lazy(() =>
-  import('./components/CheckoutModal').then((m) => ({ default: m.CheckoutModal }))
-);
 const SavedChartsDrawer = lazy(() =>
   import('./components/SavedChartsDrawer').then((m) => ({ default: m.SavedChartsDrawer }))
 );
@@ -67,6 +67,7 @@ export type ExportInitialFormat = 'poster' | 'foil-card' | 'karmic-card' | 'vect
 
 function resolveRoute(pathname: string): AppRoute {
   const clean = pathname.split('#')[0].split('?')[0].replace(/\/+$/, '') || '/';
+  if (`${clean}/` === FORECAST_PATH) return FORECAST_PATH;
   if (clean === '/compatibility') return '/compatibility';
   if (clean === '/karmic-tail') return '/karmic-tail';
   if (clean === '/child-matrix') return '/child-matrix';
@@ -324,6 +325,8 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
 
         {route !== '/' && (
           <RouteContent>
+            {route === FORECAST_PATH && <ForecastPage />}
+
             {route === '/compatibility' && (
               <CompatibilityPage
                 initialDateA={externalVaultLoad?.dateA}
@@ -420,17 +423,6 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
           />
         )}
 
-        {checkoutTarget && (
-          <CheckoutModal
-            sku={checkoutTarget.sku}
-            contextLabel={checkoutTarget.label}
-            draft={checkoutTarget.draft}
-            onClose={() => setCheckoutTarget(null)}
-            onUnlocked={handleUnlocked}
-            onSelectSample={() => navigate('/sample-report')}
-          />
-        )}
-
         {vaultOpen && (
           <SavedChartsDrawer
             open={vaultOpen}
@@ -443,6 +435,20 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
           />
         )}
       </Suspense>
+
+      {checkoutTarget && (
+        <CheckoutDialog
+          sku={checkoutTarget.sku}
+          contextLabel={checkoutTarget.label}
+          draft={checkoutTarget.draft}
+          onClose={() => setCheckoutTarget(null)}
+          onUnlocked={handleUnlocked}
+          onSelectSample={() => {
+            setCheckoutTarget(null);
+            navigate('/sample-report');
+          }}
+        />
+      )}
     </div>
   );
 }

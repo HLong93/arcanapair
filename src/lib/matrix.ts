@@ -435,20 +435,25 @@ export function findActiveAgePoint(
   return timeline[index];
 }
 
-export function computePersonalYear(
-  chart: MatrixChart,
-  targetYear: number,
-  birthDate?: Pick<BirthDateInput, 'year' | 'month' | 'day'>
-): PersonalYearCycle {
+// Calendar-year arithmetic needs only the two reduced vertices, not a full birth date.
+export function personalYearValues(valA: ArcanaNumber, valB: ArcanaNumber, targetYear: number) {
   if (!Number.isInteger(targetYear) || targetYear < 1) {
     throw new RangeError(`Target year must be a positive integer, received ${String(targetYear)}.`);
   }
 
   const universalYearArcana = reduce22(targetYear);
+  const rawSum = valA + valB + universalYearArcana;
+  return { universalYearArcana, rawSum, personalYearArcana: reduce22(rawSum) };
+}
+
+export function computePersonalYear(
+  chart: MatrixChart,
+  targetYear: number,
+  birthDate?: Pick<BirthDateInput, 'year' | 'month' | 'day'>
+): PersonalYearCycle {
   const valA = chart.nodes.A.value;
   const valB = chart.nodes.B.value;
-  const rawSum = valA + valB + universalYearArcana;
-  const personalYearArcana = reduce22(rawSum);
+  const { universalYearArcana, rawSum, personalYearArcana } = personalYearValues(valA, valB, targetYear);
 
   const formula =
     rawSum > 22

@@ -24,7 +24,7 @@ const analyticsTags = {
   },
 } as const;
 
-type SiteEventName = 'page_view' | 'task_start' | 'task_complete' | 'task_error' | 'export' | 'tool_job';
+type SiteEventName = 'page_view' | 'task_start' | 'task_complete' | 'task_error' | 'export' | 'tool_job' | 'cta_click';
 type SiteProps = Record<string, string | number | boolean>;
 type MeasurementWindow = Window & {
   __shipsiteEvents?: Array<{ name: string; path: string; at: string }>;
@@ -45,8 +45,9 @@ let pendingJob: SiteProps | undefined;
 function privacyAllowsMeasurement(): boolean {
   if (!allowed) return false;
   if (typeof navigator === 'undefined') return true;
-  return navigator.doNotTrack !== '1' &&
-    (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl !== true;
+  const nav = navigator as Navigator & { globalPrivacyControl?: boolean; msDoNotTrack?: string };
+  const legacy = typeof window !== 'undefined' && (window as Window & { doNotTrack?: string }).doNotTrack;
+  return !nav.globalPrivacyControl && ![nav.doNotTrack, nav.msDoNotTrack, legacy].some(v => /^(1|yes)$/i.test(String(v)));
 }
 
 function isProductionSite(): boolean {
@@ -54,7 +55,7 @@ function isProductionSite(): boolean {
     window.location.hostname === analyticsTags.plausible.domain;
 }
 
-function canReport(): boolean {
+export function canReport(): boolean {
   if (!import.meta.env.PROD || typeof window === 'undefined' || !privacyAllowsMeasurement()) return false;
   const host = window.location.hostname;
   return isProductionSite() || host === 'arcanapair.pages.dev' || host.endsWith('.arcanapair.pages.dev');
@@ -148,8 +149,11 @@ function siteProps(name: SiteEventName, input: SiteProps): SiteProps {
   if ((name === 'task_error' || name === 'tool_job') && input.reason === 'invalid_date') {
     props.reason = 'invalid_date';
   }
+  if (name === 'cta_click' && (input.operation === 'compatibility' || input.operation === 'sample-report')) {
+    props.operation = input.operation;
+  }
   if (name === 'export' && typeof input.format === 'string' &&
-      ['poster', 'foil-card', 'karmic-card', 'vector-svg', 'print'].includes(input.format)) {
+      ['poster', 'foil-card', 'karmic-card', 'vector-svg', 'print', 'year-card-text'].includes(input.format)) {
     props.format = input.format;
   }
   if (name === 'tool_job') {

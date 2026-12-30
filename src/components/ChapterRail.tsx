@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { playSwitchDetent } from '../lib/atelierAudio';
+import { useFunnel } from './useFunnel';
 
 export interface ChapterItem {
   id: string;
@@ -20,6 +21,7 @@ export interface ChapterRailProps {
 }
 
 export function ChapterRail({ chapters = HOME_CHAPTERS }: ChapterRailProps) {
+  const measure = useFunnel('page');
   const [activeId, setActiveId] = useState<string>(chapters[0]?.id ?? 'calculator-top');
 
   useEffect(() => {
@@ -71,7 +73,10 @@ export function ChapterRail({ chapters = HOME_CHAPTERS }: ChapterRailProps) {
             className={active ? 'ap-chapter-stop is-active' : 'ap-chapter-stop'}
             aria-label={`Jump to Act ${chapter.roman}, ${chapter.label}`}
             aria-current={active ? 'location' : undefined}
-            onClick={() => handleJump(chapter.id)}
+            onClick={event => {
+              if (event.isTrusted && chapter.id === 'act-editions') measure('nav_pricing_click');
+              handleJump(chapter.id);
+            }}
           >
             <span className="ap-chapter-tooltip" aria-hidden="true">
               {chapter.label}

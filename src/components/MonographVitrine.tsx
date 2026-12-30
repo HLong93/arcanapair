@@ -16,6 +16,8 @@ import { getArcana } from '../data/arcana';
 import { FIT_CHECK_COPY, TRUST_PILLARS } from '../data/workbook';
 import { playSwitchDetent } from '../lib/atelierAudio';
 import { InteractiveBookPreview } from './InteractiveBookPreview';
+import { UnlockTrust } from './UnlockTrust';
+import { useOffer } from './useFunnel';
 import { ArcanaSigil } from './ArcanaSigils';
 import { WaxSealSvg } from './WaxSealSvg';
 
@@ -23,6 +25,7 @@ export interface MonographVitrineProps {
   displayedChart: MatrixChart;
   soloChartA: MatrixChart;
   compatLabel: string;
+  pairResult: object | null;
   dossier: PersonalDossier;
   isPersonalUnlocked: boolean;
   isCouplesUnlocked: boolean;
@@ -35,6 +38,7 @@ export function MonographVitrine({
   displayedChart,
   soloChartA,
   compatLabel,
+  pairResult,
   dossier,
   isPersonalUnlocked,
   isCouplesUnlocked,
@@ -44,6 +48,7 @@ export function MonographVitrine({
 }: MonographVitrineProps) {
   const [expandedChapter, setExpandedChapter] = useState<number>(1);
   const coreEntry = getArcana(displayedChart.nodes.E.value);
+  const offer = useOffer('couples', pairResult ? 'result' : 'page', pairResult);
 
   return (
     <section className="ap-act-section no-print" aria-labelledby="editions-act-heading">
@@ -179,6 +184,7 @@ export function MonographVitrine({
                             <p style={{ fontSize: '0.9rem', color: 'var(--ivory-muted)', lineHeight: 1.58 }}>
                               {chapter.teaser}
                             </p>
+                            {!isPersonalUnlocked && <UnlockTrust />}
                             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.6rem' }}>
                               <span style={{ fontSize: '0.8rem', color: 'var(--gold)' }}>
                                 Included in Personal Folio ($9.99) &amp; Couples Edition ($19.99)
@@ -245,6 +251,7 @@ export function MonographVitrine({
                   </li>
                 ))}
               </ul>
+              {!isPersonalUnlocked && <UnlockTrust />}
             </div>
 
             <button
@@ -315,14 +322,21 @@ export function MonographVitrine({
               </ul>
             </div>
 
-            <button
-              type="button"
-              className="ap-btn ap-btn-wax"
-              style={{ width: '100%' }}
-              onClick={() => onOpenCheckout('couples', compatLabel)}
-            >
-              {isCouplesUnlocked ? 'View unlocked Couples Edition' : 'Unlock Couples Edition ($19.99)'}
-            </button>
+            <div>
+              {!isCouplesUnlocked && <UnlockTrust />}
+              <button
+                ref={offer.ref}
+                type="button"
+                className="ap-btn ap-btn-wax"
+                style={{ width: '100%' }}
+                onClick={event => {
+                  offer.onClick(event);
+                  onOpenCheckout('couples', compatLabel);
+                }}
+              >
+                {isCouplesUnlocked ? 'View unlocked Couples Edition' : 'Unlock Couples Edition ($19.99)'}
+              </button>
+            </div>
           </article>
         </div>
 
@@ -346,6 +360,7 @@ export function MonographVitrine({
             <p style={{ fontSize: '0.89rem', color: 'var(--ivory-muted)', lineHeight: 1.54 }}>
               Unlock complete monographs for up to 5 saved charts in your local Vault — partners, children, family, or close friends — complete with a printable Gift Keepsake Certificate.
             </p>
+            {!isFamilyUnlocked && <UnlockTrust />}
           </div>
 
           <div className="ap-family-pass-cta">

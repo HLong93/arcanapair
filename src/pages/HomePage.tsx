@@ -66,7 +66,8 @@ import {
   type DateFields,
 } from '../components/CommandDock';
 import { MobileCastingBar } from '../components/MobileCastingBar';
-import { SmartDateBar, clampInt } from '../components/DateInstrument';
+import { SAMPLE_PAIR, sameDate, SmartDateBar, clampInt } from '../components/DateInstrument';
+import { SamplePairButton } from '../components/SamplePairButton';
 import { WaxSealSvg } from '../components/WaxSealSvg';
 import type { AppRoute } from '../components/Header';
 import type { PosterEdition } from '../lib/posterCanvas';
@@ -136,6 +137,11 @@ export interface HomePageProps {
   onActiveChartChange?: (displayed: MatrixChart, soloA: MatrixChart, edition: PosterEdition) => void;
   unlockVersion: number;
   pairModeNonce?: number;
+}
+
+function hasUnconfirmedSample(draft?: FolioDraft | null) {
+  return !!draft && ((!draft.confirmedA && sameDate(draft.dateA, SAMPLE_PAIR.dateA)) ||
+    (!draft.confirmedB && !!draft.dateB && sameDate(draft.dateB, SAMPLE_PAIR.dateB)));
 }
 
 function parseFields(fields: DateFields) {
@@ -282,6 +288,8 @@ export function HomePage({
   const [editingPlacardName, setEditingPlacardName] = useState(false);
   const [justSavedToast, setJustSavedToast] = useState<string | null>(null);
   const [activePresetId, setActivePresetId] = useState<ArchivePreset['id'] | null>(null);
+  // A cleared/retyped example is still an example until explicitly confirmed.
+  const editingSamplePair = useRef(hasUnconfirmedSample(draft));
   const [hasSubmittedInvite, setHasSubmittedInvite] = useState(false);
   const [pairPlateTab, setPairPlateTab] = useState<'pair' | 'A' | 'B'>('pair');
   const [activeZone, setActiveZone] = useState<OrreryZone>('all');
@@ -322,6 +330,7 @@ export function HomePage({
   useEffect(() => {
     if (!externalVaultLoad) return;
     pendingCalculation.current = null;
+    editingSamplePair.current = hasUnconfirmedSample(externalVaultLoad.folio);
     setDateA(externalVaultLoad.dateA);
     setHasEditedA(externalVaultLoad.folio?.confirmedA ?? true);
     setConfirmedB(externalVaultLoad.folio?.confirmedB ?? !!externalVaultLoad.dateB);
@@ -494,6 +503,7 @@ export function HomePage({
   }, [mode, parsedA.valid, soloChartA, soloChartB]);
 
   const activeCompatChart = compatChartFromInvite ?? compatChartManual;
+  const pairInstance = useMemo(() => ({}), [parsedA.day, parsedA.month, parsedA.year, parsedB.day, parsedB.month, parsedB.year]);
   const displayedChart: MatrixChart = useMemo(() => {
     if (compatChartFromInvite) return compatChartFromInvite;
     if (mode === 'pair' && activeCompatChart) {
@@ -635,29 +645,35 @@ export function HomePage({
     finishChartTask();
   }, [compatChartFromInvite, compatChartManual, parsedA.valid, soloChartA, fallbackChart]);
 
-  const beginDateCalculation = (previous: DateFields, next: DateFields, otherValid: boolean) => {
-    if (previous.day === next.day && previous.month === next.month && previous.year === next.year) return;
+  const beginDateCalculation = (next: DateFields, otherValid: boolean) => {
     if (compatChartFromInvite || !parseFields(next).valid || !otherValid) return;
     pendingCalculation.current = mode;
     startChartTask();
   };
 
   const handleDateAChange = (next: DateFields) => {
-    beginDateCalculation(dateA, next, mode === 'solo' || parsedB.valid);
     setDateA(next);
-    setHasEditedA(true);
+    if (sameDate(dateA, next)) return;
+    const confirmed = !editingSamplePair.current || !sameDate(next, SAMPLE_PAIR.dateA);
+    setHasEditedA(confirmed);
     setActivePresetId(null);
+    if (!confirmed) return;
+    beginDateCalculation(next, mode === 'solo' || (confirmedB && parsedB.valid));
     if (parseFields(next).valid) {
-      trackEvent('chart_completed', { kind: 'solo' });
+      if (mode === 'solo') trackEvent('chart_completed', { kind: 'solo' });
+      else if (confirmedB && parsedB.valid) trackEvent('compat_completed', { source: 'manual_pair' });
     }
   };
 
   const handleDateBChange = (next: DateFields) => {
-    if (mode === 'pair') beginDateCalculation(dateB, next, parsedA.valid);
     setDateB(next);
-    setConfirmedB(true);
+    if (sameDate(dateB, next)) return;
+    const confirmed = !editingSamplePair.current || !sameDate(next, SAMPLE_PAIR.dateB);
+    setConfirmedB(confirmed);
     setActivePresetId(null);
-    if (parseFields(next).valid) {
+    if (!confirmed || mode !== 'pair') return;
+    beginDateCalculation(next, hasEditedA && parsedA.valid);
+    if (hasEditedA && parsedA.valid && parseFields(next).valid) {
       trackEvent('compat_completed', { source: 'manual_pair' });
     }
   };
@@ -726,16 +742,20 @@ export function HomePage({
   }, []);
 
   const handleSelectPreset = (preset: ArchivePreset) => {
+    editingSamplePair.current = preset.kind === 'pair';
     setActivePresetId(preset.id);
-    setHasEditedA(true);
+    setHasEditedA(preset.kind !== 'pair');
     setDateA(preset.dateA);
     setPulseNonce((n) => n + 1);
     if (preset.kind === 'pair' && preset.dateB) {
       setDateB(preset.dateB);
-      setConfirmedB(true);
+      setConfirmedB(false);
+      setPersistDraft(false);
       setMode('pair');
       setPairPlateTab('pair');
-      trackEvent('compat_completed', { source: 'preset_pair' });
+      setPairLens('shared');
+      setActiveZone('all');
+      setTourActive(false);
     } else {
       setMode('solo');
       setPairPlateTab('pair');
@@ -745,6 +765,7 @@ export function HomePage({
 
   const handleResetSolo = () => {
     playPlateReveal();
+    editingSamplePair.current = false;
     setDateA(DEFAULT_SOLO);
     setDateB(DEFAULT_PARTNER_B);
     setConfirmedB(false);
@@ -1103,6 +1124,8 @@ export function HomePage({
   }, [pairLens, fusionData]);
 
   const isAwaitingUnseal = Boolean(activeInvite && !compatChartFromInvite);
+  const demo = !activeInvite && mode === 'pair' && pairPlateTab === 'pair' && activePresetId === 'pair'
+    ? COMPATIBILITY_DATA[displayedChart.nodes.E.value] : null;
 
   const heroSubtitleLine = isAwaitingUnseal
     ? 'Rule v1.1 — Awaiting Partner B'
@@ -1336,6 +1359,10 @@ export function HomePage({
 
           {!isAwaitingUnseal && (
             <div className="ap-hero-placard-actions no-print">
+              {!activeInvite && (
+                <SamplePairButton variant="placard" onTry={() => handleSelectPreset(SAMPLE_PAIR)} />
+              )}
+
               <button
                 type="button"
                 className="ap-hero-meta-pill"
@@ -1427,7 +1454,8 @@ export function HomePage({
         </div>
 
         {/* Two-Artifact Open Celestial Stage */}
-        <div className="ap-hero-stage">
+        <div id="pair-preview" className="ap-hero-stage" tabIndex={-1} role="region"
+          aria-label={demo ? 'Fictional couple compatibility matrix and reading' : 'Live matrix'}>
           <div className="ap-hero-orrery-col">
             <div className="ap-orrery-frame">
               <OrreryAstrolabe
@@ -1510,6 +1538,57 @@ export function HomePage({
                   Dismiss invitation
                 </button>
               </form>
+            ) : demo ? (
+              <div className="ap-demo-reading">
+                <div className="ap-demo-reading-head">
+                  <WaxSealSvg size={48} variant="crimson" monogram={coreEntry.roman} />
+                  <div className="ap-demo-reading-title">
+                    <div className="ap-demo-badge-row">
+                      <span className="ap-demo-specimen-tag">Fictional specimen</span>
+                      <span className="ap-demo-center-chip tabular">
+                        Center {coreEntry.roman} — {coreEntry.title}
+                      </span>
+                    </div>
+                    <h2>{demo.unionTitle}</h2>
+                    <span className="ap-demo-pair-names">{SAMPLE_PAIR.label}</span>
+                  </div>
+                </div>
+
+                <div className="ap-demo-ledger">
+                  <div className="ap-demo-ledger-row">
+                    <span className="ap-demo-row-label">Shared center {coreEntry.roman}</span>
+                    <p>{demo.gift}</p>
+                  </div>
+                  <div className="ap-demo-ledger-row is-friction">
+                    <span className="ap-demo-row-label">Where they clash</span>
+                    <p>{demo.friction}</p>
+                  </div>
+                </div>
+
+                <blockquote className="ap-demo-cue">
+                  <span className="ap-demo-cue-label">Table question</span>
+                  <p>{demo.communicationCue}</p>
+                </blockquote>
+
+                <div className="ap-demo-actions">
+                  <button
+                    type="button"
+                    className="ap-hairline-link"
+                    onClick={() =>
+                      document.getElementById('act-fusion')?.scrollIntoView({ block: 'start' })
+                    }
+                  >
+                    Explore their pair reading <ArrowUpRight size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    className="ap-demo-math-btn"
+                    onClick={() => onInspectNode(displayedChart, 'E')}
+                  >
+                    Inspect Center {coreEntry.roman} math
+                  </button>
+                </div>
+              </div>
             ) : (
               <>
                 <div className="ap-hero-card-halo">
@@ -2143,6 +2222,7 @@ export function HomePage({
             displayedChart={displayedChart}
             soloChartA={soloChartA}
             compatLabel={(activeCompatChart ?? fusionData.compat).label}
+            pairResult={compatChartManual && hasEditedA && confirmedB && !activeInvite ? pairInstance : null}
             dossier={personalDossier}
             isPersonalUnlocked={isPersonalUnlocked}
             isCouplesUnlocked={isCouplesUnlocked}

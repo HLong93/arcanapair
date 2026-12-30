@@ -88,6 +88,19 @@ describe('anonymous site measurement', () => {
     expect(events[5].props).toEqual({ format: 'vector-svg' });
   });
 
+  it('only forwards allowlisted forecast actions, not input values or derived cards', async () => {
+    const { fetchMock, gtag } = browser();
+    const { reportPageView, track } = await import('../lib/analytics');
+    reportPageView('/2027-forecast/');
+    const privateFields = { month: 2, day: 29, card: 6, summary: 'private' };
+    track('export', { ...privateFields, format: 'year-card-text' });
+    track('cta_click', { ...privateFields, operation: 'sample-report' });
+    track('cta_click', { operation: 'private' });
+    const expected = [{ format: 'year-card-text' }, { operation: 'sample-report' }, {}];
+    expect(fetchMock.mock.calls.slice(1).map(([, options]) => JSON.parse(options.body).props)).toEqual(expected);
+    expect(gtag.mock.calls.map(([, , props]) => props)).toEqual(expected);
+  });
+
   it('does not activate production loaders on other hosts or development builds', async () => {
     const { scripts, fetchMock } = browser('unrelated.example');
     const { initializeAnalytics, reportPageView } = await import('../lib/analytics');

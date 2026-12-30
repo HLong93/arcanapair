@@ -2,6 +2,8 @@ import {useBilling, checkout, refreshBilling} from '../billing';
 import {saveDraft} from '../lib/handoff';
 import type {FolioDraft} from '../lib/folio';
 import {trackEvent} from '../lib/analytics';
+import { UnlockTrust } from './UnlockTrust';
+import { useOffer } from './useFunnel';
 import { useEffect, useMemo, useState } from 'react';
 import { Check, ExternalLink, Gift, ShieldCheck, X } from 'lucide-react';
 import type { CheckoutSku } from '../types/matrix';
@@ -15,7 +17,7 @@ import { WaxSealSvg } from './WaxSealSvg';
 import { ArcanaSigil } from './ArcanaSigils';
 
 export interface CheckoutModalProps {
-  sku: CheckoutSku | null;
+  sku: CheckoutSku;
   draft: FolioDraft;
   contextLabel?: string;
   onClose: () => void;
@@ -32,23 +34,16 @@ export function CheckoutModal({
   onSelectSample,
 }: CheckoutModalProps) {
   const billing = useBilling();
+  const offer = useOffer(sku, 'panel', sku);
   const [giftConfirmed, setGiftConfirmed] = useState(false);
 
   useEffect(() => {
     setGiftConfirmed(false);
-    if (!sku) return;
     if (import.meta.env.DEV) startCheckout(sku, contextLabel);
     else trackEvent('checkout_opened', {sku, provider:'waffo', mode:'redirect'});
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [sku, contextLabel, onClose]);
+  }, [sku, contextLabel]);
 
   const config = useMemo(() => getCheckoutConfig(), [sku]);
-
-  if (!sku) return null;
 
   const item = SKU_CATALOG[sku];
   const isCouples = sku === 'couples';
@@ -70,19 +65,7 @@ export function CheckoutModal({
   };
 
   return (
-    <div
-      className="ap-backdrop is-centered no-print"
-      role="presentation"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div
-        className="ap-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="checkout-modal-title"
-      >
+    <>
         <div className="ap-dialog-head">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
             {isCouples ? (
@@ -123,44 +106,35 @@ export function CheckoutModal({
           </button>
         </div>
 
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'baseline',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: '0.85rem 1rem',
-            padding: '0.95rem 1.05rem',
-            borderRadius: '10px',
-            background: 'rgba(6, 11, 10, 0.85)',
-            border: '1px solid var(--gold-hairline-strong)',
-          }}
-        >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-            <span style={{ fontSize: '0.92rem', color: 'var(--ivory)', fontWeight: 500 }}>
-              One-time collector purchase — never auto-renews
-            </span>
-            <span
-              style={{
-                fontSize: '0.8rem',
-                color: 'var(--emerald-glow)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.35rem',
-              }}
-            >
-              <ShieldCheck size={14} strokeWidth={1.8} />
-              Covered by our 7-day refund policy
-            </span>
+        <div className="ap-checkout-price-card">
+          <div className="ap-checkout-price-top">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.22rem' }}>
+              <span className="font-display" style={{ fontSize: '1.08rem', color: 'var(--ivory)', fontStyle: 'italic' }}>
+                Collector archival edition
+              </span>
+              <span
+                style={{
+                  fontSize: '0.82rem',
+                  color: 'var(--emerald-glow)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                }}
+              >
+                <ShieldCheck size={14} strokeWidth={1.8} />
+                Covered by our 7-day refund policy
+              </span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem' }}>
+              {item.anchorPriceUsd && (
+                <span className="ap-price-anchor tabular">${item.anchorPriceUsd.toFixed(2)}</span>
+              )}
+              <strong className="ap-edition-price" style={{ color: 'var(--gold-bright)' }}>
+                {item.formattedPrice}
+              </strong>
+            </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem' }}>
-            {item.anchorPriceUsd && (
-              <span className="ap-price-anchor tabular">${item.anchorPriceUsd.toFixed(2)}</span>
-            )}
-            <strong className="ap-edition-price" style={{ color: 'var(--gold-bright)' }}>
-              {item.formattedPrice}
-            </strong>
-          </div>
+          <UnlockTrust />
         </div>
 
         <ul className="ap-edition-list" style={{ color: 'var(--ivory)' }}>
@@ -198,9 +172,12 @@ export function CheckoutModal({
         ) : billing.returning ? (
           <button type="button" className="ap-btn ap-btn-wax" onClick={refreshBilling}>Check pending payment</button>
         ) : billing.products.includes(sku) ? (
-          <button type="button" className="ap-btn ap-btn-wax" disabled={billing.opening}
-            onClick={() => void checkout(sku, () => saveDraft(draft))}>
-            {billing.opening ? 'Opening secure checkout…' : 'Continue to Waffo for ' + item.formattedPrice}
+          <button ref={offer.ref} type="button" className="ap-btn ap-btn-wax" disabled={billing.opening}
+            onClick={event => {
+              offer.onClick(event);
+              void checkout(sku, () => saveDraft(draft));
+            }}>
+            {billing.opening ? 'Opening secure checkout…' : `Continue to Waffo for ${item.formattedPrice} — ${item.title}`}
           </button>
         ) : !import.meta.env.DEV ? (
           <div role="status">
@@ -264,10 +241,7 @@ export function CheckoutModal({
               <button
                 type="button"
                 className="ap-btn ap-btn-brass"
-                onClick={() => {
-                  onClose();
-                  onSelectSample();
-                }}
+                onClick={onSelectSample}
               >
                 Inspect sample monograph
               </button>
@@ -285,8 +259,7 @@ export function CheckoutModal({
         >
           Cultural numerology and self-reflection digital edition. Not predictive, medical, legal, or financial advice.
         </p>
-      </div>
-    </div>
+    </>
   );
 }
 

@@ -113,6 +113,9 @@ export function PersonalYearCard({
           <p style={{ fontSize: '0.94rem', color: 'var(--ivory-muted)', lineHeight: 1.62 }}>
             {personalEntry.annualTheme}
           </p>
+          <a className="ap-hairline-link no-print" href="/2027-forecast/">
+            Explore your 2027 year card and monthly prompts
+          </a>
 
           <div className="ap-v3-inlay" style={{ display: 'flex', flexDirection: 'column', gap: '0.32rem' }}>
             <strong style={{ fontSize: '0.82rem', color: 'var(--gold-bright)' }}>
