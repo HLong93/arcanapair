@@ -80,6 +80,11 @@ for (const { path, entry } of entries) {
   replaceOnce(/<script id="ap-base-jsonld"[\s\S]*?<\/script>/g,
     '<script id="ap-route-jsonld" type="application/ld+json">' + schemas + '</script>');
   replaceOnce(/<div id="root"><\/div>/g, '<div id="root">' + body + '</div>');
+  // HLO-548: German /de/ pages must never trigger external Google Fonts requests.
+  if (meta.lang === 'de') {
+    html = html.replace(/\s*<link\b[^>]*fonts\.(?:googleapis|gstatic)\.com[^>]*>\s*/gi, '\n    ');
+    assert.doesNotMatch(html, /fonts\.googleapis\.com|fonts\.gstatic\.com/i, path + ' must not load external Google Fonts');
+  }
   assert.equal((html.match(/<link rel="alternate"/g) ?? []).length, expected.length, path);
   if (meta.lang !== 'en') {
     assert.equal((body.match(/<details><summary>/g) ?? []).length, 8, path + ' needs eight FAQs');
