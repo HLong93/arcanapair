@@ -4475,6 +4475,337 @@ button.ap-eq-pill:hover {
   gap: 1.1rem;
 }
 
+/* Arcana Library Two-Path Atelier Chooser (HLO-600) */
+.ap-arcana-chooser {
+  display: grid;
+  grid-template-columns: minmax(0, 1.32fr) minmax(0, 0.92fr);
+  gap: 1.25rem;
+  align-items: stretch;
+}
+
+.ap-arcana-path-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+  padding: clamp(1.25rem, 2.4vw, 1.85rem);
+  min-width: 0;
+  border-color: rgba(217, 179, 114, 0.34);
+  background:
+    radial-gradient(ellipse 75% 55% at 88% 0%, rgba(217, 179, 114, 0.085) 0%, transparent 70%),
+    linear-gradient(168deg, rgba(14, 24, 20, 0.92) 0%, rgba(7, 13, 11, 0.97) 100%);
+}
+
+.ap-arcana-path-card.is-calculate {
+  background:
+    radial-gradient(ellipse 78% 60% at 15% 0%, rgba(106, 194, 168, 0.08) 0%, transparent 68%),
+    radial-gradient(ellipse 70% 55% at 90% 100%, rgba(217, 179, 114, 0.075) 0%, transparent 70%),
+    linear-gradient(168deg, rgba(13, 23, 20, 0.92) 0%, rgba(7, 13, 11, 0.97) 100%);
+}
+
+.ap-arcana-path-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.ap-arcana-path-kicker {
+  font-size: 0.82rem;
+  color: var(--ivory-subtle);
+  letter-spacing: 0.02em;
+}
+
+.ap-arcana-path-title {
+  font-size: clamp(1.55rem, 2.2vw, 2rem);
+  color: var(--ivory);
+  line-height: 1.14;
+}
+
+.ap-arcana-lookup-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.48rem;
+}
+
+.ap-arcana-input-label {
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--gold-bright);
+}
+
+.ap-arcana-input-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.55rem;
+}
+
+.ap-arcana-number-input {
+  flex: 1 1 160px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.58rem 0.9rem;
+  border-radius: 9px;
+  border: 1px solid rgba(217, 179, 114, 0.42);
+  background: rgba(5, 10, 8, 0.92);
+  color: var(--ivory);
+  font-family: var(--font-sans);
+  font-size: 1.05rem;
+  box-shadow: var(--shadow-well);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.ap-arcana-number-input::placeholder {
+  color: var(--ivory-subtle);
+}
+
+.ap-arcana-number-input:focus {
+  outline: none;
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 0 3px rgba(217, 179, 114, 0.16);
+}
+
+.ap-arcana-number-input[aria-invalid='true'] {
+  border-color: #e58558;
+}
+
+.ap-arcana-lookup-error {
+  font-size: 0.88rem;
+  color: #ffb492;
+  line-height: 1.45;
+}
+
+.ap-arcana-quickstrip-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+
+.ap-arcana-quickstrip-label {
+  font-size: 0.8rem;
+  color: var(--ivory-subtle);
+}
+
+.ap-arcana-quickstrip {
+  display: grid;
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+  gap: 0.34rem;
+}
+
+.ap-arcana-quicknum {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0.2rem;
+  border-radius: 8px;
+  border: 1px solid rgba(217, 179, 114, 0.24);
+  background: rgba(7, 13, 11, 0.84);
+  color: var(--ivory-muted);
+  font-family: var(--font-lapidary);
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+}
+
+.ap-arcana-quicknum:hover {
+  border-color: rgba(217, 179, 114, 0.65);
+  background: rgba(24, 38, 33, 0.9);
+  color: var(--gold-bright);
+}
+
+.ap-arcana-quicknum.is-active {
+  border-color: var(--gold-bright);
+  background: rgba(217, 179, 114, 0.22);
+  color: var(--gold-bright);
+  box-shadow: 0 0 0 1px rgba(242, 217, 162, 0.32);
+}
+
+.ap-arcana-preview-slot {
+  margin-top: 0.1rem;
+}
+
+.ap-arcana-preview-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  padding: 1.05rem 1.15rem;
+  border-radius: 12px;
+  border: 1px solid rgba(217, 179, 114, 0.42);
+  background:
+    radial-gradient(ellipse 70% 60% at 12% 0%, rgba(217, 179, 114, 0.11) 0%, transparent 70%),
+    rgba(6, 12, 10, 0.92);
+}
+
+.ap-arcana-preview-top {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.ap-arcana-preview-sigil {
+  flex: 0 0 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 1px solid rgba(217, 179, 114, 0.44);
+  background: radial-gradient(circle at 34% 30%, #1a2d27 0%, #08100d 82%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ap-arcana-preview-heading {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.ap-arcana-preview-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.38rem;
+}
+
+.ap-arcana-preview-title {
+  font-size: clamp(1.32rem, 1.8vw, 1.62rem);
+  color: var(--gold-bright);
+  line-height: 1.18;
+}
+
+.ap-arcana-preview-keyword {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1rem;
+  color: var(--gold);
+}
+
+.ap-arcana-preview-essence {
+  font-size: 0.92rem;
+  color: var(--ivory);
+  line-height: 1.58;
+}
+
+.ap-arcana-preview-positions {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 9px;
+  border: 1px solid rgba(106, 194, 168, 0.28);
+  background: rgba(32, 74, 63, 0.16);
+  font-size: 0.85rem;
+  color: var(--ivory-muted);
+  line-height: 1.5;
+}
+
+.ap-arcana-preview-positions svg {
+  flex-shrink: 0;
+  margin-top: 0.18rem;
+  color: var(--emerald-glow);
+}
+
+.ap-arcana-preview-positions strong {
+  color: var(--ivory);
+}
+
+.ap-arcana-preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.ap-arcana-preview-hint {
+  padding: 0.9rem 1rem;
+  border-radius: 10px;
+  border: 1px dashed rgba(217, 179, 114, 0.26);
+  background: rgba(6, 11, 10, 0.56);
+  font-size: 0.88rem;
+  color: var(--ivory-subtle);
+  line-height: 1.55;
+}
+
+.ap-arcana-calc-lead {
+  font-family: var(--font-display);
+  font-size: 1.24rem;
+  color: var(--gold-bright);
+  line-height: 1.32;
+}
+
+.ap-arcana-calc-body {
+  font-size: 0.93rem;
+  color: var(--ivory-muted);
+  line-height: 1.6;
+}
+
+.ap-arcana-calc-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 0.15rem;
+}
+
+.ap-arcana-secondary-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.35rem;
+  align-items: center;
+  padding-top: 0.35rem;
+}
+
+.ap-arcana-secondary-links .ap-hairline-link {
+  font-size: 0.9rem;
+  color: var(--ivory);
+  text-decoration: none;
+  min-height: 36px;
+}
+
+.ap-arcana-secondary-links .ap-hairline-link:hover {
+  color: var(--gold-bright);
+  border-bottom-color: var(--gold-bright);
+}
+
+.ap-arcana-disclosure {
+  margin-top: auto;
+  padding-top: 0.85rem;
+  border-top: 1px solid rgba(217, 179, 114, 0.16);
+  font-size: 0.82rem;
+  color: var(--ivory-subtle);
+  line-height: 1.52;
+}
+
+.ap-arcana-browse-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+}
+
+@media (max-width: 960px) {
+  .ap-arcana-chooser {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .ap-arcana-quickstrip {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .ap-arcana-quicknum {
+    min-height: 40px;
+  }
+
+  .ap-arcana-preview-actions .ap-btn,
+  .ap-arcana-calc-cta-row .ap-btn {
+    width: 100%;
+    white-space: normal;
+  }
+}
+
 .ap-arcana-plate-card {
   display: flex;
   flex-direction: column;

@@ -128,4 +128,22 @@ describe('Pages route and cache boundaries', () => {
     open.mockRejectedValueOnce(new Error('offline'));
     expect((await fetch('/')).status).toBe(200);
   });
+
+  it('passes static brand SVG and press PNG assets through with HTTP 200 and intact MIME types', async () => {
+    const { fetch, next, open } = setup();
+    next.mockResolvedValueOnce(
+      new Response('<svg></svg>', { status: 200, headers: { 'Content-Type': 'image/svg+xml' } }),
+    );
+    const logo = await fetch('/brand/logo.svg');
+    expect(logo.status).toBe(200);
+    expect(logo.headers.get('Content-Type')).toBe('image/svg+xml');
+
+    next.mockResolvedValueOnce(
+      new Response(new Uint8Array([137, 80, 78, 71]), { status: 200, headers: { 'Content-Type': 'image/png' } }),
+    );
+    const shot = await fetch('/press/arcanapair-home.png');
+    expect(shot.status).toBe(200);
+    expect(shot.headers.get('Content-Type')).toBe('image/png');
+    expect(open).not.toHaveBeenCalled();
+  });
 });
