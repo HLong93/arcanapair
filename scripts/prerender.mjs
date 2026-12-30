@@ -1,4 +1,5 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { dirname } from 'node:path';
 import { text } from 'node:stream/consumers';
 import assert from 'node:assert/strict';
@@ -24,6 +25,8 @@ const escape = value => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
 // A flat file keeps the extensionless URL used by the app and its sitemap.
 const sitemap = await readFile('dist/sitemap.xml', 'utf8');
 const paths = [...sitemap.matchAll(/<loc>https:\/\/arcanapair\.com(\/[^<]*)<\/loc>/g)].map(match => match[1]);
+const headers = await readFile('dist/_headers');
+const pages = {};
 const interactive = new Set(['/', '/compatibility', '/karmic-tail', '/child-matrix']);
 for (const path of interactive) assert.ok(paths.includes(path), 'Missing page ' + path);
 for (const path of paths) {
@@ -65,5 +68,15 @@ for (const path of paths) {
   const file = 'dist/' + (path === '/' ? 'index' : path.slice(1)) + '.html';
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, html);
+  // Changing either the HTML or its security policy invalidates the edge entry.
+  pages[path] = createHash('sha256').update(headers).update(html).digest('hex');
   console.log('Rendered', path, Buffer.byteLength(html), 'bytes');
 }
+
+// Bundle only the exact prerendered paths and fingerprinted Vite outputs with Functions.
+const assets = (await readdir('dist/assets'))
+  .filter(name => /-[\w-]{8}\.(?:js|css)$/.test(name))
+  .map(name => '/assets/' + name);
+assert.ok(assets.length > 0, 'Missing versioned assets');
+await mkdir('edge', { recursive: true });
+await writeFile('edge/manifest.json', JSON.stringify({ pages, assets }));

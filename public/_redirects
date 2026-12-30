@@ -1,1 +1,2 @@
-# Cloudflare Pages serves matching .html files, then falls back to the SPA.
+# Pages resolves prerendered .html files and serves the root 404.html on misses.
+# Numeric aliases are handled by Functions, not a wildcard rewrite.

@@ -29,11 +29,20 @@ test('guest, checkout gate, order isolation, cross-device recovery, refunds and 
  const env={DB:db,WAFFO_PRIVATE_KEY:'test',WAFFO_CHECKOUT:JSON.stringify({origin,mode:'prod',store:'store',merchant:'m',webhookVerified:true,open:true,products:{[sku]:'PROD_example'}})}
  const request=(route,cookie='',body,from=origin)=>payment(new Request(origin+'/api/pay/'+route,{headers:{origin:from,cookie,'Content-Type':'application/json'},method:body?'POST':'GET',body:JSON.stringify(body)}),env)
  const plan=async c=>(await request('plan',c)).json()
+ for (const route of ['nested/plan','extra/status','unknown/checkout','extra/webhook']) {
+   const miss=await request(route)
+   assert.equal(miss.status,404)
+   assert.equal(miss.headers.get('Cache-Control'),'private, no-store')
+ }
  const guest=await plan()
  assert.equal(guest.ready,true)
  assert.equal(guest.account,null)
  const page=await request('account?sku='+sku)
  assert.equal(page.status,200)
+ assert.equal(page.headers.get('Cache-Control'),'private, no-store')
+ const privacy=await request('privacy')
+ assert.equal(privacy.status,200)
+ assert.equal(privacy.headers.get('Cache-Control'),'private, no-store')
  assert.match(await page.text(),/google.accounts.id.initialize/)
  assert.equal((await request('checkout','',{sku})).status,401)
  assert.equal((await request('login',page.headers.get('set-cookie').split(';')[0],{credential:'invalid'})).status,401)
