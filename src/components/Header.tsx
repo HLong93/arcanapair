@@ -8,18 +8,8 @@ import {
 } from '../lib/atelierAudio';
 import { WaxSealSvg } from './WaxSealSvg';
 
-export type StaticAppRoute =
-  | '/'
-  | '/compatibility'
-  | '/2027-forecast/'
-  | '/karmic-tail'
-  | '/child-matrix'
-  | '/arcana'
-  | '/sample-report'
-  | '/methodology'
-  | '/legal';
-
-export type AppRoute = StaticAppRoute | `/arcana/${number}`;
+import type { AppRoute, StaticAppRoute } from '../lib/routes';
+export type { AppRoute, StaticAppRoute } from '../lib/routes';
 
 export interface HeaderProps {
   currentPath: AppRoute;
@@ -42,6 +32,8 @@ const SECONDARY_MOBILE_ITEMS: Array<{ path: StaticAppRoute; label: string }> = [
   { path: '/2027-forecast/', label: '2027 Year Card' },
   { path: '/sample-report', label: 'Sample Folio' },
   { path: '/methodology', label: 'Methodology' },
+  { path: '/for-couples/', label: 'For couples' },
+  { path: '/help/', label: 'Help Center' },
   { path: '/legal', label: 'Policies' },
 ];
 

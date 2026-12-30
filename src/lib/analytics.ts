@@ -16,6 +16,9 @@ export interface AnalyticsRecord {
 }
 
 import type { AppRoute } from '../components/Header';
+import type { LocalizedLanguage } from '../i18n/landings';
+
+type MeasuredRoute = AppRoute | LocalizedLanguage['path'];
 
 const analyticsTags = {
   plausible: {
@@ -24,7 +27,7 @@ const analyticsTags = {
   },
 } as const;
 
-type SiteEventName = 'page_view' | 'task_start' | 'task_complete' | 'task_error' | 'export' | 'tool_job' | 'cta_click';
+type SiteEventName = 'page_view' | 'cta_click' | 'task_start' | 'task_complete' | 'task_error' | 'export' | 'tool_job';
 type SiteProps = Record<string, string | number | boolean>;
 type MeasurementWindow = Window & {
   __shipsiteEvents?: Array<{ name: string; path: string; at: string }>;
@@ -35,8 +38,8 @@ type MeasurementWindow = Window & {
 
 let initialized = false;
 let allowed = true;
-let currentRoute: AppRoute | undefined;
-let lastReportedRoute: AppRoute | undefined;
+let currentRoute: MeasuredRoute | undefined;
+let lastReportedRoute: MeasuredRoute | undefined;
 let firstRoute = true;
 let taskStartedAt: number | undefined;
 let hasStarted = false;
@@ -121,7 +124,7 @@ function entranceProps(): SiteProps {
   return props;
 }
 
-export function reportPageView(route: AppRoute): void {
+export function reportPageView(route: MeasuredRoute): void {
   if (currentRoute !== route) {
     if (currentRoute) finishToolJob('leave');
     currentRoute = route;
@@ -135,6 +138,14 @@ export function reportPageView(route: AppRoute): void {
   track('page_view', props);
 }
 
+const VERSION_ID_PATTERN = /^ver_[a-zA-Z0-9_.-]{1,76}$/;
+
+function documentVersionId(): string | undefined {
+  if (typeof document === 'undefined') return undefined;
+  const raw = document.documentElement?.dataset?.shipsiteVersionId;
+  return typeof raw === 'string' && VERSION_ID_PATTERN.test(raw) ? raw : undefined;
+}
+
 // Only explicit, non-identifying measurement fields cross the network boundary.
 function siteProps(name: SiteEventName, input: SiteProps): SiteProps {
   const props: SiteProps = {};
@@ -144,6 +155,9 @@ function siteProps(name: SiteEventName, input: SiteProps): SiteProps {
       const value = input[key];
       if (typeof value === 'string' && /^[a-z0-9_.-]{1,80}$/i.test(value)) props[key] = value;
     }
+  }
+  if (name === 'cta_click' && (input.placement === 'hero' || input.placement === 'closing')) {
+    props.placement = input.placement;
   }
   if (name === 'task_start' && input.retry === true) props.retry = true;
   if ((name === 'task_error' || name === 'tool_job') && input.reason === 'invalid_date') {
@@ -165,8 +179,12 @@ function siteProps(name: SiteEventName, input: SiteProps): SiteProps {
     }
   }
   if (input.probe === 1) props.probe = 1;
-  if (typeof input.site_version_id === 'string' && /^[a-z0-9_.-]{1,80}$/i.test(input.site_version_id)) {
-    props.site_version_id = input.site_version_id;
+  const versionId =
+    typeof input.site_version_id === 'string' && /^[a-z0-9_.-]{1,80}$/i.test(input.site_version_id)
+      ? input.site_version_id
+      : documentVersionId();
+  if (versionId) {
+    props.site_version_id = versionId;
   }
   return props;
 }

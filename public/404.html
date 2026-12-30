@@ -8,11 +8,12 @@
     <link rel="icon" href="/favicon.svg" />
     <style>
       body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #101a17; color: #f5f0e6; }
-      main { padding: 2rem; max-width: 32rem; font: 1.1rem/1.6 Georgia, serif; }
+      main { padding: 2rem; max-width: 34rem; font: 1.1rem/1.6 Georgia, serif; }
       small { font: .8rem system-ui, sans-serif; letter-spacing: .18em; text-transform: uppercase; }
       h1 { font-weight: normal; line-height: 1.15; font-size: clamp(2.4rem, 7vw, 4rem); margin: .5em 0; }
       a, small { color: #e7c787; }
       a { display: inline-block; padding: .65rem 0; margin-right: 1.5rem; text-underline-offset: .25em; }
+      @media print { body, a, small { background: white; color: black; } }
     </style>
   </head>
   <body>
@@ -20,7 +21,16 @@
       <small>ArcanaPair / 404</small>
       <h1>Page not found</h1>
       <p>This link doesn’t lead to a page. Check the address or start again below.</p>
-      <nav><a href="/">Open the calculator</a><a href="/arcana">Browse all 22 Arcana</a></nav>
+      <nav aria-label="Home">
+        <a href="/">Open the calculator</a>
+        <a href="/arcana">Browse all 22 Arcana</a>
+        <a href="/help/">Help Center</a>
+        <a href="/es/" lang="es">Español</a>
+        <a href="/de/" lang="de">Deutsch</a>
+        <a href="/fr/" lang="fr">Français</a>
+        <a href="/ja/" lang="ja">日本語</a>
+        <a href="/pt/" lang="pt">Português</a>
+      </nav>
     </main>
   </body>
 </html>

@@ -7,13 +7,14 @@ import { site } from '../billing/catalog.mjs'
 
 const code = readFileSync(new URL('../public/clarity-consent.js', import.meta.url), 'utf8')
 const here = { name: 'page_view', path: '/' }
-function start({ events = [here], change = {}, privacy = {}, saved = null } = {}) {
+function start({ events = [here], change = {}, privacy = {}, saved = null, lang = 'en' } = {}) {
   const buttons = []
   const element = () => ({
     style: {}, lastElementChild: {style: {}}, append() {}, prepend() {}, replaceChildren() {},
     setAttribute() {}, querySelector() {}, scrollIntoView() {},
   })
   const document = {
+    documentElement: {lang},
     currentScript: {dataset: {ga4: 'G-1234567890', clarity: 'https://www.clarity.ms/tag/test'}},
     getElementById() {}, head: element(), body: element(), cookie: '',
     createElement(tag) {
@@ -25,7 +26,7 @@ function start({ events = [here], change = {}, privacy = {}, saved = null } = {}
   const c = {
     document, location: {hostname: site, pathname: '/', origin: 'https://' + site, ...change},
     navigator: privacy, localStorage: {getItem() {return saved}, setItem() {}}, addEventListener() {},
-    __shipsiteEvents: events, URL
+    dispatchEvent() {}, Event, __shipsiteEvents: events, URL
   }
   c.window = c
   vm.runInNewContext(code, c)
@@ -45,6 +46,24 @@ test('first consent reports the visible page once and sends no previous tool act
   assert.deepEqual(b.events(), [['event','page_view'], ['set','funnel_step','page_view']])
   assert.equal(b.context.dataLayer.filter(a => a[0] === 'config').length, 1)
   assert.equal(b.context.dataLayer.filter(a => a[0] === 'event').length, 0)
+})
+test('translated controls still require explicit consent for the current page', () => {
+  for (const [lang, allow, decline, settings] of [
+    ['es', 'Aceptar', 'Rechazar', 'Configurar la analítica'],
+    ['de', 'Zustimmen', 'Ablehnen', 'Analyseeinstellungen'],
+    ['fr', 'Accepter', 'Refuser', 'Paramètres de mesure d’audience'],
+    ['ja', '許可する', '許可しない', 'アクセス解析の設定'],
+    ['pt', 'Permitir', 'Recusar', 'Configurações de análise'],
+  ]) {
+    const pathname = `/${lang}/`
+    const b = start({lang, change: {pathname}, events: [{name: 'page_view', path: pathname}]})
+    assert.equal(b.context.clarity, undefined)
+    b.click(decline)
+    assert.equal(b.context.gtag, undefined)
+    b.click(settings)
+    b.click(allow)
+    assert.deepEqual(b.events(), [['event','page_view'], ['set','funnel_step','page_view']])
+  }
 })
 test('when the app has not reported this page yet, leave the first view to the app', () => {
   for (const events of [[], [{name:'page_view', path:'/other'}]]) {

@@ -101,6 +101,22 @@ describe('anonymous site measurement', () => {
     expect(gtag.mock.calls.map(([, , props]) => props)).toEqual(expected);
   });
 
+  it('reports only the comparison CTA placement and respects withdrawal', async () => {
+    const { fetchMock, listeners } = browser();
+    const { initializeAnalytics, reportPageView, track } = await import('../lib/analytics');
+    initializeAnalytics();
+    reportPageView('/vs-costar/');
+    track('cta_click', { placement: 'hero', url: '#private', birthDate: 'private' });
+    track('cta_click', { placement: 'private' });
+    listeners.get('shipsite:analytics-consent')?.({ detail: false } as CustomEvent<boolean>);
+    track('cta_click', { placement: 'closing' });
+    const clicks = fetchMock.mock.calls.slice(1).map(([, options]) => JSON.parse(options.body));
+    expect(clicks).toEqual([
+      { name: 'cta_click', path: '/vs-costar/', props: { placement: 'hero' }, sid: '' },
+      { name: 'cta_click', path: '/vs-costar/', props: {}, sid: '' },
+    ]);
+  });
+
   it('does not activate production loaders on other hosts or development builds', async () => {
     const { scripts, fetchMock } = browser('unrelated.example');
     const { initializeAnalytics, reportPageView } = await import('../lib/analytics');
@@ -163,5 +179,20 @@ describe('anonymous site measurement', () => {
     location.hash = '#invite=secret-token';
     track('task_complete');
     expect(clarity).not.toHaveBeenCalled();
+  });
+
+  it('stamps data-shipsite-version-id on first-party events and strips it from third-party vendors', async () => {
+    const { fetchMock, gtag } = browser();
+    (globalThis.document as unknown as { documentElement?: { dataset: Record<string, string> } }).documentElement = {
+      dataset: { shipsiteVersionId: 'ver_ap_468101f0a1b2' },
+    };
+    const { initializeAnalytics, reportPageView, track } = await import('../lib/analytics');
+    initializeAnalytics();
+    reportPageView('/');
+    track('task_start');
+    const firstParty = fetchMock.mock.calls.map(([, options]) => JSON.parse(options.body));
+    expect(firstParty[0].props.site_version_id).toBe('ver_ap_468101f0a1b2');
+    expect(firstParty[1].props).toEqual({ site_version_id: 'ver_ap_468101f0a1b2' });
+    expect(gtag).toHaveBeenCalledWith('event', 'task_start', {});
   });
 });

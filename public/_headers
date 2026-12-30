@@ -1,3 +1,6 @@
+/*
+  X-Frame-Options: DENY
+
 https://arcanapair.com/*
   Strict-Transport-Security: max-age=86400
   X-Content-Type-Options: nosniff

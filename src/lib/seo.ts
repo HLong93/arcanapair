@@ -1,28 +1,47 @@
 import { getArcana } from '../data/arcana';
 import { FORECAST_FAQ, FORECAST_PATH } from '../data/forecast';
+import { comparisonFaq, comparisonHeadline } from '../data/costarComparison';
+import { couplesFaq, helpArticles } from '../data/faq';
+import { landingMeta, landings } from '../i18n/landings';
+import { homeLanguage, homePaths, resolveRoute, type HomeLanguage } from './routes';
 
 export const SITE_ORIGIN = 'https://arcanapair.com';
 export const SITE_NAME = 'ArcanaPair';
 export const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/og-cover.svg`;
+
+export const KARMIC_FAQ = [
+  {
+    q: 'How do I calculate my three karmic tail numbers?',
+    a: 'Under ArcanaPair Rule v1.1, reduce numbers above 22 by adding their digits until they reach 1–22. Reduce the day, month and birth year separately, then add them to get a total. Reduce that total for the outer number D. Reduce the original total plus D for the center E. Reduce D + E for the inner number and D + inner for the middle. Read inner, middle, outer in that order.',
+  },
+  {
+    q: 'Can I look up a karmic tail without a birth date?',
+    a: 'Yes. Choose “I know my numbers” and enter the three numbers in order, or browse all 26 solo patterns below. The calculator works in your browser and does not send or save your birth date.',
+  },
+  {
+    q: 'Does my karmic tail predict a relationship outcome?',
+    a: 'No. The numbers are symbols for reflection and entertainment. Use the questions to start a conversation, not to decide whether two people belong together.',
+  },
+];
 
 export interface RouteSeoMeta {
   path: string;
   title: string;
   description: string;
   canonical: string;
+  ogType?: 'article';
   ogTitle: string;
   ogDescription: string;
   ogImage: string;
   jsonLd: Record<string, unknown>[];
 }
 
-function normalizePath(rawPathname: string): string {
-  const withoutHash = rawPathname.split('#')[0] ?? '/';
-  const withoutQuery = withoutHash.split('?')[0] ?? '/';
-  if (withoutQuery === '/' || withoutQuery === '') return '/';
-  const trimmed = withoutQuery.replace(/\/+$/, '');
-  const path = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
-  return `${path}/` === FORECAST_PATH ? FORECAST_PATH : path;
+const homeAlternates = Object.entries({ ...homePaths, 'x-default': homePaths.en })
+  .map(([lang, path]) => ({ lang, href: SITE_ORIGIN + path }));
+
+export interface PageSeo extends RouteSeoMeta {
+  lang: HomeLanguage;
+  alternates: typeof homeAlternates;
 }
 
 function buildBreadcrumbs(items: ReadonlyArray<{ name: string; path: string }>): Record<string, unknown> {
@@ -58,27 +77,55 @@ function buildWebAppSchema(params: {
   url: string;
   description: string;
   featureList: string[];
+  type?: 'SoftwareApplication' | 'WebApplication';
 }): Record<string, unknown> {
   return {
     '@context': 'https://schema.org',
-    '@type': 'WebApplication',
+    '@type': params.type ?? 'WebApplication',
     name: params.name,
     url: params.url,
     applicationCategory: 'LifestyleApplication',
     operatingSystem: 'Any',
     browserRequirements: 'Requires JavaScript',
-    offers: {
-      '@type': 'Offer',
-      price: '0',
-      priceCurrency: 'USD',
-    },
+    ...(params.type === 'SoftwareApplication' ? { isAccessibleForFree: true } : {
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    }),
     description: params.description,
     featureList: params.featureList,
   };
 }
 
-export function getRouteSeo(pathname: string): RouteSeoMeta {
-  const path = normalizePath(pathname);
+export function getRouteSeo(pathname: string): PageSeo {
+  const path = resolveRoute(pathname);
+  if (!path) throw new Error('No SEO entry for unregistered route');
+  const lang = homeLanguage(path);
+  if (lang === 'es' || lang === 'de') {
+    const { title, description, faq } = landings[lang];
+    const canonical = SITE_ORIGIN + path;
+    return {
+      path, lang, title, description, canonical, alternates: homeAlternates,
+      ogTitle: title, ogDescription: description, ogImage: DEFAULT_OG_IMAGE,
+      jsonLd: [
+        { '@context': 'https://schema.org', '@type': 'WebPage', inLanguage: lang, name: title, description, url: canonical },
+        { ...buildFaqSchema(faq), inLanguage: lang },
+      ],
+    };
+  }
+  if (lang === 'fr' || lang === 'ja' || lang === 'pt') {
+    const { title, description } = landingMeta[lang];
+    const canonical = SITE_ORIGIN + path;
+    return {
+      path, lang, title, description, canonical, alternates: homeAlternates,
+      ogTitle: title, ogDescription: description, ogImage: DEFAULT_OG_IMAGE,
+      jsonLd: [{
+        '@context': 'https://schema.org', '@type': 'WebPage', inLanguage: lang, name: title, description, url: canonical,
+      }],
+    };
+  }
+  return { ...englishSeo(path), lang: 'en', alternates: lang ? homeAlternates : [] };
+}
+
+function englishSeo(path: string): RouteSeoMeta {
 
   const arcanaMatch = /^\/arcana\/(\d+)$/.exec(path);
   if (arcanaMatch) {
@@ -93,6 +140,7 @@ export function getRouteSeo(pathname: string): RouteSeoMeta {
         title,
         description,
         canonical,
+        ogType: 'article',
         ogTitle: `${entry.roman} ${entry.title} — Arcana ${num} Guide | ArcanaPair`,
         ogDescription: description,
         ogImage: DEFAULT_OG_IMAGE,
@@ -198,6 +246,45 @@ export function getRouteSeo(pathname: string): RouteSeoMeta {
       };
     }
 
+    case '/vs-costar/': {
+      const canonical = `${SITE_ORIGIN}/vs-costar/`;
+      const title = `${comparisonHeadline}: Destiny Matrix or Astrology?`;
+      const description = 'Compare Co-Star’s astrology app with ArcanaPair’s free two-date Destiny Matrix. Try a sample pair without signing in and see what the one-time report adds.';
+      const publisher = { '@type': 'Organization', name: SITE_NAME, url: SITE_ORIGIN };
+      return {
+        path: '/vs-costar/', title, description, canonical,
+        ogType: 'article', ogTitle: title, ogDescription: description, ogImage: DEFAULT_OG_IMAGE,
+        jsonLd: [
+          {
+            '@context': 'https://schema.org', '@type': 'Article',
+            headline: comparisonHeadline, description, mainEntityOfPage: canonical,
+            author: publisher, publisher, image: DEFAULT_OG_IMAGE,
+          },
+          buildFaqSchema(comparisonFaq),
+          buildBreadcrumbs([{ name: SITE_NAME, path: '/' }, { name: comparisonHeadline, path: '/vs-costar/' }]),
+        ],
+      };
+    }
+
+    case '/help/':
+    case '/for-couples/': {
+      const help = path === '/help/';
+      const name = help ? 'Help Center' : 'Destiny Matrix for Couples';
+      const title = help ? 'Help Center: Charts, Privacy & Refunds | ArcanaPair' : 'Destiny Matrix for Couples: A Date Night Reading | ArcanaPair';
+      const description = help
+        ? 'Search ArcanaPair help for Destiny Matrix calculations, partner invites, birth date privacy, printable reports, one-time purchases and 7-day refunds.'
+        : 'Try a free 60-second Destiny Matrix reading for two. Pick a date night or anniversary question and explore your shared chart together, no account needed.';
+      return {
+        path, canonical: SITE_ORIGIN + path, title, description,
+        ogTitle: title, ogDescription: description, ogImage: DEFAULT_OG_IMAGE,
+        jsonLd: [
+          { '@context': 'https://schema.org', '@type': 'WebPage', name, description, url: SITE_ORIGIN + path },
+          buildFaqSchema(help ? helpArticles : couplesFaq),
+          buildBreadcrumbs([{ name: SITE_NAME, path: '/' }, { name, path }]),
+        ],
+      };
+    }
+
     case '/compatibility': {
       const canonical = `${SITE_ORIGIN}/compatibility`;
       const title = 'Destiny Matrix Compatibility Calculator for Couples | ArcanaPair';
@@ -243,42 +330,26 @@ export function getRouteSeo(pathname: string): RouteSeoMeta {
 
     case '/karmic-tail': {
       const canonical = `${SITE_ORIGIN}/karmic-tail`;
-      const title = 'Karmic Tail | ArcanaPair';
+      const title = 'Karmic Tail Calculator: Decode Your 3 Numbers | ArcanaPair';
       const description =
-        'Find your Destiny Matrix Karmic Tail code (D2-D1-D) from your birth date and browse all 26 mathematically reachable triads with original cultural guides, 5-step resets, and mod-9 proofs.';
+        'Decode your three Destiny Matrix karmic tail numbers from a birth date or look up a known code. Explore 26 meanings, reflection questions and free practices.';
       return {
         path: '/karmic-tail',
         title,
         description,
         canonical,
-        ogTitle: 'Karmic Tail Calculator & 26-Triad Illuminated Archive | ArcanaPair',
+        ogTitle: title,
         ogDescription: description,
         ogImage: DEFAULT_OG_IMAGE,
         jsonLd: [
           buildWebAppSchema({
-            name: 'ArcanaPair Karmic Tail Calculator',
-            url: canonical,
-            description,
-            featureList: [
-              'Instant birth-date Karmic Tail D2-D1-D calculator',
-              'Searchable illuminated archive of all 26 mathematically reachable canonical triads',
-              '5-Step Karmic Reset framework, weekly step, and grounded reflection anchor',
-              'Open mod-9 mathematical proof explaining why exactly 26 solo triads exist',
-            ],
+            type: 'SoftwareApplication', name: 'ArcanaPair Karmic Tail Calculator', url: canonical, description,
+            featureList: ['Birth date calculator', 'Three-number lookup', '26 free five-step practices'],
           }),
-          buildFaqSchema([
-            {
-              q: 'Why are there exactly 26 solo Karmic Tails in the Destiny Matrix?',
-              a: 'Because D2 = reduce22(D + E) and E = reduce22(2D), every valid Gregorian birth date satisfies D2 ≡ 3D (mod 9) and D1 = reduce22(D2 + D), restricting all solo birth charts to exactly 26 reachable triples.',
-            },
-            {
-              q: 'Are Karmic Tail readings deterministic predictions?',
-              a: 'No. They are offered strictly as reflective metaphors for recurring personal habits, relational loops, and conscious self-authored practices.',
-            },
-          ]),
+          buildFaqSchema(KARMIC_FAQ),
           buildBreadcrumbs([
             { name: 'ArcanaPair', path: '/' },
-            { name: 'Karmic Tail Archive', path: '/karmic-tail' },
+            { name: 'Karmic Tail Calculator', path: '/karmic-tail' },
           ]),
         ],
       };
@@ -474,7 +545,7 @@ export function getRouteSeo(pathname: string): RouteSeoMeta {
     }
 
     default: {
-      return getRouteSeo('/');
+      throw new Error('Missing English SEO entry for ' + path);
     }
   }
 }
@@ -511,18 +582,29 @@ function upsertJsonLd(schemas: Record<string, unknown>[]): void {
   script.textContent = JSON.stringify(schemas.length === 1 ? schemas[0] : schemas);
 }
 
-export function applyRouteSeo(pathname: string): RouteSeoMeta {
+export function applyRouteSeo(pathname: string): PageSeo {
   const meta = getRouteSeo(pathname);
   if (typeof document === 'undefined' || !document.head) {
     return meta;
   }
 
+  document.documentElement.lang = meta.lang;
+  // English SPA navigation must not carry home alternates onto the calculators.
+  document.head.querySelectorAll('link[rel="alternate"][hreflang]').forEach(link => link.remove());
+  for (const { lang, href } of meta.alternates) {
+    const link = document.createElement('link');
+    link.setAttribute('rel', 'alternate');
+    link.setAttribute('hreflang', lang);
+    link.setAttribute('href', href);
+    document.head.appendChild(link);
+  }
+  document.getElementById('ap-base-jsonld')?.remove();
   document.title = meta.title;
   upsertMetaTag('name', 'description', meta.description);
   upsertCanonicalLink(meta.canonical);
 
   upsertMetaTag('property', 'og:site_name', SITE_NAME);
-  upsertMetaTag('property', 'og:type', meta.path.startsWith('/arcana/') ? 'article' : 'website');
+  upsertMetaTag('property', 'og:type', meta.ogType ?? 'website');
   upsertMetaTag('property', 'og:title', meta.ogTitle);
   upsertMetaTag('property', 'og:description', meta.ogDescription);
   upsertMetaTag('property', 'og:url', meta.canonical);

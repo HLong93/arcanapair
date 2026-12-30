@@ -1,12 +1,14 @@
 import { getCheckoutConfig, SKU_CATALOG } from '../lib/checkout';
 import { BrandMark, type AppRoute } from './Header';
 import { useFunnel } from './useFunnel';
+import { FooterLanguages } from './LanguageLinks';
 
 export interface FooterProps {
   onNavigate: (path: AppRoute) => void;
+  isHome?: boolean;
 }
 
-export function Footer({ onNavigate }: FooterProps) {
+export function Footer({ onNavigate, isHome = false }: FooterProps) {
   const measure = useFunnel('page');
   const config = getCheckoutConfig();
   const supportEmail = config.supportEmail || 'hello@arcanapair.com';
@@ -34,7 +36,7 @@ export function Footer({ onNavigate }: FooterProps) {
               </li>
             ))}
           </ul>
-          <p>One-time prices in USD. Access stays in the browser used for purchase.
+          <p>One-time prices in USD. Use the same Google account to buy or restore reports.
             {' '}<a href="/sample-report" onClick={e => go(e, '/sample-report')}>See a sample report</a>
             {' / '}<a href="/legal#refunds" onClick={e => go(e, '/legal', 'refunds')}>Refund policy</a>
           </p>
@@ -83,7 +85,7 @@ export function Footer({ onNavigate }: FooterProps) {
               </li>
               <li>
                 <a href="/karmic-tail" onClick={(e) => go(e, '/karmic-tail')}>
-                  Karmic Tail Archive
+                  Karmic Tail Calculator
                 </a>
               </li>
               <li>
@@ -100,6 +102,9 @@ export function Footer({ onNavigate }: FooterProps) {
               <li><a href="#pricing" onClick={event => {
                 if (event.isTrusted) measure('nav_pricing_click');
               }}>Report pricing</a></li>
+              <li><a href="/for-couples/" onClick={e => go(e, '/for-couples/')}>For couples</a></li>
+              <li><a href="/vs-costar/" onClick={(e) => go(e, '/vs-costar/')}>ArcanaPair vs Co-Star</a></li>
+              <li><a href="/widgets/daily-arcana">Embed a Daily Arcana card</a></li>
               <li>
                 <a href="/arcana" onClick={(e) => go(e, '/arcana')}>
                   22 Major Arcana
@@ -119,8 +124,9 @@ export function Footer({ onNavigate }: FooterProps) {
           </div>
 
           <div>
-            <h3 className="ap-footer-heading">Policies</h3>
+            <h3 className="ap-footer-heading">Help &amp; policies</h3>
             <ul className="ap-footer-links">
+              <li><a href="/help/" onClick={e => go(e, '/help/')}>Help Center</a></li>
               <li>
                 <a href="/legal#disclaimer" onClick={(e) => go(e, '/legal', 'disclaimer')}>
                   Reflection Disclaimer
@@ -145,6 +151,7 @@ export function Footer({ onNavigate }: FooterProps) {
           </div>
         </div>
 
+        {isHome && <FooterLanguages current="en" />}
         <div className="ap-footer-base">
           <span>
             Cultural numerology for reflection only. Not medical, legal, financial, or relationship-crisis advice.

@@ -140,17 +140,17 @@ body {
 }
 
 /* The header is fixed. The first choice sits below it, before the scrollable app. */
-body > aside[aria-label='Optional analytics']:first-child {
+html[lang='en'] body > aside.ap-analytics-choice:first-child {
   margin-top: calc(var(--header-height) + 12px) !important;
 }
-body:has(> aside[aria-label='Optional analytics']:first-child) .ap-page-stage {
+body:has(> aside.ap-analytics-choice:first-child) .ap-page-stage {
   padding-top: 1.5rem;
 }
-body:has([role='dialog'][aria-modal='true']:not([hidden]):not([aria-hidden='true'])) > aside[aria-label='Optional analytics'] {
+body:has([role='dialog'][aria-modal='true']:not([hidden]):not([aria-hidden='true'])) > aside.ap-analytics-choice {
   visibility: hidden;
 }
 @media print {
-  body > aside[aria-label='Optional analytics'] { display: none; }
+  body > aside.ap-analytics-choice { display: none !important; }
 }
 
 ::-webkit-scrollbar {
@@ -4611,22 +4611,60 @@ button.ap-eq-pill:hover {
 }
 
 /* ============================================================
-   Print / Save as PDF — Spotless 8-Page Light-Paper A4 Monograph
+   Print / Save as PDF — use the paper selected in the print dialog
    ============================================================ */
+
+.ap-print-only, .ap-print-footer { display: none; }
+.ap-print-action { padding: 0 1rem 2rem; text-align: center; }
 
 @media print {
   @page {
-    size: A4;
-    margin: 11mm 12mm 13mm;
+    size: auto;
+    margin: 14mm 15mm;
   }
 
-  html,
-  body {
-    background: #ffffff !important;
-    color: #181614 !important;
-    font-size: 9.4pt;
+  html, body, #root > div, .ap-page-stage, .ap-v3-world {
+    display: block !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: white !important;
+    color: black !important;
+    font-size: 10pt;
     line-height: 1.4;
   }
+
+  body *, body *::before, body *::after {
+    color: black !important;
+    background: transparent !important;
+    border-color: #aaa !important;
+    text-shadow: none !important;
+    box-shadow: none !important;
+    animation: none !important;
+    transition: none !important;
+  }
+
+  li::marker {
+    color: #181614 !important;
+  }
+
+  .ap-print-only { display: block; }
+  .ap-print-footer {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 12pt;
+    padding-top: 6pt;
+    border-top: 1pt solid;
+    font-size: 9pt;
+    break-inside: avoid;
+    break-before: avoid;
+  }
+
+  .ap-print-reading { font-size: 12pt; line-height: 1.55; overflow-wrap: anywhere; }
+  .ap-print-reading h2 { margin: 18pt 0 4pt; font-size: 24pt !important; }
+  .ap-print-reading h3 { margin: 14pt 0 4pt; font-weight: bold; }
+  .ap-print-reading blockquote { margin: 12pt 0; padding-left: 10pt; border-left: 2pt solid; font-style: italic; }
+  .ap-print-reading hr { margin: 22pt 0; border: none; border-top: .5pt solid; }
+  p, li { orphans: 3; widows: 3; }
 
   h1 {
     font-size: 20pt !important;
@@ -4644,15 +4682,14 @@ button.ap-eq-pill:hover {
     page-break-after: avoid;
   }
 
-  .ap-header,
-  .ap-footer,
-  .no-print,
-  .ap-backdrop,
-  .skip-link,
-  .ap-hero-canvas-layer,
-  .ap-dock-shell,
-  .ap-chapter-rail,
-  .ap-candle-halo {
+  nav, dialog, [role='dialog'], [role='tablist'], [role='alertdialog'],
+  .ap-header, .ap-footer, .no-print, .ap-backdrop, .skip-link,
+  .ap-btn, .ap-hairline-link, .ap-guide-options, .ap-search-box,
+  .ap-pair-input-grid, .ap-smart-date-wrap, .ap-date-hint, .ap-fusion-viz-slot,
+  .ap-family-pass-strip, .ap-edition-slab, .adsbygoogle, [data-ad-slot],
+  .ap-arcana-plate-cta, .ap-arcana-detail-hero .ap-foil-wrap, .ap-tail-archive-trigger svg,
+  .ap-quickfill-chip svg, .ap-quickfill-chip.tabular, .ap-guide svg, .ap-compare-page svg,
+  .ap-v3-world > :not(.ap-print-reading, #unlocked-report) {
     display: none !important;
   }
 
@@ -4673,6 +4710,28 @@ button.ap-eq-pill:hover {
     border: none !important;
     padding: 0 !important;
   }
+
+  .ap-editorial-shell, .ap-table-wrap, .ap-dossier-chapters-grid, .ap-fusion-grid, .ap-arcana-detail-hero,
+  .ap-compare-page section:not(.no-print), .ap-help-layout, .ap-couples-hero, .ap-couples-ritual {
+    display: block !important;
+    overflow: visible !important;
+  }
+
+  .ap-v3-folio-card, .ap-v3-inlay, .ap-arcana-plate-card, .ap-tail-archive-card,
+  .ap-help-contact, .ap-guide-faq details, .ap-couples-prompt, .ap-route-hero {
+    break-inside: avoid;
+    overflow-wrap: anywhere;
+  }
+
+  .ap-v3-folio-card, .ap-v3-inlay {
+    margin-block: 8pt !important;
+    padding: 8pt !important;
+    border-radius: 3pt !important;
+  }
+  .ap-compare-page .ap-v3-folio-card { border-width: .6pt; }
+  /* Keep the actual node labels and shared Arcana, without their on-screen controls. */
+  .ap-quickfill-chip { appearance: none; border: none; padding: 0; min-height: 0; font: inherit; }
+  .ap-dossier-card p { font-size: 10pt !important; line-height: 1.4 !important; }
 
   .ap-monograph-section {
     padding-block: 7pt !important;
@@ -4705,11 +4764,7 @@ button.ap-eq-pill:hover {
     box-shadow: none !important;
   }
 
-  .ap-table th {
-    background: #f4eee2 !important;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
+  .ap-table th { border-bottom: 1pt solid; }
 
   .ap-table th,
   .ap-table td {
@@ -4717,6 +4772,7 @@ button.ap-eq-pill:hover {
   }
 
   .ap-table {
+    min-width: 0 !important;
     font-size: 8.3pt;
   }
 
@@ -4770,9 +4826,14 @@ button.ap-eq-pill:hover {
     page-break-before: always;
   }
 
-  a {
-    text-decoration: none;
-    color: #181614 !important;
+  a { text-decoration: none; }
+}
+
+/* Wrap compact preview columns without splitting headings on full-size paper. */
+@media print and (max-width: 560px) {
+  .ap-table :is(th, td) {
+    white-space: normal !important;
+    overflow-wrap: anywhere;
   }
 }
 
@@ -4784,6 +4845,10 @@ button.ap-eq-pill:hover {
 }
 .ap-paid-access, .ap-folio-actions { display:flex; gap:.8rem; align-items:center; flex-wrap:wrap; }
 .ap-paid-access { justify-content:center; }
+/* Keep the report entry reachable under the fixed header after consent is dismissed. */
+body:not(:has(> aside[aria-label='Optional analytics']:first-child)) .ap-paid-access {
+  margin-top: calc(var(--header-height) + 1rem);
+}
 .ap-paid-access a { color:var(--gold-bright); }
 .ap-folio-actions [aria-pressed="true"] { box-shadow:0 0 0 2px var(--gold-bright); }
 .ap-folio-fields { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 350px),1fr)); gap:1rem; margin:1rem 0; }
@@ -4795,7 +4860,7 @@ button.ap-eq-pill:hover {
 .ap-certificate h2 { font-size:clamp(1.8rem,5vw,3.5rem); font-style:italic; }
 .ap-certificate p { margin:1.8em 0; }
 @media print {
-  .ap-v3-world:has(#unlocked-report .ap-report) > :not(#unlocked-report) { display:none !important; }
+  #unlocked-report:not(:has(.ap-report)) { display: none !important; }
   #unlocked-report, #unlocked-report .ap-editorial-shell, .ap-v3-world:has(.ap-report) {
     display:block !important; padding:0 !important; margin:0 !important; width:100% !important;
     min-height:0 !important; overflow:visible !important; transform:none !important;

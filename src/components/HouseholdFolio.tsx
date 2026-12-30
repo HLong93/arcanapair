@@ -1,7 +1,7 @@
 import type {MatrixChart} from '../types/matrix'
 import {synthesizeChildDossier} from '../lib/synthesis'
 import {CHILD_MATRIX_DISCLAIMER} from '../data/childMatrix'
-import {finishToolJob} from '../lib/analytics'
+import {PrintButton} from './Print'
 
 export function HouseholdFolio({chart, parent, gift, date}: {
   chart: MatrixChart
@@ -12,10 +12,7 @@ export function HouseholdFolio({chart, parent, gift, date}: {
   const dossier = synthesizeChildDossier(chart, {birthDate:date, parentChart:parent})
   return (
     <article className="ap-report ap-household">
-      <button className="ap-btn ap-btn-ink no-print" type="button" onClick={() => {
-        finishToolJob('download')
-        window.print()
-      }}>Print / Save as PDF</button>
+      <PrintButton className="ap-btn ap-btn-ink" />
       {gift ? (
         <section className="ap-certificate">
           <p>ARCANAPAIR &nbsp; ✦ &nbsp; FAMILY &amp; CIRCLE</p>

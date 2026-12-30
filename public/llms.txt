@@ -1,0 +1,20 @@
+# ArcanaPair
+
+> ArcanaPair is a free, browser-based Destiny Matrix calculator. It uses birth dates and 22 Major Arcana for cultural reflection, not diagnosis or predictions about a relationship.
+
+## Calculators and reports
+
+- [Destiny Matrix calculator](https://arcanapair.com/): Explore a sample chart without signing in. Optional digital reports are one-time purchases in USD. See current prices on this page.
+- [2027 Personal Year calculator](https://arcanapair.com/2027-forecast/): Find your 2027 Major Arcana year card and reflection prompts locally in your browser.
+- [Couples compatibility](https://arcanapair.com/compatibility): Compare two dates and inspect the shared center. The number is an archetype, not a match score.
+- [Karmic Tail decoder](https://arcanapair.com/karmic-tail): Calculate or look up a three-number karmic tail code across all 26 verified solo patterns.
+- [Destiny Matrix for couples](https://arcanapair.com/for-couples/): Date-night and anniversary prompts paired with the free two-date calculator.
+- [Sample Couples report](https://arcanapair.com/sample-report): Read the public example before buying. Buying or restoring a paid report requires Google sign-in.
+
+## Reference
+
+- [Rule v1.1 methodology](https://arcanapair.com/methodology): Check the arithmetic, reduction order and pair calculation.
+- [Major Arcana library](https://arcanapair.com/arcana): Look up the 22 symbols and their numbering.
+- [ArcanaPair vs Co-Star](https://arcanapair.com/vs-costar/): Compare a browser-based numerology chart with personalized astrology in a mobile app.
+- [Help Center](https://arcanapair.com/help/): Answers on Destiny Matrix math, partner invites, privacy, printing and 7-day refunds.
+- [Policies](https://arcanapair.com/legal): Privacy, terms, limitations and refund policy. Do not share birth dates, private invitations or personal reports.

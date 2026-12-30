@@ -66,6 +66,9 @@ export function LegalPage() {
               <strong style={{ color: 'var(--ivory)' }}>Saved Charts Local Vault &amp; Clear-All rights.</strong> Charts you choose to save are stored exclusively inside your own browser&apos;s <code>localStorage</code> under key <code>arcanapair_vault_v1</code> (up to 50 records), alongside optional 21-day workbook checkmarks. You may export a JSON backup or delete individual entries or Clear All records at any moment inside the Saved Charts Drawer, or by clearing browser site storage.
             </p>
             <p style={{ marginTop: '0.6rem', color: 'var(--ivory-muted)' }}>
+              <strong style={{ color: 'var(--ivory)' }}>Optional language suggestions.</strong> If you opt in using the home page footer, local storage remembers your permission and when to hide suggestions, not which language you chose. Switching languages hides suggestions for 180 days. Dismissing a suggestion hides them until you uncheck the box or clear site data. This choice is separate from analytics.
+            </p>
+            <p style={{ marginTop: '0.6rem', color: 'var(--ivory-muted)' }}>
               <strong style={{ color: 'var(--ivory)' }}>Wax-sealed partner invite links.</strong> Stamped partner links encode four reduced corner values (<span className="tabular">A, B, C, D</span>), an optional display name, and an expiry timestamp after the <code>#</code> URL fragment, which browsers never send in HTTP requests to servers.
             </p>
             <p style={{ marginTop: '0.6rem', color: 'var(--ivory-muted)' }}>
