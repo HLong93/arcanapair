@@ -8,21 +8,8 @@ import {
 } from '../lib/atelierAudio';
 import { WaxSealSvg } from './WaxSealSvg';
 
-export type StaticAppRoute =
-  | '/'
-  | '/compatibility'
-  | '/2027-forecast/'
-  | '/vs-costar/'
-  | '/karmic-tail'
-  | '/child-matrix'
-  | '/arcana'
-  | '/sample-report'
-  | '/help/'
-  | '/for-couples/'
-  | '/methodology'
-  | '/legal';
-
-export type AppRoute = StaticAppRoute | `/arcana/${number}`;
+import type { AppRoute, StaticAppRoute } from '../lib/routes';
+export type { AppRoute, StaticAppRoute } from '../lib/routes';
 
 export interface HeaderProps {
   currentPath: AppRoute;

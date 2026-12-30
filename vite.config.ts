@@ -1,10 +1,34 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Connect } from 'vite';
 import react from '@vitejs/plugin-react';
+import { resolveRoute } from './src/lib/routes';
 
-export default defineConfig(({ isPreview }) => ({
-  // Preview the prerendered site without rewriting missing paths to the calculator.
-  appType: isPreview ? 'mpa' : 'spa',
-  plugins: [react()],
+// Vite has neither Pages Functions nor its 404.html convention. Never serve
+// index.html for an unregistered path, even in local development.
+function pagesRoutes(dev: boolean): Connect.NextHandleFunction {
+  return (req, res, next) => {
+    if (!('url' in req) || typeof req.url !== 'string') return next();
+    const [path, query] = req.url.split(/\?(.*)/, 2);
+    if (path === '/404') {
+      res.writeHead(404, { 'X-Robots-Tag': 'noindex' });
+      return res.end();
+    }
+    const route = resolveRoute(path === '/es' || path === '/de' ? path + '/' : path);
+    if (route && path !== route) {
+      res.writeHead(308, { Location: route + (query ? '?' + query : ''), 'Cache-Control': 'private, no-store' });
+      return res.end();
+    }
+    if (dev && route) req.url = '/index.html';
+    next();
+  };
+}
+
+export default defineConfig({
+  appType: 'mpa',
+  plugins: [react(), {
+    name: 'arcanapair-pages-routes',
+    configureServer(server) { server.middlewares.use(pagesRoutes(true)); },
+    configurePreviewServer(server) { server.middlewares.use(pagesRoutes(false)); },
+  }],
   build: {
     outDir: 'dist',
     sourcemap: false,

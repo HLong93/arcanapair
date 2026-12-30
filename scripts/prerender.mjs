@@ -23,9 +23,18 @@ const template = await readFile('dist/index.html', 'utf8');
 const escape = value => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
   .replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
-// Flat files preserve extensionless routes; slash-terminated routes use directory indexes.
+// Reject missing translations, aliases and incomplete reciprocal sets before publishing.
 const sitemap = await readFile('dist/sitemap.xml', 'utf8');
-const paths = [...sitemap.matchAll(/<loc>https:\/\/arcanapair\.com(\/[^<]*)<\/loc>/g)].map(match => match[1]);
+assert.ok(sitemap.includes('xmlns:xhtml="http://www.w3.org/1999/xhtml"'));
+const entries = [...sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(([, entry]) => {
+  const locations = [...entry.matchAll(/<loc>https:\/\/arcanapair\.com(\/[^<]*)<\/loc>/g)];
+  assert.equal(locations.length, 1, 'Expected one ArcanaPair location per sitemap entry');
+  return { path: locations[0][1], entry };
+});
+const paths = entries.map(({ path }) => path);
+assert.equal(new Set(paths).size, paths.length, 'Duplicate sitemap URL');
+const homes = { en: '/', es: '/es/', de: '/de/', 'x-default': '/' };
+for (const path of Object.values(homes)) assert.ok(paths.includes(path), 'Missing home ' + path);
 const pages = {};
 const interactive = new Set(['/', '/compatibility', '/karmic-tail', '/child-matrix', '/2027-forecast/']);
 for (const path of interactive) assert.ok(paths.includes(path), 'Missing page ' + path);
@@ -35,10 +44,16 @@ assert.ok(!paths.some(path => /^\/(embed|widgets)\//.test(path)));
 const guide = await readFile('dist/widgets/daily-arcana.html', 'utf8');
 assert.equal(guide.match(/<h1\b/g)?.length, 1);
 assert.ok(guide.includes('name="robots" content="noindex,follow"'));
-for (const path of paths) {
+for (const { path, entry } of entries) {
   assert.match(path, /^\/(?:[a-z0-9-]+(?:\/[a-z0-9-]+)*\/?)?$/);
   const { app, meta } = pageFor(path);
   assert.equal(meta.path, path);
+  const expected = Object.values(homes).includes(path) ? Object.entries(homes).map(([lang, target]) =>
+    `rel="alternate" hreflang="${lang}" href="https://arcanapair.com${target}"`) : [];
+  const links = meta.alternates.map(({ lang, href }) => `rel="alternate" hreflang="${lang}" href="${href}"`);
+  assert.deepEqual(links, expected, 'Incomplete home alternates: ' + path);
+  assert.deepEqual(entry.match(/<xhtml:link\b[^>]*>/g) ?? [], expected.map(link => `<xhtml:link ${link} />`),
+    'Sitemap alternates differ: ' + path);
   const body = await render(app);
   assert.doesNotMatch(body, /<script\b|<template\b|<div hidden id="S:/, path + ' must render without scripts');
   assert.equal((body.match(/<h1\b/g) ?? []).length, 1, path + ' needs one heading');
@@ -55,8 +70,11 @@ for (const path of paths) {
     assert.equal(html.match(pattern)?.length, 1, path + ': ' + pattern);
     html = html.replace(pattern, () => value);
   }
+  replaceOnce(/<html lang="en"/g, `<html lang="${meta.lang}"`);
   replaceOnce(/<title>[^<]*<\/title>/g, '<title>' + escape(meta.title) + '</title>');
-  replaceOnce(/<link rel="canonical"[^>]*>/g, '<link rel="canonical" href="' + escape(meta.canonical) + '" />');
+  replaceOnce(/<link rel="canonical"[^>]*>/g, [
+    `<link rel="canonical" href="${escape(meta.canonical)}" />`, ...links.map(link => `<link ${link} />`),
+  ].join('\n    '));
   for (const [name, value] of Object.entries({
     description: meta.description, 'og:type': meta.ogType ?? 'website',
     'og:title': meta.ogTitle, 'og:description': meta.ogDescription,
@@ -79,6 +97,18 @@ for (const path of paths) {
   replaceOnce(/<script id="ap-base-jsonld"[\s\S]*?<\/script>/g,
     '<script id="ap-route-jsonld" type="application/ld+json">' + schemas + '</script>');
   replaceOnce(/<div id="root"><\/div>/g, '<div id="root">' + body + '</div>');
+  // HLO-548: German /de/ pages must never trigger external Google Fonts requests.
+  if (meta.lang === 'de') {
+    html = html.replace(/\s*<link\b[^>]*fonts\.(?:googleapis|gstatic)\.com[^>]*>\s*/gi, '\n    ');
+    assert.doesNotMatch(html, /fonts\.googleapis\.com|fonts\.gstatic\.com/i, path + ' must not load external Google Fonts');
+  }
+  assert.equal((html.match(/<link rel="alternate"/g) ?? []).length, expected.length, path);
+  if (meta.lang !== 'en') {
+    assert.equal((body.match(/<details><summary>/g) ?? []).length, 8, path + ' needs eight FAQs');
+    assert.equal(meta.jsonLd.find(schema => schema['@type'] === 'FAQPage')?.mainEntity.length, 8);
+    assert.ok(body.includes('href="/compatibility"'), path + ' needs a couples link');
+  }
+  // Keep English deep links flat; directory indexes preserve trailing slashes.
   const file = `dist${path}${path.endsWith('/') ? 'index' : ''}.html`;
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, html);

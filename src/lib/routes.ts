@@ -1,0 +1,29 @@
+// Only the three home pages are translations. Never infer translated deep links.
+export const homePaths = { en: '/', es: '/es/', de: '/de/' } as const;
+export type HomeLanguage = keyof typeof homePaths;
+export type LocalLanguage = Exclude<HomeLanguage, 'en'>;
+export type HomePath = typeof homePaths[HomeLanguage];
+
+const englishPages = [
+  '/', '/2027-forecast/', '/compatibility', '/vs-costar/', '/help/', '/for-couples/',
+  '/karmic-tail', '/child-matrix', '/arcana',
+  '/sample-report', '/methodology', '/legal',
+] as const;
+export type StaticAppRoute = typeof englishPages[number];
+export type AppRoute = StaticAppRoute | HomePath | `/arcana/${number}`;
+
+export function homeLanguage(path: string): HomeLanguage | undefined {
+  return (Object.keys(homePaths) as HomeLanguage[]).find(lang => homePaths[lang] === path);
+}
+
+export function resolveRoute(pathname: string): AppRoute | null {
+  const path = pathname.split(/[?#]/, 1)[0];
+  if (path === '/' || path === '/es/' || path === '/de/') return path;
+  if (path.includes('//')) return null;
+  const clean = path.replace(/\/$/, '');
+  const dir = `${clean}/`;
+  const page = englishPages.find(candidate => candidate === clean || candidate === dir);
+  if (page) return page;
+  const number = /^\/arcana\/0*([1-9]|1\d|2[0-2])$/.exec(clean);
+  return number ? `/arcana/${Number(number[1])}` : null;
+}
