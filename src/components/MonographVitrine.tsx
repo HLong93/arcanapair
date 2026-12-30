@@ -184,10 +184,10 @@ export function MonographVitrine({
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.72rem' }}>
                             <div className="ap-toc-specimen">
                               <div className="ap-toc-specimen-head">
-                                <span className="font-display" style={{ fontStyle: 'italic', fontSize: '0.9rem' }}>
-                                  Archival Folio Plate — Chapter {String(chapter.index).padStart(2, '0')}
+                                <span className="font-display" style={{ fontStyle: 'italic', fontSize: '0.9rem', whiteSpace: 'nowrap' }}>
+                                  Folio Plate — Ch.&nbsp;{String(chapter.index).padStart(2, '0')}
                                 </span>
-                                <span className="tabular" style={{ fontWeight: 600 }}>
+                                <span className="tabular" style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
                                   {chapter.sections.length} printable spreads
                                 </span>
                               </div>

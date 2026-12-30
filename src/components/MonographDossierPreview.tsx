@@ -310,7 +310,7 @@ function getTierBrief(sku: CheckoutSku, mode: 'couples' | 'forecast'): {
       subline: '2 Folios + Pair Dossier',
       anchorExplain:
         'Two Personal Folios ($19.98) + Merged Compatibility Monograph ($9.99) — $29.97 combined value, yours for $19.99 once (Save $9.98).',
-      ctaLabel: `Unlock Couples Monograph — ${SKU_CATALOG.couples.formattedPrice}`,
+      ctaLabel: `Unlock Couples Edition — ${SKU_CATALOG.couples.formattedPrice}`,
       openedLabel: 'Open unlocked Couples Monograph',
       highlights: [
         { lead: 'Two full 12-chapter Personal Folios', rest: 'for both partners with open Rule v1.1 proofs' },
@@ -327,7 +327,7 @@ function getTierBrief(sku: CheckoutSku, mode: 'couples' | 'forecast'): {
       subline: '5 charts + Gift keepsake',
       anchorExplain:
         'Five full monographs ($49.95 separate value) unlocked together — Personal, Couples & Child Matrix folios for $29.99 once (Save $19.96).',
-      ctaLabel: `Unlock 5-Chart Family Pass — ${SKU_CATALOG.family.formattedPrice}`,
+      ctaLabel: `Unlock Family Pass — ${SKU_CATALOG.family.formattedPrice}`,
       openedLabel: 'Open unlocked Family Pass',
       highlights: [
         { lead: 'Personal + Couples + Child Matrix', rest: 'unlocked together across up to 5 saved charts' },
@@ -614,16 +614,16 @@ export function MonographDossierPreview(props: MonographDossierPreviewProps) {
 
             <div className="ap-value-ledger" aria-live="polite">
               <div className="ap-value-ledger-head">
-                <div className="ap-value-ledger-heading-col">
+                <div className="ap-value-ledger-top">
                   <h3 className="ap-value-ledger-title">{item.title}</h3>
-                  <span className="ap-value-ledger-billing">{item.billingNote}</span>
+                  <div className="ap-value-price-group">
+                    {item.anchorPriceUsd && (
+                      <span className="ap-price-anchor tabular">${item.anchorPriceUsd.toFixed(2)}</span>
+                    )}
+                    <strong className="ap-value-price-now">{item.formattedPrice}</strong>
+                  </div>
                 </div>
-                <div className="ap-value-price-group">
-                  {item.anchorPriceUsd && (
-                    <span className="ap-price-anchor tabular">${item.anchorPriceUsd.toFixed(2)}</span>
-                  )}
-                  <strong className="ap-value-price-now">{item.formattedPrice}</strong>
-                </div>
+                <span className="ap-value-ledger-billing">{item.billingNote}</span>
               </div>
 
               <div className="ap-value-anchor-note">{brief.anchorExplain}</div>
