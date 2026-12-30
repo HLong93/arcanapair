@@ -153,7 +153,7 @@ describe('ArcanaPair compliance & data integrity audit', () => {
     expect(['waffo', 'paypal', 'creem', 'demo']).toContain(getCheckoutConfig().provider);
   });
 
-  it('ships required Cloudflare Pages, full 30-URL sitemap, SEO, and Google Fonts config files', () => {
+  it('ships required Cloudflare Pages, full 31-URL sitemap, SEO, and Google Fonts config files', () => {
     // A root 404 disables the implicit Pages SPA fallback. No wildcard rewrite may mask it.
     expect(RAW_PROJECT_FILES['../../public/_redirects']).not.toMatch(/^\s*\/\*\s+\S+\s+200/m);
     const notFound = RAW_PROJECT_FILES['../../public/404.html'];
@@ -168,12 +168,13 @@ describe('ArcanaPair compliance & data integrity audit', () => {
 
     const sitemap = RAW_PROJECT_FILES['../../public/sitemap.xml'] ?? '';
     const locs = Array.from(sitemap.matchAll(/<loc>(.*?)<\/loc>/g), (m) => m[1]);
-    expect(locs).toHaveLength(30);
-    expect(new Set(locs).size).toBe(30);
+    expect(locs).toHaveLength(31);
+    expect(new Set(locs).size).toBe(31);
 
     for (const route of [
       'https://arcanapair.com/',
       'https://arcanapair.com/compatibility',
+      'https://arcanapair.com/2027-forecast/',
       'https://arcanapair.com/karmic-tail',
       'https://arcanapair.com/child-matrix',
       'https://arcanapair.com/arcana',

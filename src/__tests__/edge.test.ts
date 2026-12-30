@@ -64,7 +64,7 @@ describe('Pages route and cache boundaries', () => {
 
   it('never shares account, event, order, checkout or metrics responses even with a bad manifest', async () => {
     const { fetch, open } = setup();
-    for (const path of ['/api/pay/plan', '/api/pay/webhook', '/api/_site/events', '/metrics/healthy',
+    for (const path of ['/api/pay/plan', '/api/pay/webhook', '/api/_site/events', '/api/_site/funnel', '/metrics/healthy',
       '/orders/1', '/account', '/auth/callback', '/checkout', '/pay', '/billing', '/login']) {
       const serve = createHandler({ pages: { [path]: 'bad' }, assets: [] });
       const r = await fetch(path, {}, serve);
@@ -110,6 +110,13 @@ describe('Pages route and cache boundaries', () => {
     expect(alias.headers.get('Location')).toBe('/arcana/22?from=link');
     expect(alias.headers.get('Cache-Control')).toContain('no-store');
     expect(next).not.toHaveBeenCalled();
+    const dirServe = createHandler({ pages: { '/': 'v1', '/2027-forecast/': 'v4' }, assets: [] });
+    const dirAlias = await fetch('/2027-forecast?ref=nav', {}, dirServe);
+    expect(dirAlias.status).toBe(308);
+    expect(dirAlias.headers.get('Location')).toBe('/2027-forecast/?ref=nav');
+    expect(dirAlias.headers.get('Cache-Control')).toContain('no-store');
+    const dirHit = await fetch('/2027-forecast/', {}, dirServe);
+    expect(dirHit.status).toBe(200);
     for (const path of ['/arcana/00', '/arcana/023', '/arcana/1/missing', '/missing']) {
       next.mockResolvedValueOnce(documentResponse({}, 404));
       const r = await fetch(path);

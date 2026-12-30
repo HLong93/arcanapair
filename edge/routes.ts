@@ -57,7 +57,8 @@ export function createHandler({ pages, assets }: Manifest) {
     const read = request.method === 'GET' || request.method === 'HEAD';
     const clean = path.replace(/\/+$/, '');
     const match = /^\/arcana\/0+([1-9]|1\d|2[0-2])$/.exec(clean);
-    const target = match ? '/arcana/' + match[1] : clean;
+    const dir = clean ? clean + '/' : '/';
+    const target = match ? '/arcana/' + match[1] : Object.hasOwn(pages, dir) ? dir : clean;
     if (read && path !== target && Object.hasOwn(pages, target)) {
       return new Response(null, { status: 308, headers: { Location: target + url.search, 'Cache-Control': noStore } });
     }

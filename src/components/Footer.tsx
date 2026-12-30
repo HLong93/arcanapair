@@ -72,6 +72,11 @@ export function Footer({ onNavigate }: FooterProps) {
                 </a>
               </li>
               <li>
+                <a href="/2027-forecast/" onClick={(e) => go(e, '/2027-forecast/')}>
+                  2027 Personal Year Card
+                </a>
+              </li>
+              <li>
                 <a href="/compatibility" onClick={(e) => go(e, '/compatibility')}>
                   Couples Compatibility
                 </a>

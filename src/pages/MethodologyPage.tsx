@@ -231,6 +231,7 @@ export function MethodologyPage({ onInspectNode }: MethodologyPageProps) {
                 {SAMPLE_PERSONAS.partnerA.name} — 2027: <strong>{samplePy2027.formula}</strong> ({getArcana(samplePy2027.personalYearArcana).title})
               </div>
             </div>
+            <a className="ap-hairline-link" href="/2027-forecast/">Calculate your 2027 Personal Year card</a>
           </section>
 
           {/* Visual Comparison: Merged Vertices vs Direct Center Sum */}

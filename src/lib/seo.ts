@@ -1,4 +1,5 @@
 import { getArcana } from '../data/arcana';
+import { FORECAST_FAQ, FORECAST_PATH } from '../data/forecast';
 
 export const SITE_ORIGIN = 'https://arcanapair.com';
 export const SITE_NAME = 'ArcanaPair';
@@ -20,7 +21,8 @@ function normalizePath(rawPathname: string): string {
   const withoutQuery = withoutHash.split('?')[0] ?? '/';
   if (withoutQuery === '/' || withoutQuery === '') return '/';
   const trimmed = withoutQuery.replace(/\/+$/, '');
-  return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  const path = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  return `${path}/` === FORECAST_PATH ? FORECAST_PATH : path;
 }
 
 function buildBreadcrumbs(items: ReadonlyArray<{ name: string; path: string }>): Record<string, unknown> {
@@ -170,6 +172,28 @@ export function getRouteSeo(pathname: string): RouteSeoMeta {
               a: 'Every paid ArcanaPair edition is a one-time purchase that never auto-renews, backed by a clear 7-day refund policy.',
             },
           ]),
+        ],
+      };
+    }
+
+    case FORECAST_PATH: {
+      const canonical = `${SITE_ORIGIN}${path}`;
+      const name = '2027 Personal Year Tarot Card Calculator';
+      const title = `${name} | ArcanaPair`;
+      const description = 'Find your 2027 Major Arcana card with just your birth month and day. Get two half-year themes and three journal prompts for free. No sign-in or prediction.';
+      return {
+        path, title, description, canonical,
+        ogTitle: title, ogDescription: description, ogImage: DEFAULT_OG_IMAGE,
+        jsonLd: [
+          {
+            ...buildWebAppSchema({
+              name, url: canonical, description,
+              featureList: ['Local personal year calculation', 'Monthly reflection themes', 'Copyable year card'],
+            }),
+            '@type': 'SoftwareApplication',
+          },
+          buildFaqSchema(FORECAST_FAQ),
+          buildBreadcrumbs([{ name: SITE_NAME, path: '/' }, { name, path }]),
         ],
       };
     }

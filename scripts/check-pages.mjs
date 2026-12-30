@@ -7,7 +7,7 @@ const base = 'http://127.0.0.1:8788';
 const { pages, assets } = JSON.parse(await readFile('edge/manifest.json', 'utf8'));
 const paths = [...(await readFile('dist/sitemap.xml', 'utf8')).matchAll(/<loc>(.*?)<\/loc>/g)]
   .map(m => new URL(m[1]).pathname);
-assert.equal(paths.length, 30);
+assert.equal(paths.length, 31);
 assert.deepEqual(Object.keys(pages), paths);
 
 async function check(path, status, init = {}) {
@@ -23,14 +23,15 @@ function privateResponse({ headers }) {
 }
 
 for (const path of paths) {
-  const file = 'dist' + (path === '/' ? '/index' : path) + '.html';
+  const file = `dist${path}${path.endsWith('/') ? 'index' : ''}.html`;
   const { bytes, headers } = await check(path, 200);
   assert.ok(bytes.equals(await readFile(file)), path + ' body differs from the prerender');
   assert.ok(bytes.includes(`rel="canonical" href="https://arcanapair.com${path}"`), path);
   assert.match(headers.get('Cache-Control'), /must-revalidate/);
   await check(path, 200, { method: 'HEAD' });
   if (path !== '/') {
-    const slash = await check(path + '/', 308);
+    const alt = path.endsWith('/') ? path.slice(0, -1) : path + '/';
+    const slash = await check(alt, 308);
     assert.equal(slash.headers.get('Location'), path);
     privateResponse(slash);
   }
