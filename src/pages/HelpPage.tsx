@@ -83,7 +83,7 @@ export function HelpPage() {
                   history.replaceState(history.state, '', `#${id}`);
                 } else if (location.hash === `#${id}`) clearArticleHash();
               }}>
-                {q}<ChevronDown size={19} aria-hidden="true" />
+                <span>{q}</span><ChevronDown size={19} aria-hidden="true" />
               </summary>
               <p>{a}</p>
             </details>
@@ -93,8 +93,8 @@ export function HelpPage() {
           <WaxSealSvg size={54} variant="crimson" />
           <h2>Still need help?</h2>
           <p>For a report or refund, include your order reference. Leave out birth dates and payment details.</p>
-          <a href="mailto:hello@arcanapair.com"><Mail size={16} aria-hidden="true" /> hello@arcanapair.com</a>
-          <a href="/legal#refunds">Read the 7-day refund policy</a>
+          <a className="ap-help-mail" href="mailto:hello@arcanapair.com"><Mail size={16} aria-hidden="true" /> hello@arcanapair.com</a>
+          <a className="ap-hairline-link" href="/legal#refunds">Read the 7-day refund policy</a>
         </aside>
       </div>
     </div>

@@ -4296,6 +4296,10 @@ button.ap-eq-pill:hover {
     transition: none !important;
   }
 
+  li::marker {
+    color: #181614 !important;
+  }
+
   .ap-print-only { display: block; }
   .ap-print-footer {
     display: flex;
