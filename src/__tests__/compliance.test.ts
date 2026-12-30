@@ -170,6 +170,8 @@ describe('ArcanaPair compliance & data integrity audit', () => {
     const locs = Array.from(sitemap.matchAll(/<loc>(.*?)<\/loc>/g), (m) => m[1]);
     expect(locs).toHaveLength(31);
     expect(new Set(locs).size).toBe(31);
+    expect(sitemap).not.toContain('/widgets/');
+    expect(sitemap).not.toContain('/embed/');
 
     for (const route of [
       'https://arcanapair.com/',

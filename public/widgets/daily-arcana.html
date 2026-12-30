@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,follow">
+  <title>Free Daily Arcana Widget for Blogs | ArcanaPair</title>
+  <meta name="description" content="Preview a free Daily Arcana writing prompt and copy a responsive iframe for your blog. Readers use just their birth month and day. No account or tracking code.">
+  <link rel="canonical" href="https://arcanapair.com/widgets/daily-arcana">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      color-scheme: dark;
+      margin: 0;
+      color: #f4ede0;
+      background:
+        radial-gradient(ellipse 68% 30rem at 50% 0%, rgba(217, 179, 114, 0.1), transparent 72%),
+        radial-gradient(ellipse 46% 32rem at 82% 20rem, rgba(32, 74, 63, 0.24), transparent 74%),
+        #060b0a;
+      font: 16px/1.6 system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    main {
+      width: min(100% - 36px, 1080px);
+      margin: 0 auto;
+      padding: 28px 0 64px;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding-bottom: 18px;
+      border-bottom: 1px solid rgba(217, 179, 114, 0.22);
+      margin-bottom: 32px;
+    }
+    .brand {
+      font: 500 1.45rem/1 Georgia, 'Times New Roman', serif;
+      color: #f4ede0;
+      text-decoration: none;
+    }
+    .back-link {
+      font-size: 0.92rem;
+      color: #f2d9a2;
+      text-underline-offset: 4px;
+    }
+    h1, h2 {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-weight: 500;
+      line-height: 1.12;
+      margin: 0 0 0.7rem;
+      color: #f4ede0;
+    }
+    h1 { font-size: clamp(2.2rem, 4.6vw, 3.6rem); }
+    h2 { font-size: 1.55rem; }
+    a { color: #f2d9a2; text-underline-offset: 3px; }
+    a:hover { color: #f4ede0; }
+    label { display: block; font-size: 0.86rem; font-weight: 500; color: #f2d9a2; }
+    p, li { max-width: 68ch; color: #bcb4a5; }
+    .lead { font-size: 1.1rem; max-width: 60ch; margin: 0.4rem 0 0; }
+    .studio {
+      display: grid;
+      grid-template-columns: minmax(0, 428px) minmax(0, 1fr);
+      gap: clamp(24px, 4.5vw, 56px);
+      align-items: start;
+      margin: 2.2rem 0 2.6rem;
+      padding: clamp(20px, 3vw, 32px);
+      border-radius: 14px;
+      border: 1px solid rgba(217, 179, 114, 0.3);
+      background: linear-gradient(170deg, rgba(13, 23, 20, 0.9) 0%, rgba(7, 13, 11, 0.96) 100%);
+      box-shadow: 0 28px 64px -18px rgba(0, 0, 0, 0.78);
+    }
+    .preview-stage {
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(217, 179, 114, 0.22);
+      background: rgba(5, 9, 8, 0.72);
+    }
+    .settings {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.85rem;
+      margin-bottom: 1rem;
+    }
+    iframe {
+      display: block;
+      width: 100%;
+      border: 0;
+      margin: auto;
+      border-radius: 12px;
+      box-shadow: 0 18px 42px -12px rgba(0, 0, 0, 0.7);
+    }
+    select, textarea, button {
+      display: block;
+      font: inherit;
+      min-height: 44px;
+      padding: 0.55rem 0.75rem;
+      background: #070d0b;
+      border: 1px solid rgba(217, 179, 114, 0.38);
+      color: #f4ede0;
+      border-radius: 8px;
+      width: 100%;
+      margin-top: 0.32rem;
+    }
+    textarea {
+      font: 13.5px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+      margin: 1rem 0;
+      padding: 0.85rem;
+      resize: vertical;
+      color: #e6d5b2;
+    }
+    button {
+      cursor: pointer;
+      background: linear-gradient(180deg, #f2d9a2 0%, #d4ab63 100%);
+      border-color: rgba(242, 217, 162, 0.7);
+      color: #09130f;
+      font-weight: 600;
+      border-radius: 999px;
+    }
+    :focus-visible { outline: 2px solid #f2d9a2; outline-offset: 3px; }
+    code { color: #f2d9a2; overflow-wrap: anywhere; }
+    #status { color: #6ac2a8; min-height: 1.5em; margin-top: 0.6rem; font-size: 0.92rem; }
+    .notes-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(24px, 4.5vw, 56px);
+      padding-top: 2rem;
+      border-top: 1px solid rgba(217, 179, 114, 0.22);
+    }
+    .notes-grid ol { padding-left: 1.3rem; margin: 0.6rem 0 0; }
+    .notes-grid li + li { margin-top: 0.65rem; }
+    .notes-grid li::marker { color: #d9b372; }
+    .preview-hint { font-size: 0.9rem; margin: 0.85rem 0 0; }
+    @media (max-width: 860px) {
+      .studio, .notes-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 400px) {
+      .settings { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="topbar">
+      <a class="brand" href="/">ArcanaPair</a>
+      <a class="back-link" href="/">Back to ArcanaPair</a>
+    </div>
+    <h1>Embed a daily Arcana card</h1>
+    <p class="lead">Give readers a question to write about at the end of a blog post. The card changes at midnight UTC. Try it in the preview, then copy the HTML. Your answers won’t appear in the code.</p>
+    <noscript>Enable JavaScript to preview and copy the embed code.</noscript>
+    <div class="studio">
+      <section>
+        <h2>Preview</h2>
+        <div class="preview-stage">
+          <iframe id="preview" title="Daily Arcana reflection using birth month and day" width="400" height="448" referrerpolicy="no-referrer" sandbox="allow-scripts" credentialless></iframe>
+        </div>
+        <p id="credit" hidden><a href="https://arcanapair.com/" rel="nofollow noopener noreferrer" target="_blank">Powered by ArcanaPair</a></p>
+        <p class="preview-hint">Try a month and day, then choose Reset. The card clears both fields as soon as it shows a prompt.</p>
+      </section>
+      <section>
+        <h2>Embed code</h2>
+        <div class="settings">
+          <label>Theme<select id="theme"><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+          <label>Max width<select id="width"><option value="400">Article (400px)</option><option value="320">Compact (320px)</option><option value="280">Narrow (280px)</option></select></label>
+          <label>Height<select id="height"><option value="448">Standard</option><option value="544">Extra room</option></select></label>
+          <label>Credit<select id="attribution"><option value="text">Text only</option><option value="none">None</option><option value="link">Link below card</option></select></label>
+        </div>
+        <p>No backlink required. You can remove the credit at any time. The optional link goes to <a href="https://arcanapair.com/">arcanapair.com</a>.</p>
+        <textarea id="code" rows="7" readonly aria-label="Embed HTML" spellcheck="false"></textarea>
+        <button id="copy" type="button">Copy embed HTML</button>
+        <p id="status" role="status"></p>
+      </section>
+    </div>
+    <div class="notes-grid">
+      <section>
+        <h2>Install it in a post</h2>
+        <ol>
+          <li>In WordPress, insert a Custom HTML block. In Ghost, use an HTML card. Paste the whole snippet where you want the journal prompt to appear.</li>
+          <li>Preview the post at phone width. The frame shrinks with the column. Choose Extra room if your readers use larger type. Remove the snippet to uninstall it.</li>
+          <li>If the frame disappears, ask your editor whether the CMS accepts iframes and whether <code>frame-src https://arcanapair.com</code> is allowed. Keep your security settings in place. If inline styles are blocked, put the width and border rules in your site’s stylesheet. You can also include a plain link to this preview.</li>
+        </ol>
+      </section>
+      <section>
+        <h2>Privacy &amp; limits</h2>
+        <p>The card asks only for a month and day, clears them on reveal and never sends them to us. It uses no cookies, analytics or browser storage. Loading it connects to arcanapair.com, so our network provider processes connection details. Depending on your browser and its privacy settings, that first request may include existing arcanapair.com cookies. Load after consent if your site requires it.</p>
+        <p>The card counts days from January 1 in a leap year, adds the UTC days since January 1, 2026 and cycles through 22 prompts. This writing deck starts at The Fool (0), with Strength at 8 and Justice at 11. It differs from the <a href="/karmic-tail">Destiny Matrix calculator</a>. It’s for reflection, not prediction.</p>
+      </section>
+    </div>
+  </main>
+  <script src="/widgets/daily-arcana.js"></script>
+</body>
+</html>

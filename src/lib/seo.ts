@@ -5,6 +5,21 @@ export const SITE_ORIGIN = 'https://arcanapair.com';
 export const SITE_NAME = 'ArcanaPair';
 export const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/og-cover.svg`;
 
+export const KARMIC_FAQ = [
+  {
+    q: 'How do I calculate my three karmic tail numbers?',
+    a: 'Under ArcanaPair Rule v1.1, reduce numbers above 22 by adding their digits until they reach 1–22. Reduce the day, month and birth year separately, then add them to get a total. Reduce that total for the outer number D. Reduce the original total plus D for the center E. Reduce D + E for the inner number and D + inner for the middle. Read inner, middle, outer in that order.',
+  },
+  {
+    q: 'Can I look up a karmic tail without a birth date?',
+    a: 'Yes. Choose “I know my numbers” and enter the three numbers in order, or browse all 26 solo patterns below. The calculator works in your browser and does not send or save your birth date.',
+  },
+  {
+    q: 'Does my karmic tail predict a relationship outcome?',
+    a: 'No. The numbers are symbols for reflection and entertainment. Use the questions to start a conversation, not to decide whether two people belong together.',
+  },
+];
+
 export interface RouteSeoMeta {
   path: string;
   title: string;
@@ -58,20 +73,19 @@ function buildWebAppSchema(params: {
   url: string;
   description: string;
   featureList: string[];
+  type?: 'SoftwareApplication' | 'WebApplication';
 }): Record<string, unknown> {
   return {
     '@context': 'https://schema.org',
-    '@type': 'WebApplication',
+    '@type': params.type ?? 'WebApplication',
     name: params.name,
     url: params.url,
     applicationCategory: 'LifestyleApplication',
     operatingSystem: 'Any',
     browserRequirements: 'Requires JavaScript',
-    offers: {
-      '@type': 'Offer',
-      price: '0',
-      priceCurrency: 'USD',
-    },
+    ...(params.type === 'SoftwareApplication' ? { isAccessibleForFree: true } : {
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    }),
     description: params.description,
     featureList: params.featureList,
   };
@@ -243,42 +257,26 @@ export function getRouteSeo(pathname: string): RouteSeoMeta {
 
     case '/karmic-tail': {
       const canonical = `${SITE_ORIGIN}/karmic-tail`;
-      const title = 'Karmic Tail | ArcanaPair';
+      const title = 'Karmic Tail Calculator: Decode Your 3 Numbers | ArcanaPair';
       const description =
-        'Find your Destiny Matrix Karmic Tail code (D2-D1-D) from your birth date and browse all 26 mathematically reachable triads with original cultural guides, 5-step resets, and mod-9 proofs.';
+        'Decode your three Destiny Matrix karmic tail numbers from a birth date or look up a known code. Explore 26 meanings, reflection questions and free practices.';
       return {
         path: '/karmic-tail',
         title,
         description,
         canonical,
-        ogTitle: 'Karmic Tail Calculator & 26-Triad Illuminated Archive | ArcanaPair',
+        ogTitle: title,
         ogDescription: description,
         ogImage: DEFAULT_OG_IMAGE,
         jsonLd: [
           buildWebAppSchema({
-            name: 'ArcanaPair Karmic Tail Calculator',
-            url: canonical,
-            description,
-            featureList: [
-              'Instant birth-date Karmic Tail D2-D1-D calculator',
-              'Searchable illuminated archive of all 26 mathematically reachable canonical triads',
-              '5-Step Karmic Reset framework, weekly step, and grounded reflection anchor',
-              'Open mod-9 mathematical proof explaining why exactly 26 solo triads exist',
-            ],
+            type: 'SoftwareApplication', name: 'ArcanaPair Karmic Tail Calculator', url: canonical, description,
+            featureList: ['Birth date calculator', 'Three-number lookup', '26 free five-step practices'],
           }),
-          buildFaqSchema([
-            {
-              q: 'Why are there exactly 26 solo Karmic Tails in the Destiny Matrix?',
-              a: 'Because D2 = reduce22(D + E) and E = reduce22(2D), every valid Gregorian birth date satisfies D2 ≡ 3D (mod 9) and D1 = reduce22(D2 + D), restricting all solo birth charts to exactly 26 reachable triples.',
-            },
-            {
-              q: 'Are Karmic Tail readings deterministic predictions?',
-              a: 'No. They are offered strictly as reflective metaphors for recurring personal habits, relational loops, and conscious self-authored practices.',
-            },
-          ]),
+          buildFaqSchema(KARMIC_FAQ),
           buildBreadcrumbs([
             { name: 'ArcanaPair', path: '/' },
-            { name: 'Karmic Tail Archive', path: '/karmic-tail' },
+            { name: 'Karmic Tail Calculator', path: '/karmic-tail' },
           ]),
         ],
       };

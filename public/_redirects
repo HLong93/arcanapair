@@ -1,2 +1,4 @@
 # Pages resolves prerendered .html files and serves the root 404.html on misses.
-# Numeric aliases are handled by Functions, not a wildcard rewrite.
+# Numeric aliases and canonical slash redirects are handled by Functions, not a wildcard rewrite.
+/widgets/daily-arcana/ /widgets/daily-arcana 308
+/embed/daily-arcana /embed/daily-arcana/ 308
