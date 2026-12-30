@@ -76,7 +76,7 @@ test('only a verified first provider handoff counts; measurement cannot grant ac
  const install=file=>sql.exec(readFileSync(new URL(file,import.meta.url),'utf8'))
  install('./schema.sql')
  const db={prepare(q){const s=sql.prepare(q);return {bind(...a){return {first:()=>s.get(...a),all:()=>({results:s.all(...a)}),run:()=>({meta:s.run(...a)})}}}}}
- const origin='https://'+site, sku='couples', confirmation='test-only', target='https://pancake.waffo.ai/checkout?session=synthetic'
+ const origin='https://'+site, sku='couples', confirmation='test-only', target='https://checkout.waffo.ai/checkout?session=synthetic#token=mock%2Bvalue'
  const options={merchantId:'MER_'+'x'.repeat(22),environment:'prod',
    privateKey:generateKeyPairSync('rsa',{modulusLength:2048,privateKeyEncoding:{type:'pkcs8',format:'pem'}}).privateKey}
  const env={DB:db,WAFFO_PRIVATE_KEY:options.privateKey,WAFFO_CHECKOUT:JSON.stringify({origin,mode:'prod',store:'store',
