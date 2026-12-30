@@ -198,10 +198,11 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
     }
     setRoute(resolved);
     setDrawerTarget(null);
-    if (hash) {
-      document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const target = hash ? document.getElementById(hash.slice(1)) : null;
+    if (target) {
+      target.scrollIntoView({ behavior: 'instant', block: 'start' });
     } else {
-      window.scrollTo({ top: 0, behavior: 'auto' });
+      window.scrollTo({ top: 0, behavior: 'instant' });
     }
   }, [setRoute]);
 

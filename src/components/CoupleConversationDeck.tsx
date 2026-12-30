@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
 import { getArcana } from '../data/arcana';
 import { COMPATIBILITY_DATA } from '../data/compatibility';
 import { describeKarmicTail } from '../data/karmicTails';
@@ -169,6 +170,29 @@ export function CoupleConversationDeck({
   const timerRef = useRef<number | null>(null);
   const copyTimerRef = useRef<number | null>(null);
   const reducedMotionRef = useRef(false);
+  const filterTabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const handleCategoryKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const count = DECK_CATEGORIES.length;
+    let nextIndex: number | null = null;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+      nextIndex = (index + 1) % count;
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      nextIndex = (index - 1 + count) % count;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = count - 1;
+    }
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const nextCat = DECK_CATEGORIES[nextIndex].id;
+    if (category !== nextCat) {
+      playSwitchDetent();
+      setCategory(nextCat);
+    }
+    filterTabRefs.current[nextIndex]?.focus();
+  };
 
   const allCards = useMemo(
     () =>
@@ -274,13 +298,18 @@ export function CoupleConversationDeck({
     >
       {/* Category Filter Pills */}
       <div className="ap-deck-filters" role="tablist" aria-label="Filter couple reflection prompts">
-        {DECK_CATEGORIES.map((cat) => (
+        {DECK_CATEGORIES.map((cat, idx) => (
           <button
             key={cat.id}
+            ref={(el) => {
+              filterTabRefs.current[idx] = el;
+            }}
             type="button"
             role="tab"
+            tabIndex={category === cat.id ? 0 : -1}
             aria-selected={category === cat.id}
             className={category === cat.id ? 'ap-deck-filter-chip is-active' : 'ap-deck-filter-chip'}
+            onKeyDown={(event) => handleCategoryKeyDown(event, idx)}
             onClick={() => {
               if (category !== cat.id) {
                 playSwitchDetent();

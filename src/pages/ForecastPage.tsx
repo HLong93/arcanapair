@@ -73,7 +73,7 @@ function ShareCard({ reading }: { reading: Forecast }) {
     }
   }
   return (
-    <div className="forecast-share">
+    <div className="forecast-share no-print">
       <button type="button" className="ap-btn ap-btn-gold" onClick={copy} disabled={status === 'copying'}>
         {status === 'copied' ? <Check size={17} aria-hidden /> : <Copy size={17} aria-hidden />}
         Copy my year card

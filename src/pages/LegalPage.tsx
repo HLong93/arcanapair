@@ -8,14 +8,48 @@ export function LegalPage() {
   const supportEmail = config.supportEmail || 'hello@arcanapair.com';
 
   useEffect(() => {
-    const scrollToHash = () => {
+    let raf1 = 0;
+    let raf2 = 0;
+    let cancelled = false;
+    let userScrolled = false;
+    const markUserScroll = () => {
+      userScrolled = true;
+    };
+    const scrollToHash = (instant = false) => {
+      if (cancelled) return;
       const id = window.location.hash.replace(/^#/, '');
       if (!id) return;
-      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      document
+        .getElementById(id)
+        ?.scrollIntoView({ behavior: instant ? 'instant' : 'smooth', block: 'start' });
     };
-    scrollToHash();
-    window.addEventListener('hashchange', scrollToHash);
-    return () => window.removeEventListener('hashchange', scrollToHash);
+    const alignIfIdle = () => {
+      if (!userScrolled) scrollToHash(true);
+    };
+    scrollToHash(true);
+    raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(alignIfIdle);
+    });
+    void document.fonts?.ready.then(alignIfIdle);
+    if (document.readyState !== 'complete') {
+      window.addEventListener('load', alignIfIdle, { once: true });
+    }
+    const onHashChange = () => {
+      userScrolled = false;
+      scrollToHash(false);
+    };
+    window.addEventListener('wheel', markUserScroll, { passive: true, once: true });
+    window.addEventListener('touchstart', markUserScroll, { passive: true, once: true });
+    window.addEventListener('hashchange', onHashChange);
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+      window.removeEventListener('load', alignIfIdle);
+      window.removeEventListener('wheel', markUserScroll);
+      window.removeEventListener('touchstart', markUserScroll);
+      window.removeEventListener('hashchange', onHashChange);
+    };
   }, []);
 
   return (
