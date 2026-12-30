@@ -335,7 +335,12 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
 
         {route !== '/' && (
           <RouteContent>
-            {route === FORECAST_PATH && <ForecastPage />}
+            {route === FORECAST_PATH && (
+              <ForecastPage
+                onNavigate={navigate}
+                onOpenCheckout={openEdition}
+              />
+            )}
             {route === '/help/' && <HelpPage />}
             {route === '/for-couples/' && <ForCouplesPage />}
             {route === '/compatibility' && (

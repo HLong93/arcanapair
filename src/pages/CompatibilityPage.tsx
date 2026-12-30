@@ -3,12 +3,10 @@ import {useBilling} from '../billing';
 import { useMemo, useState } from 'react';
 import {
   Archive,
-  ArrowUpRight,
   Compass,
   Download,
   HeartHandshake,
   MessageSquareQuote,
-  Sparkles,
   Stamp,
 } from 'lucide-react';
 import type { MatrixChart, NodeId, SavedChartRecord } from '../types/matrix';
@@ -19,15 +17,14 @@ import {
 } from '../lib/matrix';
 import { synthesizePairDossier } from '../lib/synthesis';
 import { listSavedCharts } from '../lib/vault';
-import { SKU_CATALOG } from '../lib/checkout';
 import { getArcana } from '../data/arcana';
 import { COMPATIBILITY_DATA, SAMPLE_PERSONAS } from '../data/compatibility';
 import { playPlateReveal, playSwitchDetent } from '../lib/atelierAudio';
 import { SAMPLE_PAIR, sameDate, SmartDateBar, type DateFields } from '../components/DateInstrument';
 import { SamplePairButton } from '../components/SamplePairButton';
 import { OrreryAstrolabe } from '../components/OrreryAstrolabe';
-import { UnlockTrust } from '../components/UnlockTrust';
 import { useOffer } from '../components/useFunnel';
+import { MonographDossierPreview } from '../components/MonographDossierPreview';
 import { HarmonicFusionViz, type HarmonicLens } from '../components/HarmonicFusionViz';
 import { CoupleConversationDeck } from '../components/CoupleConversationDeck';
 import { WaxSealSvg } from '../components/WaxSealSvg';
@@ -477,58 +474,41 @@ export function CompatibilityPage({
           />
         </section>
 
-        {/* Couples Edition Collector CTA */}
-        <section className="ap-edition-slab ap-edition-obsidian no-print" aria-label="Couples Edition monograph offer">
-          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '1.25rem' }}>
-            <div style={{ maxWidth: '60ch', display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
-                <span className="ap-edition-badge-crimson">{SKU_CATALOG.couples.badge}</span>
-                <span className="ap-edition-badge-save">{SKU_CATALOG.couples.savingsLabel}</span>
-              </div>
-              <h2 style={{ fontSize: 'clamp(1.6rem, 2.4vw, 2.15rem)', color: 'var(--ivory)' }}>
-                Unlock the Complete Couples Edition Monograph ({SKU_CATALOG.couples.formattedPrice})
-              </h2>
-              <p style={{ color: 'var(--ivory-muted)', fontSize: '0.94rem' }}>
-                Includes both complete 12-chapter Personal Folios, your merged Rule v1.1 Compatibility Monograph, verbatim conflict repair scripts, 21-Day Reflection Checklists, and archival print-to-PDF layout — one-time purchase with a 7-day refund policy.
-              </p>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', alignItems: 'flex-start' }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem' }}>
-                <strong className="ap-edition-price tabular" style={{ color: 'var(--gold-bright)' }}>
-                  {SKU_CATALOG.couples.formattedPrice}
-                </strong>
-                {SKU_CATALOG.couples.anchorPriceUsd && (
-                  <span className="ap-price-anchor tabular">
-                    ${SKU_CATALOG.couples.anchorPriceUsd.toFixed(2)}
-                  </span>
-                )}
-              </div>
-              {!billing.access.includes('couples') && <UnlockTrust />}
-              <button
-                ref={offer.ref}
-                type="button"
-                className="ap-btn ap-btn-wax"
-                disabled={!parsedA.valid || !parsedB.valid}
-                onClick={event => {
-                  offer.onClick(event);
-                  onOpenCheckout('couples', compatChart.label, {dateA, dateB, view:'couples', confirmedA, confirmedB});
-                }}
-              >
-                <Sparkles size={15} strokeWidth={1.8} />
-                {billing.access.includes('couples') ? 'Open Couples Edition' : 'Unlock Couples Edition ($19.99)'}
-              </button>
-              <button
-                type="button"
-                className="ap-hairline-link"
-                onClick={() => onNavigate('/sample-report')}
-              >
-                Read unedited Couples sample first
-                <ArrowUpRight size={14} />
-              </button>
-            </div>
-          </div>
-        </section>
+        {/* Archival Collector Monograph Preview & Edition Value Anchor */}
+        <MonographDossierPreview
+          mode="couples"
+          chartA={chartA}
+          chartB={chartB}
+          compatChart={compatChart}
+          pairDossier={pairDossier}
+          targetYear={targetYear}
+          unlockedSkus={billing.access}
+          disabled={!parsedA.valid || !parsedB.valid}
+          primaryOfferRef={offer.ref}
+          onPrimaryOfferClick={offer.onClick}
+          onUnlock={(sku) => {
+            const label =
+              sku === 'personal'
+                ? chartA.label
+                : sku === 'family'
+                  ? `${compatChart.label} — Family & Circle Vault`
+                  : compatChart.label;
+            onOpenCheckout(sku, label, {
+              dateA,
+              dateB: sku === 'personal' ? undefined : dateB,
+              view: sku === 'personal' ? 'personal' : 'couples',
+              confirmedA,
+              confirmedB: sku === 'personal' ? false : confirmedB,
+            });
+          }}
+          onOpenSample={() => onNavigate('/sample-report')}
+          onOpenRefundPolicy={() => {
+            onNavigate('/legal');
+            window.setTimeout(() => {
+              document.getElementById('refunds')?.scrollIntoView({ behavior: 'smooth' });
+            }, 60);
+          }}
+        />
       </div>
     </div>
   );

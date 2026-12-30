@@ -1,9 +1,19 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowRight, Check, ChevronDown, Copy, LockKeyhole, RotateCcw } from 'lucide-react';
+import { useBilling } from '../billing';
 import { ArcanaCardArt } from '../components/ArcanaCardArt';
+import { MonographDossierPreview } from '../components/MonographDossierPreview';
+import type { AppRoute } from '../components/Header';
 import { FORECAST_FAQ } from '../data/forecast';
 import { finishChartTask, startChartTask, track } from '../lib/analytics';
 import { calculateForecast, forecastSummary, type Forecast } from '../lib/forecast';
+import type { FolioDraft, OpenEdition } from '../lib/folio';
+import type { CheckoutSku } from '../types/matrix';
+
+export interface ForecastPageProps {
+  onNavigate?: (path: AppRoute) => void;
+  onOpenCheckout?: OpenEdition;
+}
 
 const EXAMPLE = calculateForecast(7, 14)!;
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -79,7 +89,13 @@ function ShareCard({ reading }: { reading: Forecast }) {
   );
 }
 
-function ReflectionGuide({ reading }: { reading: Forecast }) {
+function ReflectionGuide({
+  reading,
+  collectorPreview,
+}: {
+  reading: Forecast;
+  collectorPreview: ReactNode;
+}) {
   const { card, months } = reading;
   const prompts = [
     ['All year', card, 'year'],
@@ -129,27 +145,16 @@ function ReflectionGuide({ reading }: { reading: Forecast }) {
           ))}
         </ul>
       </details>
-      <div className="forecast-next">
-        <div>
-          <h2>What would you ask each other?</h2>
-          <p>Compare two charts for free, or look inside the optional Couples Edition for conversation exercises and a deeper reading.</p>
-        </div>
-        <div className="forecast-actions">
-          <a className="ap-btn ap-btn-gold" href="/compatibility" onClick={() => track('cta_click', { operation: 'compatibility' })}>
-            Compare our charts <ArrowRight size={16} aria-hidden />
-          </a>
-          <a className="ap-hairline-link" href="/sample-report" onClick={() => track('cta_click', { operation: 'sample-report' })}>
-            Read the sample report
-          </a>
-        </div>
-      </div>
+      {collectorPreview}
     </section>
   );
 }
 
-export default function ForecastPage() {
+export default function ForecastPage({ onNavigate, onOpenCheckout }: ForecastPageProps = {}) {
   const [reading, setReading] = useState<Forecast | null>(null);
+  const [submittedDate, setSubmittedDate] = useState<{ month: number; day: number } | null>(null);
   const [error, setError] = useState<'month' | 'day' | null>(null);
+  const billing = useBilling();
   const month = useRef<HTMLInputElement>(null);
   const day = useRef<HTMLInputElement>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
@@ -166,16 +171,80 @@ export default function ForecastPage() {
     const m = month.current!.value.trim();
     const d = day.current!.value.trim();
     const validMonth = /^(0?[1-9]|1[0-2])$/.test(m);
-    const result = validMonth && /^\d{1,2}$/.test(d) ? calculateForecast(Number(m), Number(d)) : null;
+    const numMonth = Number(m);
+    const numDay = Number(d);
+    const result = validMonth && /^\d{1,2}$/.test(d) ? calculateForecast(numMonth, numDay) : null;
     if (!result) {
       setError(validMonth ? 'day' : 'month');
       (validMonth ? day : month).current?.focus();
       finishChartTask('invalid_date');
       return;
     }
+    setSubmittedDate({ month: numMonth, day: numDay });
     setReading(result);
     finishChartTask();
   }
+
+  function handleNavigate(path: AppRoute, hash?: string) {
+    if (onNavigate) {
+      onNavigate(path);
+      if (hash) {
+        window.setTimeout(() => {
+          document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' });
+        }, 60);
+      }
+      return;
+    }
+    window.location.assign(hash ? `${path}#${hash}` : path);
+  }
+
+  function handleUnlock(sku: CheckoutSku) {
+    track('cta_click', { operation: `forecast-unlock-${sku}` });
+    const activeDay = submittedDate?.day ?? 14;
+    const activeMonth = submittedDate?.month ?? 7;
+    const label = reading
+      ? `2027 ${reading.card.roman} ${reading.card.title} — confirm birth year in folio`
+      : '2027 Personal Folio — confirm birth date in folio';
+    const draft: FolioDraft = {
+      dateA: {
+        name: '',
+        day: String(activeDay),
+        month: String(activeMonth),
+        year: '1988',
+      },
+      dateB:
+        sku === 'couples'
+          ? { name: 'Partner B', day: '22', month: '11', year: '1991' }
+          : undefined,
+      view: sku === 'couples' ? 'couples' : 'personal',
+      confirmedA: false,
+      confirmedB: false,
+    };
+    if (onOpenCheckout) {
+      onOpenCheckout(sku, label, draft);
+    } else {
+      window.location.assign('/#act-editions');
+    }
+  }
+
+  const collectorPreview = (
+    <MonographDossierPreview
+      mode="forecast"
+      reading={reading}
+      exampleReading={EXAMPLE}
+      unlockedSkus={billing.access}
+      onUnlock={handleUnlock}
+      onOpenSample={() => {
+        track('cta_click', { operation: 'sample-report' });
+        handleNavigate('/sample-report');
+      }}
+      onOpenCompatibility={() => {
+        track('cta_click', { operation: 'compatibility' });
+        handleNavigate('/compatibility');
+      }}
+      onOpenRefundPolicy={() => handleNavigate('/legal', 'refunds')}
+    />
+  );
 
   return (
     <div className="ap-page-stage forecast">
@@ -239,7 +308,7 @@ export default function ForecastPage() {
           </div>
           <YearSpread reading={reading} />
         </div>
-        {reading && <ReflectionGuide reading={reading} />}
+        {reading && <ReflectionGuide reading={reading} collectorPreview={collectorPreview} />}
         <section className="forecast-section forecast-method" id="calendar-method">
           <div>
             <h2>How the 2027 forecast works</h2>
@@ -253,6 +322,11 @@ export default function ForecastPage() {
             <a className="ap-hairline-link" href="/methodology">Read Rule v1.1</a>
           </div>
         </section>
+        {!reading && (
+          <div className="forecast-section">
+            {collectorPreview}
+          </div>
+        )}
         <section className="forecast-section forecast-method" aria-labelledby="forecast-faq">
           <h2 id="forecast-faq">Frequently asked questions</h2>
           <div className="forecast-faq-list">

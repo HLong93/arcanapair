@@ -20,6 +20,7 @@ import { UnlockTrust } from './UnlockTrust';
 import { useOffer } from './useFunnel';
 import { ArcanaSigil } from './ArcanaSigils';
 import { WaxSealSvg } from './WaxSealSvg';
+import '../styles/dossier-preview.css';
 
 export interface MonographVitrineProps {
   displayedChart: MatrixChart;
@@ -94,11 +95,11 @@ export function MonographVitrine({
           <div className="ap-vitrine-toc-col" aria-label="12-chapter live monograph table of contents">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.75rem', marginBottom: '0.85rem' }}>
               <div>
-                <span className="tabular" style={{ fontSize: '0.76rem', color: 'var(--gold)', letterSpacing: '0.06em' }}>
-                  12 PERSONALIZED CHAPTERS — LIVE FOR YOUR NUMBERS
+                <span className="font-display" style={{ fontStyle: 'italic', fontSize: '0.98rem', color: 'var(--gold)' }}>
+                  Twelve personalized chapters prepared live for your chart
                 </span>
                 <h3 style={{ fontSize: '1.38rem', color: 'var(--ivory)', marginTop: '0.12rem' }}>
-                  Chapter 1 Unlocked Live | Chapters 2–12 Preview
+                  Chapter 1 Open Live &amp; Chapters 2–12 Specimen Plates
                 </h3>
               </div>
               <span className="ap-vertex-chip is-locked">
@@ -180,23 +181,47 @@ export function MonographVitrine({
                             ))}
                           </div>
                         ) : (
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-                            <p style={{ fontSize: '0.9rem', color: 'var(--ivory-muted)', lineHeight: 1.58 }}>
-                              {chapter.teaser}
-                            </p>
-                            {!isPersonalUnlocked && <UnlockTrust />}
-                            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.6rem' }}>
-                              <span style={{ fontSize: '0.8rem', color: 'var(--gold)' }}>
-                                Included in Personal Folio ($9.99) &amp; Couples Edition ($19.99)
-                              </span>
-                              <button
-                                type="button"
-                                className="ap-btn ap-btn-sm ap-btn-gold"
-                                onClick={() => onOpenCheckout('personal', soloChartA.label)}
-                              >
-                                Unlock all 12 chapters
-                              </button>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.72rem' }}>
+                            <div className="ap-toc-specimen">
+                              <div className="ap-toc-specimen-head">
+                                <span className="font-display" style={{ fontStyle: 'italic', fontSize: '0.9rem' }}>
+                                  Archival Folio Plate — Chapter {String(chapter.index).padStart(2, '0')}
+                                </span>
+                                <span className="tabular" style={{ fontWeight: 600 }}>
+                                  {chapter.sections.length} printable spreads
+                                </span>
+                              </div>
+
+                              <ul className="ap-toc-specimen-sections">
+                                {chapter.sections.map((sec, idx) => (
+                                  <li key={sec.heading}>
+                                    <span className="tabular" style={{ fontSize: '0.76rem', color: '#7d5b24' }}>
+                                      {chapter.index}.{idx + 1}
+                                    </span>
+                                    <span>{sec.heading}</span>
+                                  </li>
+                                ))}
+                              </ul>
+
+                              <p className="ap-toc-specimen-copy">
+                                {chapter.teaser} {chapter.sections[0]?.body.slice(0, 145).replace(/\s+\S*$/, '')}...
+                              </p>
+
+                              <div className="ap-toc-specimen-footer">
+                                <span className="ap-toc-specimen-price tabular">
+                                  Personal {SKU_CATALOG.personal.formattedPrice} / Couples {SKU_CATALOG.couples.formattedPrice} one-time
+                                </span>
+                                <button
+                                  type="button"
+                                  className="ap-btn ap-btn-ink"
+                                  style={{ minHeight: '44px', padding: '0.45rem 1.05rem', fontSize: '0.86rem' }}
+                                  onClick={() => onOpenCheckout('personal', soloChartA.label)}
+                                >
+                                  Unlock all 12 chapters — {SKU_CATALOG.personal.formattedPrice}
+                                </button>
+                              </div>
                             </div>
+                            {!isPersonalUnlocked && <UnlockTrust />}
                           </div>
                         )}
                       </div>
@@ -257,10 +282,10 @@ export function MonographVitrine({
             <button
               type="button"
               className="ap-btn ap-btn-ink"
-              style={{ width: '100%' }}
+              style={{ width: '100%', minHeight: '52px' }}
               onClick={() => onOpenCheckout('personal', soloChartA.label)}
             >
-              {isPersonalUnlocked ? 'View unlocked Personal Folio' : 'Unlock Personal Folio ($9.99)'}
+              {isPersonalUnlocked ? 'Open unlocked Personal Folio' : `Unlock Personal Folio — ${SKU_CATALOG.personal.formattedPrice}`}
             </button>
           </article>
 
@@ -328,13 +353,13 @@ export function MonographVitrine({
                 ref={offer.ref}
                 type="button"
                 className="ap-btn ap-btn-wax"
-                style={{ width: '100%' }}
+                style={{ width: '100%', minHeight: '52px' }}
                 onClick={event => {
                   offer.onClick(event);
                   onOpenCheckout('couples', compatLabel);
                 }}
               >
-                {isCouplesUnlocked ? 'View unlocked Couples Edition' : 'Unlock Couples Edition ($19.99)'}
+                {isCouplesUnlocked ? 'Open unlocked Couples Monograph' : `Unlock Couples Monograph — ${SKU_CATALOG.couples.formattedPrice}`}
               </button>
             </div>
           </article>
@@ -377,10 +402,11 @@ export function MonographVitrine({
             <button
               type="button"
               className="ap-btn ap-btn-gold"
+              style={{ minHeight: '50px' }}
               onClick={() => onOpenCheckout('family', `${soloChartA.label} — Family & Circle Vault`)}
             >
               <Sparkles size={15} strokeWidth={1.8} />
-              {isFamilyUnlocked ? 'Family Pass Unlocked' : 'Unlock 5-Chart Pass ($29.99)'}
+              {isFamilyUnlocked ? 'Open unlocked Family Pass' : `Unlock 5-Chart Family Pass — ${SKU_CATALOG.family.formattedPrice}`}
             </button>
           </div>
         </article>
