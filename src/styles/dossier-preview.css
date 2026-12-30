@@ -211,6 +211,10 @@
   gap: 0.9rem;
 }
 
+.ap-specimen-crest-row > svg {
+  flex-shrink: 0;
+}
+
 .ap-specimen-sigil-frame {
   width: 56px;
   height: 56px;
@@ -1081,6 +1085,10 @@
 
   .ap-tier-strike {
     font-size: 0.8rem;
+  }
+
+  .ap-toc-specimen-head {
+    flex-wrap: wrap;
   }
 }
 

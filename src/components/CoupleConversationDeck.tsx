@@ -35,6 +35,12 @@ const DECK_CATEGORIES: ReadonlyArray<{ id: DeckCategory; label: string }> = [
   { id: 'karmic', label: 'Karmic Growth' },
 ];
 
+function clampCardLabel(raw: string, max = 16): string {
+  const clean = raw.trim();
+  if (clean.length <= max) return clean;
+  return `${clean.slice(0, max - 1).trimEnd()}…`;
+}
+
 export function buildCoupleDeckCards(params: {
   compatChart: MatrixChart;
   partnerAChart?: MatrixChart;
@@ -43,8 +49,8 @@ export function buildCoupleDeckCards(params: {
   partnerBLabel?: string;
 }): CoupleDeckCard[] {
   const { compatChart, partnerAChart, partnerBChart } = params;
-  const labelA = params.partnerALabel?.trim() || compatChart.partnerALabel || partnerAChart?.label || 'Partner A';
-  const labelB = params.partnerBLabel?.trim() || compatChart.partnerBLabel || partnerBChart?.label || 'Partner B';
+  const labelA = clampCardLabel(params.partnerALabel?.trim() || compatChart.partnerALabel || partnerAChart?.label || 'Partner A');
+  const labelB = clampCardLabel(params.partnerBLabel?.trim() || compatChart.partnerBLabel || partnerBChart?.label || 'Partner B');
 
   const centerNum = compatChart.nodes.E.value;
   const centerEntry = getArcana(centerNum);
@@ -211,10 +217,15 @@ export function CoupleConversationDeck({
     [allCards, category]
   );
 
-  const chartSignature = `${compatChart.nodes.E.value}-${compatChart.karmicTail.key}-${compatChart.nodes.M.value}-${partnerALabel ?? ''}-${partnerBLabel ?? ''}`;
+  const chartSignature = `${compatChart.nodes.A.value}-${compatChart.nodes.C.value}-${compatChart.nodes.E.value}-${compatChart.nodes.L.value}-${compatChart.nodes.K.value}-${compatChart.nodes.M.value}-${compatChart.karmicTail.key}-${partnerAChart?.nodes.E.value ?? ''}-${partnerBChart?.nodes.E.value ?? ''}-${partnerALabel ?? ''}-${partnerBLabel ?? ''}`;
 
   useEffect(() => {
     setActiveIndex(0);
+    setCopied(false);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
   }, [chartSignature, category]);
 
   useEffect(() => {
