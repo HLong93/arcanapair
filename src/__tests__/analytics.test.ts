@@ -180,4 +180,19 @@ describe('anonymous site measurement', () => {
     track('task_complete');
     expect(clarity).not.toHaveBeenCalled();
   });
+
+  it('stamps data-shipsite-version-id on first-party events and strips it from third-party vendors', async () => {
+    const { fetchMock, gtag } = browser();
+    (globalThis.document as unknown as { documentElement?: { dataset: Record<string, string> } }).documentElement = {
+      dataset: { shipsiteVersionId: 'ver_ap_468101f0a1b2' },
+    };
+    const { initializeAnalytics, reportPageView, track } = await import('../lib/analytics');
+    initializeAnalytics();
+    reportPageView('/');
+    track('task_start');
+    const firstParty = fetchMock.mock.calls.map(([, options]) => JSON.parse(options.body));
+    expect(firstParty[0].props.site_version_id).toBe('ver_ap_468101f0a1b2');
+    expect(firstParty[1].props).toEqual({ site_version_id: 'ver_ap_468101f0a1b2' });
+    expect(gtag).toHaveBeenCalledWith('event', 'task_start', {});
+  });
 });

@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { dirname } from 'node:path';
@@ -19,6 +20,21 @@ function render(app) {
   return text(output);
 }
 
+const VERSION_PATTERN = /^ver_[a-zA-Z0-9_.-]{1,76}$/;
+function resolveSiteVersionId() {
+  const explicit = process.env.SHIPSITE_VERSION_ID?.trim();
+  if (explicit && VERSION_PATTERN.test(explicit)) return explicit;
+  const sha = process.env.GITHUB_SHA || process.env.CF_PAGES_COMMIT_SHA;
+  if (sha && /^[0-9a-f]{7,40}$/i.test(sha.trim())) {
+    return `ver_ap_${sha.trim().slice(0, 12).toLowerCase()}`;
+  }
+  try {
+    const gitSha = execSync('git rev-parse --short=12 HEAD', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    if (/^[0-9a-f]{7,12}$/i.test(gitSha)) return `ver_ap_${gitSha.toLowerCase()}`;
+  } catch { /* Fall back cleanly outside a git worktree. */ }
+  return 'ver_ap_local';
+}
+const siteVersionId = resolveSiteVersionId();
 const template = await readFile('dist/index.html', 'utf8');
 const escape = value => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
   .replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -70,9 +86,16 @@ for (const { path, entry } of entries) {
   let html = template;
   function replaceOnce(pattern, value) {
     assert.equal(html.match(pattern)?.length, 1, path + ': ' + pattern);
-    html = html.replace(pattern, () => value);
+    html = html.replace(pattern, typeof value === 'function' ? value : () => value);
   }
-  replaceOnce(/<html lang="en"/g, `<html lang="${meta.lang}"`);
+  replaceOnce(/<html\b[^>]*lang="en"/g, match =>
+    match.replace(/lang="en"/, `lang="${meta.lang}"`));
+  if (html.includes('data-shipsite-version-id=')) {
+    replaceOnce(/data-shipsite-version-id="[^"]*"/g, `data-shipsite-version-id="${siteVersionId}"`);
+  } else {
+    replaceOnce(/<html\b/g, `<html data-shipsite-version-id="${siteVersionId}"`);
+  }
+  assert.ok(html.includes(`data-shipsite-version-id="${siteVersionId}"`), path + ' missing site version marker');
   replaceOnce(/<title>[^<]*<\/title>/g, '<title>' + escape(meta.title) + '</title>');
   replaceOnce(/<link rel="canonical"[^>]*>/g, [
     `<link rel="canonical" href="${escape(meta.canonical)}" />`, ...links.map(link => `<link ${link} />`),

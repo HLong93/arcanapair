@@ -181,8 +181,6 @@ function englishSeo(path: string): RouteSeoMeta {
         'Calculate your 39-node Destiny Matrix, 64-point 1.25-year age ring, 2026 / 2027 Personal Year, Karmic Tail, and privacy-first Couples Compatibility chart 100% locally in your browser.';
       return {
         path: '/',
-        lang: 'en',
-        alternates: landingAlternates,
         title,
         description,
         canonical,

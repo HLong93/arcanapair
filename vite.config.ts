@@ -2,6 +2,21 @@ import { defineConfig, type Connect } from 'vite';
 import react from '@vitejs/plugin-react';
 import { resolveRoute } from './src/lib/routes';
 
+const VERSION_PATTERN = /^ver_[a-zA-Z0-9_.-]{1,76}$/;
+
+function resolveEnvVersionId(): string | undefined {
+  const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env;
+  const explicit = env?.SHIPSITE_VERSION_ID?.trim();
+  if (explicit && VERSION_PATTERN.test(explicit)) return explicit;
+  const sha = env?.GITHUB_SHA || env?.CF_PAGES_COMMIT_SHA;
+  if (sha && /^[0-9a-f]{7,40}$/i.test(sha.trim())) {
+    return `ver_ap_${sha.trim().slice(0, 12).toLowerCase()}`;
+  }
+  return undefined;
+}
+
+const SITE_VERSION_ID = resolveEnvVersionId();
+
 // Vite has neither Pages Functions nor its 404.html convention. Never serve
 // index.html for an unregistered path, even in local development.
 function pagesRoutes(dev: boolean): Connect.NextHandleFunction {
@@ -26,6 +41,10 @@ export default defineConfig({
   appType: 'mpa',
   plugins: [react(), {
     name: 'arcanapair-pages-routes',
+    transformIndexHtml(html) {
+      if (!SITE_VERSION_ID || html.includes('data-shipsite-version-id=')) return html;
+      return html.replace(/<html\b/, `<html data-shipsite-version-id="${SITE_VERSION_ID}"`);
+    },
     configureServer(server) { server.middlewares.use(pagesRoutes(true)); },
     configurePreviewServer(server) { server.middlewares.use(pagesRoutes(false)); },
   }],
@@ -99,4 +118,4 @@ export default defineConfig({
       },
     },
   },
-}));
+});

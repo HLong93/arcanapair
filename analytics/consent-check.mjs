@@ -26,7 +26,7 @@ function start({ events = [here], change = {}, privacy = {}, saved = null, lang 
   const c = {
     document, location: {hostname: site, pathname: '/', origin: 'https://' + site, ...change},
     navigator: privacy, localStorage: {getItem() {return saved}, setItem() {}}, addEventListener() {},
-    __shipsiteEvents: events, URL
+    dispatchEvent() {}, Event, __shipsiteEvents: events, URL
   }
   c.window = c
   vm.runInNewContext(code, c)

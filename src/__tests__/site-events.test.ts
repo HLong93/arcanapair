@@ -110,6 +110,30 @@ describe('POST /api/_site/events', () => {
     expect((await post(view, { DB }, headers)).status).toBe(429);
     expect((await post(view, { DB }, { 'x-shipsite-qa-visit': 'qa-other' })).status).toBe(204);
   });
+
+  it('falls back to SHIPSITE_VERSION_ID or CF_PAGES_COMMIT_SHA when site_version_id is omitted', async () => {
+    const DB = database();
+    expect((await post(view, { DB, SHIPSITE_VERSION_ID: 'ver_ap_20261230' })).status).toBe(204);
+    expect(JSON.parse(DB.bind.mock.calls[0][3])).toEqual({
+      entrance: true,
+      site_version_id: 'ver_ap_20261230',
+    });
+
+    expect((await post(view, { DB, CF_PAGES_COMMIT_SHA: 'ABCDEF1234567890abcdef' })).status).toBe(204);
+    expect(JSON.parse(DB.bind.mock.calls[1][3])).toEqual({
+      entrance: true,
+      site_version_id: 'ver_ap_abcdef123456',
+    });
+
+    expect((await post(
+      { ...view, props: { entrance: true, site_version_id: 'ver_ap_client99' } },
+      { DB, SHIPSITE_VERSION_ID: 'ver_ap_server00' },
+    )).status).toBe(204);
+    expect(JSON.parse(DB.bind.mock.calls[2][3])).toEqual({
+      entrance: true,
+      site_version_id: 'ver_ap_client99',
+    });
+  });
 });
 
 describe('shipsite_events migration', () => {

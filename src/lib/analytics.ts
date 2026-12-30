@@ -138,6 +138,14 @@ export function reportPageView(route: MeasuredRoute): void {
   track('page_view', props);
 }
 
+const VERSION_ID_PATTERN = /^ver_[a-zA-Z0-9_.-]{1,76}$/;
+
+function documentVersionId(): string | undefined {
+  if (typeof document === 'undefined') return undefined;
+  const raw = document.documentElement?.dataset?.shipsiteVersionId;
+  return typeof raw === 'string' && VERSION_ID_PATTERN.test(raw) ? raw : undefined;
+}
+
 // Only explicit, non-identifying measurement fields cross the network boundary.
 function siteProps(name: SiteEventName, input: SiteProps): SiteProps {
   const props: SiteProps = {};
@@ -171,8 +179,12 @@ function siteProps(name: SiteEventName, input: SiteProps): SiteProps {
     }
   }
   if (input.probe === 1) props.probe = 1;
-  if (typeof input.site_version_id === 'string' && /^[a-z0-9_.-]{1,80}$/i.test(input.site_version_id)) {
-    props.site_version_id = input.site_version_id;
+  const versionId =
+    typeof input.site_version_id === 'string' && /^[a-z0-9_.-]{1,80}$/i.test(input.site_version_id)
+      ? input.site_version_id
+      : documentVersionId();
+  if (versionId) {
+    props.site_version_id = versionId;
   }
   return props;
 }

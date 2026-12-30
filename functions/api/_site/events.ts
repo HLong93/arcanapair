@@ -8,7 +8,23 @@ interface EventDatabase {
 
 interface EventContext {
   request: Request;
-  env: { DB?: EventDatabase };
+  env: {
+    DB?: EventDatabase;
+    SHIPSITE_VERSION_ID?: string;
+    CF_PAGES_COMMIT_SHA?: string;
+  };
+}
+
+const VERSION_MARKER = /^ver_[a-zA-Z0-9_.-]{1,76}$/;
+
+function envVersionId(env: EventContext['env']): string | undefined {
+  const explicit = env.SHIPSITE_VERSION_ID?.trim();
+  if (explicit && VERSION_MARKER.test(explicit)) return explicit;
+  const sha = env.CF_PAGES_COMMIT_SHA?.trim();
+  if (sha && /^[0-9a-f]{7,40}$/i.test(sha)) {
+    return `ver_ap_${sha.slice(0, 12).toLowerCase()}`;
+  }
+  return undefined;
 }
 
 type Scalar = string | number | boolean;
@@ -152,6 +168,10 @@ export async function onRequestPost({ request, env }: EventContext): Promise<Res
   if (!env.DB) return error(503, 'storage_unavailable');
 
   const safeProps = cleanProps(name, props, request.headers);
+  if (!safeProps.site_version_id) {
+    const fallbackVersion = envVersionId(env);
+    if (fallbackVersion) safeProps.site_version_id = fallbackVersion;
+  }
   try {
     const result = await env.DB.prepare(
       'INSERT INTO shipsite_events (id, name, path, props, occurred_at, sid) VALUES (?, ?, ?, ?, ?, ?)'
