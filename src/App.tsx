@@ -14,6 +14,7 @@ import { applyRouteSeo } from './lib/seo';
 import { listSavedCharts } from './lib/vault';
 import { Header, type AppRoute } from './components/Header';
 import { Footer } from './components/Footer';
+import { CheckoutDialog } from './components/CheckoutDialog';
 import type {FolioDraft, OpenEdition} from './lib/folio';
 import {useBilling} from './billing';
 import { HomePage, type ExternalVaultLoad } from './pages/HomePage';
@@ -55,9 +56,6 @@ const InvitePanel = lazy(() =>
 );
 const PosterExport = lazy(() =>
   import('./components/PosterExport').then((m) => ({ default: m.PosterExport }))
-);
-const CheckoutModal = lazy(() =>
-  import('./components/CheckoutModal').then((m) => ({ default: m.CheckoutModal }))
 );
 const SavedChartsDrawer = lazy(() =>
   import('./components/SavedChartsDrawer').then((m) => ({ default: m.SavedChartsDrawer }))
@@ -420,17 +418,6 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
           />
         )}
 
-        {checkoutTarget && (
-          <CheckoutModal
-            sku={checkoutTarget.sku}
-            contextLabel={checkoutTarget.label}
-            draft={checkoutTarget.draft}
-            onClose={() => setCheckoutTarget(null)}
-            onUnlocked={handleUnlocked}
-            onSelectSample={() => navigate('/sample-report')}
-          />
-        )}
-
         {vaultOpen && (
           <SavedChartsDrawer
             open={vaultOpen}
@@ -443,6 +430,20 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
           />
         )}
       </Suspense>
+
+      {checkoutTarget && (
+        <CheckoutDialog
+          sku={checkoutTarget.sku}
+          contextLabel={checkoutTarget.label}
+          draft={checkoutTarget.draft}
+          onClose={() => setCheckoutTarget(null)}
+          onUnlocked={handleUnlocked}
+          onSelectSample={() => {
+            setCheckoutTarget(null);
+            navigate('/sample-report');
+          }}
+        />
+      )}
     </div>
   );
 }

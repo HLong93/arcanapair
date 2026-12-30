@@ -2435,6 +2435,20 @@ section[id] {
   animation: ap-fade-in 180ms ease;
 }
 
+/* Keep the checkout's existing full-screen scrim in the native top layer. */
+dialog.ap-backdrop {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  color: inherit;
+}
+
+dialog.ap-backdrop:not([open]) { display: none; }
+dialog.ap-backdrop::backdrop { background: transparent; }
+
 .ap-backdrop.is-centered {
   align-items: center;
   justify-content: center;

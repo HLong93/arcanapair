@@ -17,7 +17,7 @@ import { WaxSealSvg } from './WaxSealSvg';
 import { ArcanaSigil } from './ArcanaSigils';
 
 export interface CheckoutModalProps {
-  sku: CheckoutSku | null;
+  sku: CheckoutSku;
   draft: FolioDraft;
   contextLabel?: string;
   onClose: () => void;
@@ -39,19 +39,11 @@ export function CheckoutModal({
 
   useEffect(() => {
     setGiftConfirmed(false);
-    if (!sku) return;
     if (import.meta.env.DEV) startCheckout(sku, contextLabel);
     else trackEvent('checkout_opened', {sku, provider:'waffo', mode:'redirect'});
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [sku, contextLabel, onClose]);
+  }, [sku, contextLabel]);
 
   const config = useMemo(() => getCheckoutConfig(), [sku]);
-
-  if (!sku) return null;
 
   const item = SKU_CATALOG[sku];
   const isCouples = sku === 'couples';
@@ -73,19 +65,7 @@ export function CheckoutModal({
   };
 
   return (
-    <div
-      className="ap-backdrop is-centered no-print"
-      role="presentation"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div
-        className="ap-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="checkout-modal-title"
-      >
+    <>
         <div className="ap-dialog-head">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
             {isCouples ? (
@@ -268,10 +248,7 @@ export function CheckoutModal({
               <button
                 type="button"
                 className="ap-btn ap-btn-brass"
-                onClick={() => {
-                  onClose();
-                  onSelectSample();
-                }}
+                onClick={onSelectSample}
               >
                 Inspect sample monograph
               </button>
@@ -289,8 +266,7 @@ export function CheckoutModal({
         >
           Cultural numerology and self-reflection digital edition. Not predictive, medical, legal, or financial advice.
         </p>
-      </div>
-    </div>
+    </>
   );
 }
 
