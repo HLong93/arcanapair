@@ -1,3 +1,4 @@
+import {validTarget} from './checkout-target.mjs'
 import {account,identity} from './account.mjs'
 import { Buffer } from 'node:buffer'
 import {WaffoPancake, verifyWebhook} from '@waffo/pancake-ts'
@@ -13,7 +14,7 @@ const orders = "SELECT i.ref,i.sku,MAX(e.expires) AS until_ms,(SELECT COUNT(*) F
 
 const measurable = req => req.headers.get('Sec-GPC') !== '1' && !/^(1|yes)$/i.test(req.headers.get('DNT')||'') &&
   !req.headers.has('x-shipsite-probe') && !req.headers.has('x-shipsite-qa-visit')
-const validTarget = url => url.origin==='https://pancake.waffo.ai' && !url.username && !url.password
+
 
 // Same checkout endpoint, second phase: only a document navigation can receive a 303.
 // Never treat a browser event, an intent alone or the JSON checkout URL as a handoff.
