@@ -51,6 +51,9 @@ test('translated controls still require explicit consent for the current page', 
   for (const [lang, allow, decline, settings] of [
     ['es', 'Aceptar', 'Rechazar', 'Configurar la analítica'],
     ['de', 'Zustimmen', 'Ablehnen', 'Analyseeinstellungen'],
+    ['fr', 'Accepter', 'Refuser', 'Paramètres de mesure d’audience'],
+    ['ja', '許可する', '許可しない', 'アクセス解析の設定'],
+    ['pt', 'Permitir', 'Recusar', 'Configurações de análise'],
   ]) {
     const pathname = `/${lang}/`
     const b = start({lang, change: {pathname}, events: [{name: 'page_view', path: pathname}]})

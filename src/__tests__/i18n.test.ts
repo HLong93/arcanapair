@@ -11,10 +11,12 @@ import { getRouteSeo, SITE_ORIGIN } from '../lib/seo';
 import { LocalizedHome } from '../pages/LocalizedHome';
 
 describe('localized home pages', () => {
-  it('keeps all and only the three equivalent homes reciprocal', () => {
+  it('keeps all and only the six equivalent homes reciprocal', () => {
     const targets = [
       { lang: 'en', href: `${SITE_ORIGIN}/` }, { lang: 'es', href: `${SITE_ORIGIN}/es/` },
-      { lang: 'de', href: `${SITE_ORIGIN}/de/` }, { lang: 'x-default', href: `${SITE_ORIGIN}/` },
+      { lang: 'de', href: `${SITE_ORIGIN}/de/` }, { lang: 'fr', href: `${SITE_ORIGIN}/fr/` },
+      { lang: 'ja', href: `${SITE_ORIGIN}/ja/` }, { lang: 'pt', href: `${SITE_ORIGIN}/pt/` },
+      { lang: 'x-default', href: `${SITE_ORIGIN}/` },
     ];
     for (const [lang, path] of Object.entries(homePaths)) {
       expect(getRouteSeo(path + '?ref=test#fragment')).toMatchObject({
@@ -54,7 +56,8 @@ describe('localized home pages', () => {
     expect(suggestedLanguage('es', 'DE-at')).toBe('de');
     expect(suggestedLanguage('de', 'en-GB')).toBe('en');
     expect(suggestedLanguage('de', 'de-CH')).toBeNull();
-    expect(suggestedLanguage('en', 'ja-JP')).toBeNull();
+    expect(suggestedLanguage('en', 'ja-JP')).toBe('ja');
+    expect(suggestedLanguage('en', 'ko-KR')).toBeNull();
   });
 });
 
@@ -128,8 +131,8 @@ describe('Pages and client routing agree', () => {
   });
 
   it('never treats unregistered locales, translations or invalid numbers as a home page', async () => {
-    for (const path of ['/es/nonexistent', '/es/compatibility', '/de/arcana/8', '/en/', '/fr/',
-      '/DE/', '/es//', '//', '/compatibility//', '/no-such-page', '/arcana/0', '/arcana/023', '/arcana/23', '/arcana/01/foo']) {
+    for (const path of ['/es/nonexistent', '/es/compatibility', '/de/arcana/8', '/en/', '/ko/',
+      '/DE/', '/FR/', '/es//', '//', '/compatibility//', '/no-such-page', '/arcana/0', '/arcana/023', '/arcana/23', '/arcana/01/foo']) {
       expect(resolveRoute(path)).toBeNull();
       expect(() => getRouteSeo(path)).toThrow(/unregistered/);
       expect((await alias({ request: new Request(SITE_ORIGIN + path), next })).status).toBe(404);

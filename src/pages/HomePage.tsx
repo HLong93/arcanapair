@@ -71,6 +71,7 @@ import { SAMPLE_PAIR, sameDate, SmartDateBar, clampInt } from '../components/Dat
 import { SamplePairButton } from '../components/SamplePairButton';
 import { WaxSealSvg } from '../components/WaxSealSvg';
 import type { AppRoute } from '../components/Header';
+import { LanguageBar } from '../components/LanguageBar';
 import type { PosterEdition } from '../lib/posterCanvas';
 import type { HarmonicLens } from '../components/HarmonicFusionViz';
 
@@ -1479,6 +1480,8 @@ export function HomePage({
             </div>
           )}
         </div>
+
+        {!isAwaitingUnseal && <LanguageBar />}
 
         {/* Two-Artifact Open Celestial Stage */}
         <div id="pair-preview" className="ap-hero-stage" tabIndex={-1} role="region"

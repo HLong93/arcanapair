@@ -24,6 +24,8 @@ const escape = value => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
   .replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 // Reject missing translations, aliases and incomplete reciprocal sets before publishing.
+// Directory indexes preserve trailing slashes on language roots and directory routes;
+// English tools stay flat so Pages serves their existing extensionless canonical URLs.
 const sitemap = await readFile('dist/sitemap.xml', 'utf8');
 assert.ok(sitemap.includes('xmlns:xhtml="http://www.w3.org/1999/xhtml"'));
 const entries = [...sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(([, entry]) => {
@@ -33,7 +35,7 @@ const entries = [...sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(([, entry])
 });
 const paths = entries.map(({ path }) => path);
 assert.equal(new Set(paths).size, paths.length, 'Duplicate sitemap URL');
-const homes = { en: '/', es: '/es/', de: '/de/', 'x-default': '/' };
+const homes = { en: '/', es: '/es/', de: '/de/', fr: '/fr/', ja: '/ja/', pt: '/pt/', 'x-default': '/' };
 for (const path of Object.values(homes)) assert.ok(paths.includes(path), 'Missing home ' + path);
 const pages = {};
 const interactive = new Set(['/', '/compatibility', '/karmic-tail', '/child-matrix', '/2027-forecast/']);
@@ -103,9 +105,11 @@ for (const { path, entry } of entries) {
     assert.doesNotMatch(html, /fonts\.googleapis\.com|fonts\.gstatic\.com/i, path + ' must not load external Google Fonts');
   }
   assert.equal((html.match(/<link rel="alternate"/g) ?? []).length, expected.length, path);
-  if (meta.lang !== 'en') {
+  if (meta.lang === 'es' || meta.lang === 'de') {
     assert.equal((body.match(/<details><summary>/g) ?? []).length, 8, path + ' needs eight FAQs');
     assert.equal(meta.jsonLd.find(schema => schema['@type'] === 'FAQPage')?.mainEntity.length, 8);
+    assert.ok(body.includes('href="/compatibility"'), path + ' needs a couples link');
+  } else if (meta.lang !== 'en') {
     assert.ok(body.includes('href="/compatibility"'), path + ' needs a couples link');
   }
   // Keep English deep links flat; directory indexes preserve trailing slashes.

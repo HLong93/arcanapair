@@ -1,7 +1,9 @@
-// Only the three home pages are translations. Never infer translated deep links.
-export const homePaths = { en: '/', es: '/es/', de: '/de/' } as const;
+// Only the six home pages are translations. Never infer translated deep links.
+export const homePaths = {
+  en: '/', es: '/es/', de: '/de/', fr: '/fr/', ja: '/ja/', pt: '/pt/',
+} as const;
 export type HomeLanguage = keyof typeof homePaths;
-export type LocalLanguage = Exclude<HomeLanguage, 'en'>;
+export type LocalLanguage = 'es' | 'de';
 export type HomePath = typeof homePaths[HomeLanguage];
 
 const englishPages = [
@@ -18,7 +20,7 @@ export function homeLanguage(path: string): HomeLanguage | undefined {
 
 export function resolveRoute(pathname: string): AppRoute | null {
   const path = pathname.split(/[?#]/, 1)[0];
-  if (path === '/' || path === '/es/' || path === '/de/') return path;
+  if ((Object.values(homePaths) as readonly string[]).includes(path)) return path as HomePath;
   if (path.includes('//')) return null;
   const clean = path.replace(/\/$/, '');
   const dir = `${clean}/`;

@@ -48,6 +48,18 @@
       label: 'Optionale Webanalyse', settings: 'Analyseeinstellungen', allow: 'Zustimmen', decline: 'Ablehnen',
       prompt: 'Darf Google Analytics Besuche und die Nutzung der Rechner zählen und Microsoft Clarity Interaktionen mit maskierten Daten für Heatmaps und Sitzungswiedergaben aufzeichnen? Beide Dienste verwenden Analyse-Cookies. Sie können Ihre Auswahl hier jederzeit ändern.',
     },
+    fr: {
+      label: 'Mesure d’audience facultative', settings: 'Paramètres de mesure d’audience', allow: 'Accepter', decline: 'Refuser',
+      prompt: 'Autorisez-vous Google Analytics à mesurer les visites et l’utilisation des outils, et Microsoft Clarity à enregistrer les interactions masquées pour créer des cartes de chaleur et rejouer les sessions ? Ces services utilisent des cookies de mesure d’audience. Vous pouvez modifier votre choix ici à tout moment.',
+    },
+    ja: {
+      label: 'アクセス解析（任意）', settings: 'アクセス解析の設定', allow: '許可する', decline: '許可しない',
+      prompt: 'Google アナリティクスによる訪問数とツールの利用状況の集計、および Microsoft Clarity によるヒートマップとセッション再生のためのマスキング済みの操作記録を許可しますか？ どちらも解析用の Cookie を使用します。設定はここでいつでも変更できます。',
+    },
+    pt: {
+      label: 'Análise opcional', settings: 'Configurações de análise', allow: 'Permitir', decline: 'Recusar',
+      prompt: 'Você permite que o Google Analytics conte as visitas e o uso das ferramentas e que o Microsoft Clarity registre interações com dados mascarados para mapas de calor e reprodução de sessões? Ambos usam cookies de análise. Você pode alterar sua escolha aqui a qualquer momento.',
+    },
   }[document.documentElement.lang] || {
     label: 'Optional analytics', settings: 'Analytics settings', allow: 'Allow', decline: 'Decline',
     prompt: 'Allow anonymous counts of demo use, report views, clicks and checkout redirects, Google Analytics for visits and tool use, and Microsoft Clarity for masked interactions, heatmaps and replay? Both use analytics cookies. You can change this here anytime.',

@@ -2,7 +2,7 @@ import { getArcana } from '../data/arcana';
 import { FORECAST_FAQ, FORECAST_PATH } from '../data/forecast';
 import { comparisonFaq, comparisonHeadline } from '../data/costarComparison';
 import { couplesFaq, helpArticles } from '../data/faq';
-import { landings } from '../i18n/landings';
+import { landingMeta, landings } from '../i18n/landings';
 import { homeLanguage, homePaths, resolveRoute, type HomeLanguage } from './routes';
 
 export const SITE_ORIGIN = 'https://arcanapair.com';
@@ -99,7 +99,7 @@ export function getRouteSeo(pathname: string): PageSeo {
   const path = resolveRoute(pathname);
   if (!path) throw new Error('No SEO entry for unregistered route');
   const lang = homeLanguage(path);
-  if (lang && lang !== 'en') {
+  if (lang === 'es' || lang === 'de') {
     const { title, description, faq } = landings[lang];
     const canonical = SITE_ORIGIN + path;
     return {
@@ -109,6 +109,17 @@ export function getRouteSeo(pathname: string): PageSeo {
         { '@context': 'https://schema.org', '@type': 'WebPage', inLanguage: lang, name: title, description, url: canonical },
         { ...buildFaqSchema(faq), inLanguage: lang },
       ],
+    };
+  }
+  if (lang === 'fr' || lang === 'ja' || lang === 'pt') {
+    const { title, description } = landingMeta[lang];
+    const canonical = SITE_ORIGIN + path;
+    return {
+      path, lang, title, description, canonical, alternates: homeAlternates,
+      ogTitle: title, ogDescription: description, ogImage: DEFAULT_OG_IMAGE,
+      jsonLd: [{
+        '@context': 'https://schema.org', '@type': 'WebPage', inLanguage: lang, name: title, description, url: canonical,
+      }],
     };
   }
   return { ...englishSeo(path), lang: 'en', alternates: lang ? homeAlternates : [] };
@@ -170,6 +181,8 @@ function englishSeo(path: string): RouteSeoMeta {
         'Calculate your 39-node Destiny Matrix, 64-point 1.25-year age ring, 2026 / 2027 Personal Year, Karmic Tail, and privacy-first Couples Compatibility chart 100% locally in your browser.';
       return {
         path: '/',
+        lang: 'en',
+        alternates: landingAlternates,
         title,
         description,
         canonical,
@@ -267,6 +280,7 @@ function englishSeo(path: string): RouteSeoMeta {
         path, canonical: SITE_ORIGIN + path, title, description,
         ogTitle: title, ogDescription: description, ogImage: DEFAULT_OG_IMAGE,
         jsonLd: [
+          { '@context': 'https://schema.org', '@type': 'WebPage', name, description, url: SITE_ORIGIN + path },
           buildFaqSchema(help ? helpArticles : couplesFaq),
           buildBreadcrumbs([{ name: SITE_NAME, path: '/' }, { name, path }]),
         ],
@@ -577,6 +591,7 @@ export function applyRouteSeo(pathname: string): PageSeo {
   }
 
   document.documentElement.lang = meta.lang;
+  // English SPA navigation must not carry home alternates onto the calculators.
   document.head.querySelectorAll('link[rel="alternate"][hreflang]').forEach(link => link.remove());
   for (const { lang, href } of meta.alternates) {
     const link = document.createElement('link');

@@ -12,9 +12,13 @@ assert.ok(Number.isInteger(port) && port > 0 && port <= 65535, 'Invalid SEO_PORT
 const local = `http://127.0.0.1:${port}`;
 // Deliberately independent of sitemap-driven prerendering: deleting a loc must fail CI.
 const primaryTypes = new Map([
-  ['/', 'WebApplication'], ['/compatibility', 'WebApplication'], ['/karmic-tail', 'WebApplication'],
-  ['/child-matrix', 'WebApplication'], ['/arcana', 'CollectionPage'], ['/sample-report', 'CreativeWork'],
-  ['/methodology', 'TechArticle'], ['/legal', 'WebPage'], ['/vs-costar/', 'Article'],
+  ['/', 'WebApplication'], ['/es/', 'WebPage'], ['/de/', 'WebPage'],
+  ['/fr/', 'WebPage'], ['/ja/', 'WebPage'], ['/pt/', 'WebPage'],
+  ['/2027-forecast/', 'SoftwareApplication'], ['/compatibility', 'WebApplication'],
+  ['/vs-costar/', 'Article'], ['/for-couples/', 'WebPage'], ['/help/', 'WebPage'],
+  ['/karmic-tail', 'SoftwareApplication'], ['/child-matrix', 'WebApplication'],
+  ['/arcana', 'CollectionPage'], ['/sample-report', 'CreativeWork'],
+  ['/methodology', 'TechArticle'], ['/legal', 'WebPage'],
   ...Array.from({ length: 22 }, (_, i) => [`/arcana/${i + 1}`, 'Article']),
 ]);
 const routes = new Set(primaryTypes.keys());
@@ -119,7 +123,7 @@ function checkPage(path, doc) {
   if (path === '/vs-costar/') checkComparison(doc, schemas, heading, primary[0]);
   for (const link of doc.querySelectorAll('a[href]')) {
     const target = new URL(link.getAttribute('href'), canonical);
-    if (target.origin === origin && target.pathname !== '/api/pay/account') {
+    if (target.origin === origin && target.pathname !== '/api/pay/account' && target.pathname !== '/widgets/daily-arcana') {
       assert.ok(routes.has(target.pathname), `Unknown internal link: ${target.pathname}`);
     }
   }

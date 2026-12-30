@@ -21,6 +21,24 @@ const labels = {
     note: 'Nach einem Sprachwechsel pausieren die Vorschläge für 180 Tage. Wenn Sie einen Vorschlag schließen, bleiben sie ausgeblendet, bis Sie das Häkchen entfernen oder die Websitedaten löschen.',
     error: 'Speichern fehlgeschlagen. Bitte prüfen Sie die Speichereinstellungen Ihres Browsers.',
   },
+  fr: {
+    name: 'Français', nav: 'Langue', hint: 'Lire cette page en français', close: 'Fermer', never: 'Ne plus proposer',
+    optIn: 'Mémoriser dans ce navigateur les suggestions de langue masquées',
+    note: 'Un changement de langue masque les suggestions pendant 180 jours. En fermer une les masque jusqu’à ce que vous décochiez cette case ou effaciez les données du site.',
+    error: 'Impossible d’enregistrer ce réglage. Vérifiez les permissions de stockage de votre navigateur.',
+  },
+  ja: {
+    name: '日本語', nav: '言語', hint: 'このページを日本語で読む', close: '閉じる', never: '今後表示しない',
+    optIn: '閉じた言語の案内をこのブラウザで記憶する',
+    note: '言語を切り替えると案内は180日間非表示になります。案内を閉じると、このチェックを外すかサイトデータを消去するまで再表示されません。',
+    error: '設定を保存できませんでした。ブラウザのストレージ設定をご確認ください。',
+  },
+  pt: {
+    name: 'Português', nav: 'Idioma', hint: 'Ler esta página em português', close: 'Fechar', never: 'Não sugerir novamente',
+    optIn: 'Lembrar neste navegador quando eu ocultar sugestões de idioma',
+    note: 'Trocar de idioma oculta as sugestões por 180 dias. Fechar uma sugestão mantém o aviso oculto até desmarcar esta opção ou limpar os dados do site.',
+    error: 'Não foi possível salvar esta configuração. Verifique as permissões de armazenamento do navegador.',
+  },
 };
 
 type Props = { current: HomeLanguage };
@@ -114,10 +132,10 @@ function LanguageMenu({ current }: Props) {
   );
 }
 
-export function suggestedLanguage(current: HomeLanguage, language: string) {
+export function suggestedLanguage(current: HomeLanguage, language: string): HomeLanguage | null {
   const lang = language.toLowerCase().split('-')[0];
   if (lang === current) return null;
-  return lang === 'es' || lang === 'de' || lang === 'en' ? lang : null;
+  return Object.hasOwn(homePaths, lang) ? (lang as HomeLanguage) : null;
 }
 
 export function LocaleHint({ current }: Props) {

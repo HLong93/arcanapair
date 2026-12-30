@@ -12,7 +12,7 @@ function pagesRoutes(dev: boolean): Connect.NextHandleFunction {
       res.writeHead(404, { 'X-Robots-Tag': 'noindex' });
       return res.end();
     }
-    const route = resolveRoute(path === '/es' || path === '/de' ? path + '/' : path);
+    const route = resolveRoute(/^\/(?:es|de|fr|ja|pt)$/.test(path) ? path + '/' : path);
     if (route && path !== route) {
       res.writeHead(308, { Location: route + (query ? '?' + query : ''), 'Cache-Control': 'private, no-store' });
       return res.end();

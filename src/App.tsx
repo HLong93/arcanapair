@@ -23,6 +23,8 @@ import { PrintButton, PrintFooter } from './components/Print';
 import type {FolioDraft, OpenEdition} from './lib/folio';
 import {useBilling} from './billing';
 import { HomePage, type ExternalVaultLoad } from './pages/HomePage';
+import { localizedLanguage } from './i18n/landings';
+import { LocalizedLanding } from './pages/LocalizedLanding';
 import type { PosterEdition } from './lib/posterCanvas';
 import type { DateFields } from './components/DateInstrument';
 
@@ -126,7 +128,10 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
   // Direct misses are served by Pages' 404.html, never by the calculator.
   if (!route) return <main><h1>Page not found</h1><a href="/">ArcanaPair</a></main>;
   const lang = homeLanguage(route);
-  if (lang && lang !== 'en') return <LocalizedHome lang={lang} />;
+  if (lang === 'es' || lang === 'de') return <LocalizedHome lang={lang} />;
+  const entry = localizedLanguage(route);
+  // Entry pages use ordinary links and never mount billing, vault or invite state.
+  if (entry) return <LocalizedLanding language={entry} />;
   return <Atelier route={route} setRoute={setRoute} />;
 }
 
