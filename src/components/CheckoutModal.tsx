@@ -106,42 +106,35 @@ export function CheckoutModal({
           </button>
         </div>
 
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'baseline',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: '0.85rem 1rem',
-            padding: '0.95rem 1.05rem',
-            borderRadius: '10px',
-            background: 'rgba(6, 11, 10, 0.85)',
-            border: '1px solid var(--gold-hairline-strong)',
-          }}
-        >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-            <UnlockTrust />
-            <span
-              style={{
-                fontSize: '0.8rem',
-                color: 'var(--emerald-glow)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.35rem',
-              }}
-            >
-              <ShieldCheck size={14} strokeWidth={1.8} />
-              Covered by our 7-day refund policy
-            </span>
+        <div className="ap-checkout-price-card">
+          <div className="ap-checkout-price-top">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.22rem' }}>
+              <span className="font-display" style={{ fontSize: '1.08rem', color: 'var(--ivory)', fontStyle: 'italic' }}>
+                Collector archival edition
+              </span>
+              <span
+                style={{
+                  fontSize: '0.82rem',
+                  color: 'var(--emerald-glow)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                }}
+              >
+                <ShieldCheck size={14} strokeWidth={1.8} />
+                Covered by our 7-day refund policy
+              </span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem' }}>
+              {item.anchorPriceUsd && (
+                <span className="ap-price-anchor tabular">${item.anchorPriceUsd.toFixed(2)}</span>
+              )}
+              <strong className="ap-edition-price" style={{ color: 'var(--gold-bright)' }}>
+                {item.formattedPrice}
+              </strong>
+            </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem' }}>
-            {item.anchorPriceUsd && (
-              <span className="ap-price-anchor tabular">${item.anchorPriceUsd.toFixed(2)}</span>
-            )}
-            <strong className="ap-edition-price" style={{ color: 'var(--gold-bright)' }}>
-              {item.formattedPrice}
-            </strong>
-          </div>
+          <UnlockTrust />
         </div>
 
         <ul className="ap-edition-list" style={{ color: 'var(--ivory)' }}>

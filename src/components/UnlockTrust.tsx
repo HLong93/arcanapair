@@ -1,3 +1,10 @@
+import { ShieldCheck } from 'lucide-react';
+
 export function UnlockTrust() {
-  return <p className="ap-unlock-trust">One-Time Unlock · No Subscription · 100% Local Calculation</p>;
+  return (
+    <p className="ap-unlock-trust">
+      <ShieldCheck size={14} strokeWidth={1.8} aria-hidden="true" />
+      <span>One-Time Unlock · No Subscription · 100% Local Calculation</span>
+    </p>
+  );
 }

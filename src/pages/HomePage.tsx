@@ -1357,10 +1357,12 @@ export function HomePage({
             <p className="ap-date-hint">Edit the sample birth date to calculate your own chart.</p>
           )}
 
-          {!activeInvite && <SamplePairButton onTry={() => handleSelectPreset(SAMPLE_PAIR)} />}
-
           {!isAwaitingUnseal && (
             <div className="ap-hero-placard-actions no-print">
+              {!activeInvite && (
+                <SamplePairButton variant="placard" onTry={() => handleSelectPreset(SAMPLE_PAIR)} />
+              )}
+
               <button
                 type="button"
                 className="ap-hero-meta-pill"
@@ -1538,15 +1540,54 @@ export function HomePage({
               </form>
             ) : demo ? (
               <div className="ap-demo-reading">
-                <span className="ap-act-eyebrow">Fictional pair: {SAMPLE_PAIR.label}</span>
-                <h2>{demo.unionTitle}</h2>
-                <p><strong>Shared center {coreEntry.roman}.</strong> {demo.gift}</p>
-                <p><strong>Where they clash.</strong> {demo.friction}</p>
-                <p className="ap-v3-inlay is-emerald">{demo.communicationCue}</p>
-                <button type="button" className="ap-hairline-link" onClick={() =>
-                  document.getElementById('act-fusion')?.scrollIntoView({ block: 'start' })}>
-                  Explore their pair reading <ArrowUpRight size={15} />
-                </button>
+                <div className="ap-demo-reading-head">
+                  <WaxSealSvg size={48} variant="crimson" monogram={coreEntry.roman} />
+                  <div className="ap-demo-reading-title">
+                    <div className="ap-demo-badge-row">
+                      <span className="ap-demo-specimen-tag">Fictional specimen</span>
+                      <span className="ap-demo-center-chip tabular">
+                        Center {coreEntry.roman} — {coreEntry.title}
+                      </span>
+                    </div>
+                    <h2>{demo.unionTitle}</h2>
+                    <span className="ap-demo-pair-names">{SAMPLE_PAIR.label}</span>
+                  </div>
+                </div>
+
+                <div className="ap-demo-ledger">
+                  <div className="ap-demo-ledger-row">
+                    <span className="ap-demo-row-label">Shared center {coreEntry.roman}</span>
+                    <p>{demo.gift}</p>
+                  </div>
+                  <div className="ap-demo-ledger-row is-friction">
+                    <span className="ap-demo-row-label">Where they clash</span>
+                    <p>{demo.friction}</p>
+                  </div>
+                </div>
+
+                <blockquote className="ap-demo-cue">
+                  <span className="ap-demo-cue-label">Table question</span>
+                  <p>{demo.communicationCue}</p>
+                </blockquote>
+
+                <div className="ap-demo-actions">
+                  <button
+                    type="button"
+                    className="ap-hairline-link"
+                    onClick={() =>
+                      document.getElementById('act-fusion')?.scrollIntoView({ block: 'start' })
+                    }
+                  >
+                    Explore their pair reading <ArrowUpRight size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    className="ap-demo-math-btn"
+                    onClick={() => onInspectNode(displayedChart, 'E')}
+                  >
+                    Inspect Center {coreEntry.roman} math
+                  </button>
+                </div>
               </div>
             ) : (
               <>

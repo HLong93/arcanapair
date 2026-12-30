@@ -306,8 +306,13 @@ export function CompatibilityPage({
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
                 <WaxSealSvg size={54} variant="crimson" monogram={sharedCore.roman} />
                 <div>
+                  {demo && (
+                    <span className="ap-demo-specimen-tag" style={{ marginBottom: '0.32rem' }}>
+                      Fictional specimen — {SAMPLE_PAIR.label}
+                    </span>
+                  )}
                   <span className="ap-act-eyebrow" style={{ marginBottom: '0.1rem' }}>
-                    {demo && `Fictional pair: ${SAMPLE_PAIR.label} / `}Shared Center {sharedCore.roman} ({sharedCore.number}) — {sharedCore.title}
+                    Shared Center {sharedCore.roman} ({sharedCore.number}) — {sharedCore.title}
                   </span>
                   <h2 style={{ fontSize: 'clamp(1.6rem, 2.5vw, 2.2rem)', color: 'var(--ivory)' }}>
                     {unionEntry.unionTitle}
