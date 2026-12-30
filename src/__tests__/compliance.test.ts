@@ -96,13 +96,18 @@ describe('ArcanaPair compliance & data integrity audit', () => {
     expect(hits).toEqual([]);
   });
 
-  it('reserves middle dots for the approved one-time unlock message only', () => {
-    const trust = 'One-Time Unlock \u00B7 No Subscription \u00B7 100% Local Calculation';
-    const trustFile = '../components/UnlockTrust.tsx';
-    expect(RAW_PROJECT_FILES[trustFile]).toContain(trust);
+  it('reserves middle dots for approved UI strings only', () => {
+    const allowed: Record<string, string> = {
+      '../components/UnlockTrust.tsx': 'One-Time Unlock \u00B7 No Subscription \u00B7 100% Local Calculation',
+      '../lib/arcanaLookup.ts': "export const ARCANA_LABEL_SEPARATOR = ' \u00B7 ';",
+    };
+    for (const [file, approved] of Object.entries(allowed)) {
+      expect(RAW_PROJECT_FILES[file]).toContain(approved);
+    }
     const hits: string[] = [];
     for (const [file, content] of Object.entries(RAW_PROJECT_FILES)) {
-      const rest = file === trustFile ? content.replace(trust, '') : content;
+      const approved = allowed[file];
+      const rest = approved ? content.replace(approved, '') : content;
       if (rest.includes('\u00B7')) {
         hits.push(file);
       }

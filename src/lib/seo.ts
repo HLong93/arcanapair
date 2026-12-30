@@ -400,22 +400,22 @@ function englishSeo(path: string): RouteSeoMeta {
 
     case '/arcana': {
       const canonical = `${SITE_ORIGIN}/arcana`;
-      const title = 'All 22 Major Arcana in the Destiny Matrix — Illuminated Library | ArcanaPair';
+      const title = 'Destiny Matrix Arcana Meanings: Look Up Numbers 1–22';
       const description =
-        'Browse all 22 Major Arcana archetypes (I The Magician through XXII The Fool, with VIII Justice and XI Strength) across four behavioral quadrants with deep cultural essays.';
+        'Pick a number from 1 to 22 to read its Arcana meaning in your Destiny Matrix. Not sure which number to choose? Start with your birth date.';
       return {
         path: '/arcana',
         title,
         description,
         canonical,
-        ogTitle: '22 Major Arcana Illuminated Library | ArcanaPair',
+        ogTitle: title,
         ogDescription: description,
         ogImage: DEFAULT_OG_IMAGE,
         jsonLd: [
           {
             '@context': 'https://schema.org',
             '@type': 'CollectionPage',
-            name: '22 Major Arcana Illuminated Library',
+            name: 'Destiny Matrix Arcana Meanings (1–22)',
             url: canonical,
             description,
             hasPart: Array.from({ length: 22 }, (_, i) => {

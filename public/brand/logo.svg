@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="ArcanaPair gold-foil emblem">
+  <defs>
+    <radialGradient id="ap-logo-bg" cx="50%" cy="44%" r="64%">
+      <stop offset="0%" stop-color="#172A24" />
+      <stop offset="56%" stop-color="#0A1411" />
+      <stop offset="100%" stop-color="#050908" />
+    </radialGradient>
+    <radialGradient id="ap-logo-halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#D9B372" stop-opacity="0.22" />
+      <stop offset="55%" stop-color="#D9B372" stop-opacity="0.05" />
+      <stop offset="100%" stop-color="#D9B372" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="ap-gold-foil" x1="12%" y1="8%" x2="88%" y2="92%">
+      <stop offset="0%" stop-color="#F7E5B7" />
+      <stop offset="46%" stop-color="#D9B372" />
+      <stop offset="100%" stop-color="#8C662E" />
+    </linearGradient>
+    <linearGradient id="ap-copper-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F3D8A0" />
+      <stop offset="52%" stop-color="#CE8F52" />
+      <stop offset="100%" stop-color="#9A5328" />
+    </linearGradient>
+  </defs>
+
+  <!-- Velvet-obsidian archival plate -->
+  <rect width="512" height="512" rx="88" fill="url(#ap-logo-bg)" />
+  <circle cx="256" cy="256" r="228" fill="url(#ap-logo-halo)" />
+
+  <!-- Outer hairline border derived from favicon.svg -->
+  <rect x="32" y="32" width="448" height="448" rx="64" fill="none" stroke="url(#ap-gold-foil)" stroke-width="5" stroke-opacity="0.42" />
+  <rect x="46" y="46" width="420" height="420" rx="52" fill="none" stroke="#D9B372" stroke-width="2" stroke-opacity="0.18" />
+
+  <!-- Celestial astrolabe rings -->
+  <circle cx="256" cy="256" r="192" fill="none" stroke="url(#ap-gold-foil)" stroke-width="6.5" stroke-opacity="0.62" />
+  <circle cx="256" cy="256" r="176" fill="none" stroke="#D9B372" stroke-width="2.2" stroke-opacity="0.28" stroke-dasharray="6 10" />
+
+  <!-- Cardinal square (ancestral axis) -->
+  <rect x="136" y="136" width="240" height="240" fill="#08120F" fill-opacity="0.46" stroke="url(#ap-gold-foil)" stroke-width="11" stroke-linejoin="miter" />
+
+  <!-- 45-degree personal diamond (octagram) -->
+  <rect x="136" y="136" width="240" height="240" transform="rotate(45 256 256)" fill="#0B1713" fill-opacity="0.42" stroke="url(#ap-copper-gold)" stroke-width="12" stroke-linejoin="miter" />
+
+  <!-- Subtle inner meridian hairlines -->
+  <line x1="86" y1="256" x2="426" y2="256" stroke="#D9B372" stroke-width="2.2" stroke-opacity="0.28" />
+  <line x1="256" y1="86" x2="256" y2="426" stroke="#D9B372" stroke-width="2.2" stroke-opacity="0.28" />
+
+  <!-- Eight vertex gold rivets -->
+  <g fill="#08110E" stroke="url(#ap-gold-foil)" stroke-width="4.5">
+    <circle cx="256" cy="86" r="10.5" />
+    <circle cx="426" cy="256" r="10.5" />
+    <circle cx="256" cy="426" r="10.5" />
+    <circle cx="86" cy="256" r="10.5" />
+    <circle cx="136" cy="136" r="8.5" />
+    <circle cx="376" cy="136" r="8.5" />
+    <circle cx="376" cy="376" r="8.5" />
+    <circle cx="136" cy="376" r="8.5" />
+  </g>
+
+  <!-- Center medallion & four-point star glint -->
+  <circle cx="256" cy="256" r="56" fill="#08100E" stroke="url(#ap-gold-foil)" stroke-width="8" />
+  <circle cx="256" cy="256" r="42" fill="none" stroke="#F2D9A2" stroke-width="2" stroke-opacity="0.45" />
+  <polygon points="256,222 265,247 290,256 265,265 256,290 247,265 222,256 247,247" fill="url(#ap-gold-foil)" />
+  <circle cx="256" cy="256" r="6" fill="#08100E" />
+</svg>
