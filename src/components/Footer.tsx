@@ -34,7 +34,7 @@ export function Footer({ onNavigate }: FooterProps) {
               </li>
             ))}
           </ul>
-          <p>One-time prices in USD. Access stays in the browser used for purchase.
+          <p>One-time prices in USD. Use the same Google account to buy or restore reports.
             {' '}<a href="/sample-report" onClick={e => go(e, '/sample-report')}>See a sample report</a>
             {' / '}<a href="/legal#refunds" onClick={e => go(e, '/legal', 'refunds')}>Refund policy</a>
           </p>
@@ -100,6 +100,7 @@ export function Footer({ onNavigate }: FooterProps) {
               <li><a href="#pricing" onClick={event => {
                 if (event.isTrusted) measure('nav_pricing_click');
               }}>Report pricing</a></li>
+              <li><a href="/vs-costar/" onClick={(e) => go(e, '/vs-costar/')}>ArcanaPair vs Co-Star</a></li>
               <li><a href="/widgets/daily-arcana">Embed a Daily Arcana card</a></li>
               <li>
                 <a href="/arcana" onClick={(e) => go(e, '/arcana')}>

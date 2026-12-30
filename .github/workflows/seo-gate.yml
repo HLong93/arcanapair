@@ -1,0 +1,40 @@
+name: SEO gate
+
+on:
+  pull_request:
+  merge_group:
+  # Pages calls this on main (including manual runs) before its production job.
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  seo:
+    name: seo-regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+      SEO_PORT: '8788'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci --no-audit --no-fund --registry=https://registry.npmjs.org/ --replace-registry-host=always
+      - run: npm run build
+      - name: Check source HTML and HTTP status codes on local Pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4.177.0 pages dev dist --ip 127.0.0.1 --port "$SEO_PORT" --log-level error &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --silent --show-error --fail --retry 30 --retry-delay 2 --retry-connrefused \
+            --max-time 5 "http://127.0.0.1:$SEO_PORT/sitemap.xml" -o /dev/null
+          npm run seo:gate

@@ -101,6 +101,22 @@ describe('anonymous site measurement', () => {
     expect(gtag.mock.calls.map(([, , props]) => props)).toEqual(expected);
   });
 
+  it('reports only the comparison CTA placement and respects withdrawal', async () => {
+    const { fetchMock, listeners } = browser();
+    const { initializeAnalytics, reportPageView, track } = await import('../lib/analytics');
+    initializeAnalytics();
+    reportPageView('/vs-costar/');
+    track('cta_click', { placement: 'hero', url: '#private', birthDate: 'private' });
+    track('cta_click', { placement: 'private' });
+    listeners.get('shipsite:analytics-consent')?.({ detail: false } as CustomEvent<boolean>);
+    track('cta_click', { placement: 'closing' });
+    const clicks = fetchMock.mock.calls.slice(1).map(([, options]) => JSON.parse(options.body));
+    expect(clicks).toEqual([
+      { name: 'cta_click', path: '/vs-costar/', props: { placement: 'hero' }, sid: '' },
+      { name: 'cta_click', path: '/vs-costar/', props: {}, sid: '' },
+    ]);
+  });
+
   it('does not activate production loaders on other hosts or development builds', async () => {
     const { scripts, fetchMock } = browser('unrelated.example');
     const { initializeAnalytics, reportPageView } = await import('../lib/analytics');

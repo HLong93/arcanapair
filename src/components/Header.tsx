@@ -12,6 +12,7 @@ export type StaticAppRoute =
   | '/'
   | '/compatibility'
   | '/2027-forecast/'
+  | '/vs-costar/'
   | '/karmic-tail'
   | '/child-matrix'
   | '/arcana'

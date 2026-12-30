@@ -15,6 +15,7 @@ const RAW_PROJECT_FILES = import.meta.glob<string>(
     '../../public/_routes.json',
     '../../public/404.html',
     '../../public/robots.txt',
+    '../../public/llms.txt',
     '../../public/sitemap.xml',
   ],
   { query: '?raw', import: 'default', eager: true }
@@ -153,7 +154,7 @@ describe('ArcanaPair compliance & data integrity audit', () => {
     expect(['waffo', 'paypal', 'creem', 'demo']).toContain(getCheckoutConfig().provider);
   });
 
-  it('ships required Cloudflare Pages, full 31-URL sitemap, SEO, and Google Fonts config files', () => {
+  it('ships required Cloudflare Pages, full 32-URL sitemap, SEO, and Google Fonts config files', () => {
     // A root 404 disables the implicit Pages SPA fallback. No wildcard rewrite may mask it.
     expect(RAW_PROJECT_FILES['../../public/_redirects']).not.toMatch(/^\s*\/\*\s+\S+\s+200/m);
     const notFound = RAW_PROJECT_FILES['../../public/404.html'];
@@ -168,15 +169,19 @@ describe('ArcanaPair compliance & data integrity audit', () => {
 
     const sitemap = RAW_PROJECT_FILES['../../public/sitemap.xml'] ?? '';
     const locs = Array.from(sitemap.matchAll(/<loc>(.*?)<\/loc>/g), (m) => m[1]);
-    expect(locs).toHaveLength(31);
-    expect(new Set(locs).size).toBe(31);
+    expect(locs).toHaveLength(32);
+    expect(new Set(locs).size).toBe(32);
     expect(sitemap).not.toContain('/widgets/');
     expect(sitemap).not.toContain('/embed/');
+    const llms = RAW_PROJECT_FILES['../../public/llms.txt'];
+    expect(llms).toContain('(https://arcanapair.com/vs-costar/)');
+    for (const [, url] of llms.matchAll(/\]\(([^)]+)\)/g)) expect(locs).toContain(url);
 
     for (const route of [
       'https://arcanapair.com/',
       'https://arcanapair.com/compatibility',
       'https://arcanapair.com/2027-forecast/',
+      'https://arcanapair.com/vs-costar/',
       'https://arcanapair.com/karmic-tail',
       'https://arcanapair.com/child-matrix',
       'https://arcanapair.com/arcana',

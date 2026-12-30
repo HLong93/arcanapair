@@ -23,7 +23,7 @@ const template = await readFile('dist/index.html', 'utf8');
 const escape = value => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
   .replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
-// Pages serves extensionless paths from flat files and slash paths from directory indexes.
+// Pages serves flat HTML without an extension, and directory indexes with a trailing slash.
 const sitemap = await readFile('dist/sitemap.xml', 'utf8');
 const paths = [...sitemap.matchAll(/<loc>https:\/\/arcanapair\.com(\/[^<]*)<\/loc>/g)].map(match => match[1]);
 const pages = {};
@@ -58,7 +58,8 @@ for (const path of paths) {
   replaceOnce(/<title>[^<]*<\/title>/g, '<title>' + escape(meta.title) + '</title>');
   replaceOnce(/<link rel="canonical"[^>]*>/g, '<link rel="canonical" href="' + escape(meta.canonical) + '" />');
   for (const [name, value] of Object.entries({
-    description: meta.description, 'og:title': meta.ogTitle, 'og:description': meta.ogDescription,
+    description: meta.description, 'og:type': meta.ogType ?? 'website',
+    'og:title': meta.ogTitle, 'og:description': meta.ogDescription,
     'og:url': meta.canonical, 'og:image': meta.ogImage, 'twitter:title': meta.ogTitle,
     'twitter:description': meta.ogDescription, 'twitter:image': meta.ogImage,
   })) {
