@@ -540,6 +540,16 @@ ${privacy?`<p>${app} provides Google sign-in for paid purchases on ${app==='Loop
 <script nonce="${nonce}">
 const sku=${JSON.stringify(sku)}, el=id=>document.getElementById(id)
 const say=text=>el('msg').textContent=text
+let withdrawn=false
+addEventListener('shipsite:analytics-consent',event=>{if(event.detail===false)withdrawn=true})
+function measureAllowed(){
+  try{
+    return !withdrawn && sku==='couples' && location.origin==='https://arcanapair.com' && !navigator.globalPrivacyControl &&
+      ![navigator.doNotTrack, navigator.msDoNotTrack, window.doNotTrack].some(v=>/^(1|yes)$/i.test(v)) &&
+      window.__SHIPSITE_ANALYTICS_CONSENT__!==false && window.__shipsiteAnalyticsConsent!==false &&
+      localStorage.getItem('analytics-choice-v3')==='yes'
+  }catch{return false}
+}
 async function call(path,data,headers={}){
   const r=await fetch('/api/pay/'+path,{cache:'no-store',headers:{'Content-Type':'application/json',...headers},method:data?'POST':'GET',body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(25000)})
   if(!r.ok)throw Error('request failed')
@@ -576,12 +586,22 @@ async function start(){
     el('pay').disabled=true
     try{
       sessionStorage.removeItem('checkout.ref.v1')
-      const {redirect,ref}=await call('checkout',{sku,confirmation:p.account.confirmation})
+      const {redirect,ref,handoff}=await call('checkout',{sku,confirmation:p.account.confirmation,measure:measureAllowed()})
       const target=new URL(redirect)
       if(target.origin!=='https://pancake.waffo.ai'||target.username||target.password||!/^[a-f0-9-]{36}$/.test(ref))throw Error()
       if((await call('plan',null,{'X-Checkout-Ref':ref})).receiptStatus!=='pending')throw Error()
       sessionStorage.setItem('checkout.ref.v1',ref)
-      location.assign(target.href)
+      if(handoff===true && measureAllowed()){
+        const form=document.createElement('form')
+        form.method='POST'
+        form.action='/api/pay/checkout'
+        for(const [name,value] of Object.entries({ref,redirect:target.href,measure:'yes'})){
+          const input=document.createElement('input')
+          input.type='hidden';input.name=name;input.value=value;form.append(input)
+        }
+        document.body.append(form)
+        try{form.submit()}catch{location.assign(target.href)}
+      }else location.assign(target.href)
     }catch{say('Could not start checkout. Reload to check your account and purchases.')}
   }
 }

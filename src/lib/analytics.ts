@@ -45,8 +45,9 @@ let pendingJob: SiteProps | undefined;
 function privacyAllowsMeasurement(): boolean {
   if (!allowed) return false;
   if (typeof navigator === 'undefined') return true;
-  return navigator.doNotTrack !== '1' &&
-    (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl !== true;
+  const nav = navigator as Navigator & { globalPrivacyControl?: boolean; msDoNotTrack?: string };
+  const legacy = typeof window !== 'undefined' && (window as Window & { doNotTrack?: string }).doNotTrack;
+  return !nav.globalPrivacyControl && ![nav.doNotTrack, nav.msDoNotTrack, legacy].some(v => /^(1|yes)$/i.test(String(v)));
 }
 
 function isProductionSite(): boolean {
@@ -54,7 +55,7 @@ function isProductionSite(): boolean {
     window.location.hostname === analyticsTags.plausible.domain;
 }
 
-function canReport(): boolean {
+export function canReport(): boolean {
   if (!import.meta.env.PROD || typeof window === 'undefined' || !privacyAllowsMeasurement()) return false;
   const host = window.location.hostname;
   return isProductionSite() || host === 'arcanapair.pages.dev' || host.endsWith('.arcanapair.pages.dev');

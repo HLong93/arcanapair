@@ -11,6 +11,36 @@ const cents = x => /^\d{1,7}(\.\d{1,2})?$/.test(String(x)) ? Math.round(Number(x
 const digest = async s => Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))).toString('hex')
 const orders = "SELECT i.ref,i.sku,MAX(e.expires) AS until_ms,(SELECT COUNT(*) FROM waffo_uses u WHERE u.ref=i.ref) AS used FROM waffo_intents i JOIN waffo_entries e ON i.ref=e.ref AND i.scope=e.scope WHERE i.scope=? AND i.owner=? AND e.kind='order.completed' AND e.expires>? AND NOT EXISTS(SELECT 1 FROM waffo_entries r WHERE r.ref=i.ref AND r.kind='refund.succeeded') GROUP BY i.ref"
 
+const measurable = req => req.headers.get('Sec-GPC') !== '1' && !/^(1|yes)$/i.test(req.headers.get('DNT')||'') &&
+  !req.headers.has('x-shipsite-probe') && !req.headers.has('x-shipsite-qa-visit')
+const validTarget = url => url.origin==='https://pancake.waffo.ai' && !url.username && !url.password
+
+// Same checkout endpoint, second phase: only a document navigation can receive a 303.
+// Never treat a browser event, an intent alone or the JSON checkout URL as a handoff.
+async function handoff(req,db,scope,user){
+  if(!user || req.headers.get('Sec-Fetch-Mode')!=='navigate' || req.headers.get('Sec-Fetch-Dest')!=='document' ||
+     req.headers.get('Sec-Fetch-Site')!=='same-origin')return error('invalid_navigation',403)
+  const size=Number(req.headers.get('content-length'))
+  if(!Number.isInteger(size) || size<=0 || size>16384)return error('invalid_size',413)
+  const form=await req.formData(),ref=form.get('ref')
+  let target
+  try{target=new URL(form.get('redirect'))}catch{return error('invalid_checkout')}
+  if(!validTarget(target)||!/^[a-f0-9-]{36}$/.test(ref))return error('invalid_checkout')
+  const proof=await db.prepare(`SELECT h.ref FROM waffo_handoffs h JOIN waffo_intents i ON i.ref=h.ref
+    WHERE h.ref=? AND i.scope=? AND i.owner=? AND i.sku='couples' AND h.target_digest=? AND h.expires>?
+    AND NOT EXISTS (SELECT 1 FROM waffo_entries e WHERE e.ref=i.ref AND e.scope=i.scope)`)
+    .bind(ref,scope,user.owner,await digest(target.href),Date.now()).first()
+  if(!proof)return error('invalid_checkout',409)
+  const response=new Response(null,{status:303,headers:{Location:target.href,'Cache-Control':'private, no-store',
+    'Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex'}})
+  // Consume the first handoff even on withdrawal. Replays must never backfill it.
+  const issued=measurable(req) && form.get('measure')==='yes' ? 1 : -1
+  try{
+    await db.prepare('UPDATE waffo_handoffs SET issued=? WHERE ref=? AND issued=0').bind(issued,ref).run()
+  }catch{ /* Reporting failures never suppress a verified redirect. */ }
+  return response
+}
+
 async function handleNotice(req,db,scope,config){
   const raw=await req.text()
   if(raw.length>65536) return error('too_large',413)
@@ -70,9 +100,15 @@ export async function payment(req,env){
   }
   if(!['status','plan','checkout','use'].includes(route))return error('not_found',404)
   if(req.method!==(['status','plan'].includes(route)?'GET':'POST'))return error('method',405)
-  if(req.method==='POST' && (req.headers.get('Origin')!==url.origin || !req.headers.get('content-type')?.startsWith('application/json')))return error('origin',403)
+  if(req.method==='POST' && req.headers.get('Origin')!==url.origin)return error('origin',403)
   const bound=!!(installed && env.WAFFO_PRIVATE_KEY)
   const enabled=bound && config.webhookVerified===true && config.open===true && catalog.length>0
+  if(req.method==='POST' && route==='checkout' && url.pathname==='/api/pay/checkout' &&
+     req.headers.get('content-type')?.split(';')[0]==='application/x-www-form-urlencoded'){
+    if(!enabled || !production || !catalog.includes('couples'))return error('not_ready',503)
+    return await handoff(req,db,scope,await identity(req,db))
+  }
+  if(req.method==='POST' && !req.headers.get('content-type')?.startsWith('application/json'))return error('origin',403)
   const sid=req.headers.get('cookie')?.match(/(?:^|;\s*)__Host-waffo=([0-9a-f]{64})(?:;|$)/)?.[1]
   const session=sid||crypto.randomUUID().replaceAll('-','')+crypto.randomUUID().replaceAll('-','')
   const user=installed?await identity(req,db):null
@@ -124,7 +160,19 @@ export async function payment(req,env){
     successUrl:url.origin+landing+'?waffo=return',allowPromotionCodes:false,
     orderMerchantExternalId:ref,metadata:{site,sku,product}})
   const target=new URL(response.checkoutUrl)
-  if(target.origin!=='https://pancake.waffo.ai'||target.username||target.password)return error('invalid_checkout',502)
+  if(!validTarget(target))return error('invalid_checkout',502)
+  // Clients without Fetch Metadata cannot prove a navigation. Leave their original
+  // JSON checkout untouched, as for unmeasured offers, test mode and privacy opt-outs.
+  if(production && sku==='couples' && body.measure===true && measurable(req) &&
+     req.headers.get('Sec-Fetch-Site')==='same-origin' && req.headers.get('Sec-Fetch-Mode')==='cors' &&
+     req.headers.get('Sec-Fetch-Dest')==='empty' && target.href.length<=4096){
+    try{
+      const saved=await db.prepare('INSERT INTO waffo_handoffs(ref,target_digest,expires) VALUES(?,?,?)')
+        .bind(ref,await digest(target.href),Date.now()+300000).run()
+      // The insert trigger also updates aggregates and may prune expired proofs.
+      if(saved.meta.changes>0)return reply({redirect:target.href,ref,handoff:true})
+    }catch{ /* Missing migration or unavailable reporting: keep the original JSON flow. */ }
+  }
   return reply({redirect:target.href,ref})
  }catch{return error('temporarily_unavailable',503)}
 }

@@ -1,5 +1,6 @@
 import type {OpenEdition} from '../lib/folio';
 import {useBilling} from '../billing';
+import { UnlockTrust } from '../components/UnlockTrust';
 import { useMemo, useState } from 'react';
 import {
   Compass,
@@ -396,6 +397,7 @@ export function ChildMatrixPage({
             <p style={{ fontSize: '0.9rem', color: 'var(--ivory-muted)' }}>
               Unlocks Personal, Couples, and Child Matrix printable A4 monographs for up to 5 saved charts in your browser Vault, plus a Gift Keepsake Certificate.
             </p>
+            {!billing.access.includes('family') && <UnlockTrust />}
           </div>
           <button
             type="button"

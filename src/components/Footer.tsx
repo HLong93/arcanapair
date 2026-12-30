@@ -1,11 +1,13 @@
 import { getCheckoutConfig, SKU_CATALOG } from '../lib/checkout';
 import { BrandMark, type AppRoute } from './Header';
+import { useFunnel } from './useFunnel';
 
 export interface FooterProps {
   onNavigate: (path: AppRoute) => void;
 }
 
 export function Footer({ onNavigate }: FooterProps) {
+  const measure = useFunnel('page');
   const config = getCheckoutConfig();
   const supportEmail = config.supportEmail || 'hello@arcanapair.com';
 
@@ -90,7 +92,9 @@ export function Footer({ onNavigate }: FooterProps) {
           <div>
             <h3 className="ap-footer-heading">Library &amp; Folios</h3>
             <ul className="ap-footer-links">
-              <li><a href="#pricing">Report pricing</a></li>
+              <li><a href="#pricing" onClick={event => {
+                if (event.isTrusted) measure('nav_pricing_click');
+              }}>Report pricing</a></li>
               <li>
                 <a href="/arcana" onClick={(e) => go(e, '/arcana')}>
                   22 Major Arcana
