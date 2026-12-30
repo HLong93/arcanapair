@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowRight, Check, Copy, LockKeyhole, RotateCcw } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, Copy, LockKeyhole, RotateCcw } from 'lucide-react';
 import { ArcanaCardArt } from '../components/ArcanaCardArt';
 import { FORECAST_FAQ } from '../data/forecast';
 import { finishChartTask, startChartTask, track } from '../lib/analytics';
@@ -11,20 +11,39 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 function YearSpread({ reading }: { reading: Forecast | null }) {
   const { card, months } = reading ?? EXAMPLE;
   return (
-    <figure className="forecast-spread">
+    <figure className={`forecast-spread${reading ? ' is-revealed' : ''}`}>
       <div className="forecast-cards" aria-hidden="true">
-        <svg className="forecast-dial" viewBox="0 0 400 400" fill="none" stroke="currentColor">
-          <circle cx="200" cy="200" r="196" strokeWidth="0.6" />
-          <circle cx="200" cy="200" r="188" pathLength="120" strokeDasharray="0.08 0.92" strokeWidth="6" />
-          <circle cx="200" cy="200" r="180" strokeWidth="0.6" />
-          <circle cx="200" cy="200" r="180" pathLength="12" strokeDasharray="0.02 0.98" strokeWidth="18" />
-          <path d="M200 24l3 12 9 3-9 3-3 12-3-12-9-3 9-3z" fill="currentColor" />
+        <svg className="forecast-dial" viewBox="0 0 420 420" fill="none" stroke="currentColor">
+          <circle cx="210" cy="210" r="204" strokeWidth="0.6" strokeOpacity="0.45" />
+          <circle cx="210" cy="210" r="196" pathLength="120" strokeDasharray="0.08 0.92" strokeWidth="5.5" strokeOpacity="0.58" />
+          <circle cx="210" cy="210" r="186" strokeWidth="0.7" strokeOpacity="0.7" />
+          <circle cx="210" cy="210" r="186" pathLength="12" strokeDasharray="0.025 0.975" strokeWidth="14" strokeOpacity="0.82" />
+          <circle cx="210" cy="210" r="154" strokeWidth="0.5" strokeDasharray="2 5" strokeOpacity="0.35" />
+          <path d="M210 14l2.8 11 8.2 2.8-8.2 2.8-2.8 11-2.8-11-8.2-2.8 8.2-2.8z" fill="currentColor" stroke="none" />
+          <line x1="210" y1="398" x2="210" y2="412" strokeWidth="1" strokeOpacity="0.65" />
+          <line x1="8" y1="210" x2="22" y2="210" strokeWidth="1" strokeOpacity="0.55" />
+          <line x1="398" y1="210" x2="412" y2="210" strokeWidth="1" strokeOpacity="0.55" />
         </svg>
-        <ArcanaCardArt className="forecast-left" number={months[0].number} finish="copper-espresso" />
-        <ArcanaCardArt className="forecast-right" number={months[6].number} finish="emerald-gold" />
-        <ArcanaCardArt className="forecast-center" number={card.number} finish="ivory-gold" />
+        <div className="forecast-card-slot forecast-left" key={`l-${months[0].number}`}>
+          <ArcanaCardArt number={months[0].number} finish="copper-espresso" />
+        </div>
+        <div className="forecast-card-slot forecast-right" key={`r-${months[6].number}`}>
+          <ArcanaCardArt number={months[6].number} finish="emerald-gold" />
+        </div>
+        <div className="forecast-card-slot forecast-center" key={`c-${card.number}`}>
+          <ArcanaCardArt number={card.number} finish="ivory-gold" />
+        </div>
       </div>
-      <figcaption>{reading ? 'Your 2027 card' : 'Example for July 14'}: {card.roman} {card.title}</figcaption>
+      <figcaption>
+        <span className="forecast-caption-main">
+          {reading ? 'Your 2027 card' : 'Example for July 14'}: {card.roman} {card.title}
+        </span>
+        <span className="forecast-caption-flanks tabular">
+          <span>Jan–Jun {months[0].roman}</span>
+          <span className="forecast-caption-sep" aria-hidden="true">/</span>
+          <span>Jul–Dec {months[6].roman}</span>
+        </span>
+      </figcaption>
     </figure>
   );
 }
@@ -63,31 +82,48 @@ function ShareCard({ reading }: { reading: Forecast }) {
 function ReflectionGuide({ reading }: { reading: Forecast }) {
   const { card, months } = reading;
   const prompts = [
-    ['All year', card],
-    ['January – June', months[0]],
-    ['July – December', months[6]],
+    ['All year', card, 'year'],
+    ['January – June', months[0], 'h1'],
+    ['July – December', months[6], 'h2'],
   ] as const;
   return (
     <section className="forecast-section" aria-labelledby="forecast-prompts">
-      <h2 id="forecast-prompts">Three questions for your journal</h2>
+      <div className="forecast-section-head">
+        <h2 id="forecast-prompts">Three questions for your journal</h2>
+        <p className="forecast-section-sub">One anchor for the year, and one for each six-month horizon.</p>
+      </div>
       <ol className="forecast-questions">
-        {prompts.map(([period, entry]) => (
-          <li key={period}>
-            <span>{period}</span>
+        {prompts.map(([period, entry, tone]) => (
+          <li key={period} className={`forecast-q-card is-${tone}`}>
+            <div className="forecast-q-meta">
+              <span className="forecast-q-period">{period}</span>
+              <span className="forecast-q-roman font-lapidary tabular">{entry.roman}</span>
+            </div>
             <h3>{entry.keyword}</h3>
             <p>{entry.reflectionPrompt}</p>
           </li>
         ))}
       </ol>
-      <details>
-        <summary>Explore all 12 monthly themes</summary>
+      <details className="forecast-almanac-disclosure">
+        <summary>
+          <span>Explore all 12 monthly themes</span>
+          <ChevronDown size={18} strokeWidth={1.7} aria-hidden="true" />
+        </summary>
         <ul className="forecast-calendar">
           {months.map((entry, i) => (
             <li key={MONTHS[i]}>
               <details>
-                <summary>{MONTHS[i]}<strong>{entry.keyword}</strong></summary>
-                <a href={`/arcana/${entry.number}`}>{entry.roman} {entry.title}</a>
-                <p>{entry.firstAction}</p>
+                <summary>
+                  <span className="forecast-cal-head">
+                    <span className="forecast-cal-month">{MONTHS[i]}</span>
+                    <span className="forecast-cal-roman font-lapidary tabular">{entry.roman}</span>
+                  </span>
+                  <strong>{entry.keyword}</strong>
+                </summary>
+                <div className="forecast-cal-body">
+                  <a href={`/arcana/${entry.number}`}>{entry.roman} {entry.title}</a>
+                  <p>{entry.firstAction}</p>
+                </div>
               </details>
             </li>
           ))}
@@ -99,10 +135,12 @@ function ReflectionGuide({ reading }: { reading: Forecast }) {
           <p>Compare two charts for free, or look inside the optional Couples Edition for conversation exercises and a deeper reading.</p>
         </div>
         <div className="forecast-actions">
-          <a className="ap-btn ap-btn-brass" href="/compatibility" onClick={() => track('cta_click', { operation: 'compatibility' })}>
+          <a className="ap-btn ap-btn-gold" href="/compatibility" onClick={() => track('cta_click', { operation: 'compatibility' })}>
             Compare our charts <ArrowRight size={16} aria-hidden />
           </a>
-          <a href="/sample-report" onClick={() => track('cta_click', { operation: 'sample-report' })}>Read the sample report</a>
+          <a className="ap-hairline-link" href="/sample-report" onClick={() => track('cta_click', { operation: 'sample-report' })}>
+            Read the sample report
+          </a>
         </div>
       </div>
     </section>
@@ -149,13 +187,25 @@ export default function ForecastPage() {
               <>
                 <h2 tabIndex={-1} ref={resultHeading}>{reading.card.roman} {reading.card.title}</h2>
                 <p className="forecast-keyword">{reading.card.keyword}</p>
-                <p>{reading.card.annualTheme}</p>
+                <p className="forecast-annual-body">{reading.card.annualTheme}</p>
                 <dl className="forecast-halves">
-                  <div><dt>Jan–Jun</dt><dd>{reading.months[0].keyword}</dd></div>
-                  <div><dt>Jul–Dec</dt><dd>{reading.months[6].keyword}</dd></div>
+                  <div className="forecast-half-plaque is-h1">
+                    <dt>
+                      <span>Jan–Jun</span>
+                      <span className="font-lapidary tabular">{reading.months[0].roman}</span>
+                    </dt>
+                    <dd>{reading.months[0].keyword}</dd>
+                  </div>
+                  <div className="forecast-half-plaque is-h2">
+                    <dt>
+                      <span>Jul–Dec</span>
+                      <span className="font-lapidary tabular">{reading.months[6].roman}</span>
+                    </dt>
+                    <dd>{reading.months[6].keyword}</dd>
+                  </div>
                 </dl>
                 <div className="forecast-actions">
-                  <a href={`/arcana/${reading.card.number}`}>Read the card meaning</a>
+                  <a className="ap-hairline-link" href={`/arcana/${reading.card.number}`}>Read the card meaning</a>
                   <button className="ap-hairline-link" type="button" onClick={() => { restarting.current = true; setReading(null); }}>
                     <RotateCcw size={14} aria-hidden /> Try another date
                   </button>
@@ -166,14 +216,16 @@ export default function ForecastPage() {
               <>
                 <p className="forecast-lead">Find your 2027 tarot card, a theme for each half of the year and three questions to take to your journal.</p>
                 <noscript>Enable JavaScript to calculate your card on this device, or follow the steps below.</noscript>
-                <form onSubmit={calculate} autoComplete="off" noValidate data-clarity-mask="true" onInput={() => setError(null)}>
+                <form className="forecast-casting-form" onSubmit={calculate} autoComplete="off" noValidate data-clarity-mask="true" onInput={() => setError(null)}>
                   <div className="forecast-fields">
-                    <label>Birth month
-                      <input className="ap-input" inputMode="numeric" placeholder="MM" ref={month} required
+                    <label>
+                      <span>Birth month</span>
+                      <input className="ap-input tabular" inputMode="numeric" placeholder="MM" ref={month} required
                         aria-invalid={error === 'month'} aria-describedby={error === 'month' ? 'forecast-error' : undefined} />
                     </label>
-                    <label>Birth day
-                      <input className="ap-input" inputMode="numeric" placeholder="DD" ref={day} required
+                    <label>
+                      <span>Birth day</span>
+                      <input className="ap-input tabular" inputMode="numeric" placeholder="DD" ref={day} required
                         aria-invalid={error === 'day'} aria-describedby={error === 'day' ? 'forecast-error' : undefined} />
                     </label>
                     <button className="ap-btn ap-btn-gold" type="submit">Reveal my card <ArrowRight size={17} aria-hidden /></button>
@@ -183,24 +235,35 @@ export default function ForecastPage() {
                 </form>
               </>
             )}
-            <p className="forecast-note">For entertainment and self-reflection only. This isn’t a prediction or professional advice.</p>
+            <p className="forecast-note forecast-disclaimer">For entertainment and self-reflection only. This isn’t a prediction or professional advice.</p>
           </div>
           <YearSpread reading={reading} />
         </div>
         {reading && <ReflectionGuide reading={reading} />}
         <section className="forecast-section forecast-method" id="calendar-method">
-          <h2>How the 2027 forecast works</h2>
           <div>
+            <h2>How the 2027 forecast works</h2>
+            <p className="forecast-method-formula tabular" aria-label="2027 universal year calculation">
+              2 + 0 + 2 + 7 = <strong>11</strong>
+            </p>
+          </div>
+          <div className="forecast-method-copy">
             <p>Start with 2027: 2 + 0 + 2 + 7 = 11. If your birth day is above 22, add its digits first. Add that day, your month and 11 together. Only add the digits of the total if it’s over 22.</p>
             <p>For example, July 14 gives 7 + 14 + 11 = 32. Adding 3 + 2 gives 5: <a href="/arcana/5">The Hierophant</a>. January and July open the two halves of the year, one and seven cards further around the deck.</p>
-            <a href="/methodology">Read Rule v1.1</a>
+            <a className="ap-hairline-link" href="/methodology">Read Rule v1.1</a>
           </div>
         </section>
         <section className="forecast-section forecast-method" aria-labelledby="forecast-faq">
           <h2 id="forecast-faq">Frequently asked questions</h2>
-          <div>
+          <div className="forecast-faq-list">
             {FORECAST_FAQ.map(({ q, a }) => (
-              <details key={q}><summary>{q}</summary><p>{a}</p></details>
+              <details key={q}>
+                <summary>
+                  <span>{q}</span>
+                  <ChevronDown size={17} strokeWidth={1.7} aria-hidden="true" />
+                </summary>
+                <p>{a}</p>
+              </details>
             ))}
           </div>
         </section>
