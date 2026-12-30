@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import type { MouseEvent, RefObject } from 'react';
+import type { KeyboardEvent, MouseEvent, RefObject } from 'react';
 import {
   ArrowUpRight,
   BookOpen,
@@ -107,7 +107,7 @@ function buildCouplesPlates(props: CouplesDossierPreviewProps): SpecimenPlate[] 
       shortLabel: 'Union Plate',
       tabCode: 'Plate I',
       folioTag: 'Archival Folio — Plate I',
-      pageRange: 'pp. 1–4',
+      pageRange: 'Synastry Ch. 01',
       chapterLabel: `Shared Center ${sharedCore.roman} (${sharedCore.number})`,
       heading: unionEntry.unionTitle,
       sigilNumber: sharedCore.number,
@@ -131,7 +131,7 @@ function buildCouplesPlates(props: CouplesDossierPreviewProps): SpecimenPlate[] 
       shortLabel: 'Repair Script',
       tabCode: 'Plate II',
       folioTag: 'Archival Folio — Plate II',
-      pageRange: 'pp. 5–7',
+      pageRange: 'Synastry Ch. 04',
       chapterLabel: `Shared Karmic Tail ${compatChart.karmicTail.key}`,
       heading: ch4.title,
       sigilNumber: compatChart.nodes.D1.value,
@@ -154,7 +154,7 @@ function buildCouplesPlates(props: CouplesDossierPreviewProps): SpecimenPlate[] 
       shortLabel: 'Love & Money',
       tabCode: 'Plate III',
       folioTag: 'Archival Folio — Plate III',
-      pageRange: 'pp. 8–10',
+      pageRange: 'Synastry Ch. 03',
       chapterLabel: `Hinge ${bridgeNode.roman} ${bridgeNode.title}`,
       heading: ch3.title,
       sigilNumber: bridgeNode.number,
@@ -178,7 +178,7 @@ function buildCouplesPlates(props: CouplesDossierPreviewProps): SpecimenPlate[] 
       shortLabel: 'Both Folios',
       tabCode: 'Plate IV',
       folioTag: 'Archival Folio — Plate IV',
-      pageRange: 'pp. 11–24',
+      pageRange: '2 × 12-Ch. Folios',
       chapterLabel: 'Two Complete 12-Chapter Personal Folios',
       heading: `${chartA.label} & ${chartB.label} Archival Kit`,
       sigilNumber: coreA.number,
@@ -212,7 +212,7 @@ function buildForecastPlates(props: ForecastDossierPreviewProps): SpecimenPlate[
       shortLabel: '2027 Annual',
       tabCode: 'Plate I',
       folioTag: 'Archival Folio — Chapter 10',
-      pageRange: 'pp. 11–13',
+      pageRange: 'Chapter 10',
       chapterLabel: isLive ? 'Calibrated to your 2027 card' : 'Specimen for July 14',
       heading: `${card.roman} ${card.title} in 2027`,
       sigilNumber: card.number,
@@ -229,7 +229,7 @@ function buildForecastPlates(props: ForecastDossierPreviewProps): SpecimenPlate[
       quote: card.reflectionPrompt,
       outlineItems: [
         '2026 & 2027 dual-lens annual chapters',
-        'All 12 monthly transition cues in print',
+        'All 12 monthly 2027 transition cues in print',
         'Universal Year 11 collective backdrop',
         'Open Rule v1.1 arithmetic derivation',
       ],
@@ -239,7 +239,7 @@ function buildForecastPlates(props: ForecastDossierPreviewProps): SpecimenPlate[
       shortLabel: 'Age Ring',
       tabCode: 'Plate II',
       folioTag: 'Archival Folio — Chapter 09',
-      pageRange: 'pp. 9–10',
+      pageRange: 'Chapter 09',
       chapterLabel: '64-Point Precision Age Timeline',
       heading: 'Exact 1.25-Year Vernier Crossings',
       sigilNumber: h1.number,
@@ -265,7 +265,7 @@ function buildForecastPlates(props: ForecastDossierPreviewProps): SpecimenPlate[
       shortLabel: '21-Day Guide',
       tabCode: 'Plate III',
       folioTag: 'Archival Folio — Chapter 12',
-      pageRange: 'pp. 14–16',
+      pageRange: 'Chapter 12',
       chapterLabel: 'Printable Self-Reflection Workbook',
       heading: '21-Day Observation & Ritual Log',
       sigilNumber: h2.number,
@@ -362,6 +362,8 @@ export function MonographDossierPreview(props: MonographDossierPreviewProps) {
   const [activePlateIdx, setActivePlateIdx] = useState(0);
   const [showJumpBar, setShowJumpBar] = useState(false);
   const sectionRef = useRef<HTMLElement | null>(null);
+  const plateTabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const tierOptionRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const headingId = useId();
   const platePanelId = useId();
 
@@ -370,7 +372,45 @@ export function MonographDossierPreview(props: MonographDossierPreviewProps) {
   const item = SKU_CATALOG[selectedSku];
   const brief = getTierBrief(selectedSku, props.mode);
   const isUnlocked = props.unlockedSkus.includes(selectedSku);
-  const jumpEnabled = !isUnlocked && (props.mode === 'couples' || Boolean(props.reading));
+  const jumpEnabled = !isUnlocked && (props.mode === 'couples' ? !props.disabled : Boolean(props.reading));
+
+  const handlePlateKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const count = plates.length;
+    let nextIndex: number | null = null;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+      nextIndex = (index + 1) % count;
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      nextIndex = (index - 1 + count) % count;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = count - 1;
+    }
+    if (nextIndex === null) return;
+    event.preventDefault();
+    playSwitchDetent();
+    setActivePlateIdx(nextIndex);
+    plateTabRefs.current[nextIndex]?.focus();
+  };
+
+  const handleTierKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const count = TIER_ORDER.length;
+    let nextIndex: number | null = null;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+      nextIndex = (index + 1) % count;
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      nextIndex = (index - 1 + count) % count;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = count - 1;
+    }
+    if (nextIndex === null) return;
+    event.preventDefault();
+    playSwitchDetent();
+    setSelectedSku(TIER_ORDER[nextIndex]);
+    tierOptionRefs.current[nextIndex]?.focus();
+  };
 
   useEffect(() => {
     if (!jumpEnabled || typeof window === 'undefined') {
@@ -455,13 +495,13 @@ export function MonographDossierPreview(props: MonographDossierPreviewProps) {
               }}
             >
               <BookOpen size={15} strokeWidth={1.8} aria-hidden="true" />
-              <span>Read 8-page sample PDF</span>
+              <span>Read unedited sample monograph</span>
               <ArrowUpRight size={14} aria-hidden="true" />
             </a>
           ) : (
             <div className="ap-dossier-edition-spec" aria-label="Archival edition specifications">
               <FileText size={14} strokeWidth={1.8} aria-hidden="true" />
-              <span className="tabular">16–24 A4 pages / Instant browser PDF</span>
+              <span className="tabular">Full 39-node folio / Browser print-to-PDF</span>
             </div>
           )}
         </div>
@@ -548,11 +588,16 @@ export function MonographDossierPreview(props: MonographDossierPreviewProps) {
                 return (
                   <button
                     key={plate.id}
+                    ref={(el) => {
+                      plateTabRefs.current[index] = el;
+                    }}
                     type="button"
                     role="tab"
+                    tabIndex={isSelected ? 0 : -1}
                     aria-selected={isSelected}
                     aria-controls={platePanelId}
                     className={isSelected ? 'ap-specimen-tab is-active' : 'ap-specimen-tab'}
+                    onKeyDown={(event) => handlePlateKeyDown(event, index)}
                     onClick={() => {
                       playSwitchDetent();
                       setActivePlateIdx(index);
@@ -569,17 +614,22 @@ export function MonographDossierPreview(props: MonographDossierPreviewProps) {
           {/* Right: Transparent Edition Selector, Value Breakdown & Direct Unlock */}
           <div className="ap-dossier-offer-col">
             <div className="ap-tier-switcher" role="radiogroup" aria-label="Select one-time monograph edition">
-              {TIER_ORDER.map((sku) => {
+              {TIER_ORDER.map((sku, index) => {
                 const skuDef = SKU_CATALOG[sku];
                 const meta = getTierBrief(sku, props.mode);
                 const active = selectedSku === sku;
                 return (
                   <button
                     key={sku}
+                    ref={(el) => {
+                      tierOptionRefs.current[index] = el;
+                    }}
                     type="button"
                     role="radio"
+                    tabIndex={active ? 0 : -1}
                     aria-checked={active}
                     className={`ap-tier-option${active ? ' is-active' : ''}${sku === 'couples' ? ' is-couples' : ''}`}
+                    onKeyDown={(event) => handleTierKeyDown(event, index)}
                     onClick={() => {
                       playSwitchDetent();
                       setSelectedSku(sku);
@@ -682,7 +732,7 @@ export function MonographDossierPreview(props: MonographDossierPreviewProps) {
                     }}
                   >
                     <BookOpen size={14} strokeWidth={1.8} aria-hidden="true" />
-                    <span>Inspect full 8-page sample PDF first</span>
+                    <span>Inspect unedited sample monograph first</span>
                     <ArrowUpRight size={14} aria-hidden="true" />
                   </a>
                 )}

@@ -203,7 +203,7 @@ export function InteractiveBookPreview({
                     className="ap-book-link-btn"
                     onClick={onOpenSample}
                   >
-                    Read full 8-page sample
+                    Read unedited sample monograph
                   </button>
                 )}
                 <button

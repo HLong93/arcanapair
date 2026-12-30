@@ -7,11 +7,12 @@ import type { AppRoute } from '../components/Header';
 import { FORECAST_FAQ } from '../data/forecast';
 import { finishChartTask, startChartTask, track } from '../lib/analytics';
 import { calculateForecast, forecastSummary, type Forecast } from '../lib/forecast';
+import { SKU_CATALOG } from '../lib/checkout';
 import type { FolioDraft, OpenEdition } from '../lib/folio';
 import type { CheckoutSku } from '../types/matrix';
 
 export interface ForecastPageProps {
-  onNavigate?: (path: AppRoute) => void;
+  onNavigate?: (path: AppRoute | `${AppRoute}#${string}`) => void;
   onOpenCheckout?: OpenEdition;
 }
 
@@ -120,7 +121,7 @@ function ReflectionGuide({
           </li>
         ))}
       </ol>
-      <details className="forecast-almanac-disclosure">
+      <details className="forecast-almanac-disclosure no-print">
         <summary>
           <span>Explore all 12 monthly themes</span>
           <ChevronDown size={18} strokeWidth={1.7} aria-hidden="true" />
@@ -145,6 +146,31 @@ function ReflectionGuide({
           ))}
         </ul>
       </details>
+      <div className="ap-print-only" style={{ marginTop: '12pt' }}>
+        <h3>2027 Monthly Transition Cues (Jan–Dec)</h3>
+        <div className="ap-table-wrap" style={{ marginTop: '6pt' }}>
+          <table className="ap-table">
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th>Arcana</th>
+                <th>Theme</th>
+                <th>Monthly cue</th>
+              </tr>
+            </thead>
+            <tbody>
+              {months.map((entry, i) => (
+                <tr key={MONTHS[i]}>
+                  <td>{MONTHS[i]}</td>
+                  <td className="tabular">{entry.roman} {entry.title}</td>
+                  <td>{entry.keyword}</td>
+                  <td>{entry.firstAction}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
       {collectorPreview}
     </section>
   );
@@ -186,25 +212,27 @@ export default function ForecastPage({ onNavigate, onOpenCheckout }: ForecastPag
   }
 
   function handleNavigate(path: AppRoute, hash?: string) {
+    const target: AppRoute | `${AppRoute}#${string}` = hash ? `${path}#${hash}` : path;
     if (onNavigate) {
-      onNavigate(path);
-      if (hash) {
-        window.setTimeout(() => {
-          document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' });
-        }, 60);
-      }
+      onNavigate(target);
       return;
     }
-    window.location.assign(hash ? `${path}#${hash}` : path);
+    window.location.assign(target);
   }
 
   function handleUnlock(sku: CheckoutSku) {
     track('cta_click', { operation: `forecast-unlock-${sku}` });
-    const activeDay = submittedDate?.day ?? 14;
-    const activeMonth = submittedDate?.month ?? 7;
+    const hasLiveReading = Boolean(reading && submittedDate);
+    const activeDay = hasLiveReading && submittedDate ? submittedDate.day : 14;
+    const activeMonth = hasLiveReading && submittedDate ? submittedDate.month : 7;
+    const skuTitle = SKU_CATALOG[sku].title;
     const label = reading
-      ? `2027 ${reading.card.roman} ${reading.card.title} — confirm birth year in folio`
-      : '2027 Personal Folio — confirm birth date in folio';
+      ? sku === 'personal'
+        ? `2027 ${reading.card.roman} ${reading.card.title} — confirm birth year in folio`
+        : `2027 ${reading.card.roman} ${reading.card.title} (${skuTitle}) — confirm birth dates in folio`
+      : sku === 'personal'
+        ? `2027 ${skuTitle} — confirm birth date in folio`
+        : `2027 ${skuTitle} — confirm birth dates in folio`;
     const draft: FolioDraft = {
       dateA: {
         name: '',
@@ -275,11 +303,23 @@ export default function ForecastPage({ onNavigate, onOpenCheckout }: ForecastPag
                 </dl>
                 <div className="forecast-actions">
                   <a className="ap-hairline-link" href={`/arcana/${reading.card.number}`}>Read the card meaning</a>
-                  <button className="ap-hairline-link" type="button" onClick={() => { restarting.current = true; setReading(null); }}>
+                  <button
+                    className="ap-hairline-link"
+                    type="button"
+                    onClick={() => {
+                      restarting.current = true;
+                      setReading(null);
+                      setSubmittedDate(null);
+                      setError(null);
+                    }}
+                  >
                     <RotateCcw size={14} aria-hidden /> Try another date
                   </button>
                 </div>
-                <ShareCard reading={reading} />
+                <ShareCard
+                  key={`${reading.card.number}-${submittedDate?.month ?? ''}-${submittedDate?.day ?? ''}`}
+                  reading={reading}
+                />
               </>
             ) : (
               <>

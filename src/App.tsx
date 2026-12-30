@@ -190,12 +190,19 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
   const navigate = useCallback((path: AppRoute | string) => {
     const resolved = resolveRoute(path);
     if (!resolved) return;
-    if (window.location.pathname !== resolved) {
-      window.history.pushState({}, '', resolved);
+    const hashIdx = path.indexOf('#');
+    const hash = hashIdx >= 0 ? path.slice(hashIdx) : '';
+    const nextUrl = resolved + hash;
+    if (window.location.pathname + window.location.hash !== nextUrl) {
+      window.history.pushState({}, '', nextUrl);
     }
     setRoute(resolved);
     setDrawerTarget(null);
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    if (hash) {
+      document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
   }, [setRoute]);
 
   const handleDismissInvite = useCallback(() => {

@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { getCheckoutConfig } from '../lib/checkout';
 import { ArcanaSigil } from '../components/ArcanaSigils';
@@ -5,6 +6,17 @@ import { ArcanaSigil } from '../components/ArcanaSigils';
 export function LegalPage() {
   const config = getCheckoutConfig();
   const supportEmail = config.supportEmail || 'hello@arcanapair.com';
+
+  useEffect(() => {
+    const scrollToHash = () => {
+      const id = window.location.hash.replace(/^#/, '');
+      if (!id) return;
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    scrollToHash();
+    window.addEventListener('hashchange', scrollToHash);
+    return () => window.removeEventListener('hashchange', scrollToHash);
+  }, []);
 
   return (
     <div className="ap-page-stage">
@@ -45,7 +57,7 @@ export function LegalPage() {
             </nav>
           </header>
 
-          <section id="disclaimer" className="ap-v3-folio-section ap-reading-block">
+          <section id="disclaimer" className="ap-v3-folio-section ap-reading-block" style={{ scrollMarginTop: '92px' }}>
             <h2 style={{ color: 'var(--ivory)', fontSize: '1.7rem' }}>
               Cultural numerology and self-reflection disclaimer
             </h2>
@@ -57,7 +69,7 @@ export function LegalPage() {
             </p>
           </section>
 
-          <section id="privacy" className="ap-v3-folio-section ap-reading-block">
+          <section id="privacy" className="ap-v3-folio-section ap-reading-block" style={{ scrollMarginTop: '92px' }}>
             <h2 style={{ color: 'var(--ivory)', fontSize: '1.7rem' }}>Privacy policy &amp; Local Vault rights</h2>
             <p style={{ marginTop: '0.6rem', color: 'var(--ivory-muted)' }}>
               <strong style={{ color: 'var(--ivory)' }}>No server storage of birth dates.</strong> All 39-node Rule v1.1 calculations, arithmetic traces, SVG exports, and PNG poster renders execute directly inside your browser. ArcanaPair does not transmit or save raw birth dates on a remote server or database.
@@ -76,7 +88,7 @@ export function LegalPage() {
             </p>
           </section>
 
-          <section id="terms" className="ap-v3-folio-section ap-reading-block">
+          <section id="terms" className="ap-v3-folio-section ap-reading-block" style={{ scrollMarginTop: '92px' }}>
             <h2 style={{ color: 'var(--ivory)', fontSize: '1.7rem' }}>Terms of service &amp; transparent one-time pricing</h2>
             <p style={{ marginTop: '0.6rem', color: 'var(--ivory-muted)' }}>
               You may use the free ArcanaPair calculators, 26 Karmic Tails archive, 22 Arcana library, Child Matrix tool, vector SVG export, and poster studio for personal, non-commercial reflection. Every paid digital edition is a <strong style={{ color: 'var(--ivory)' }}>one-time purchase that never auto-renews</strong>:
@@ -91,7 +103,7 @@ export function LegalPage() {
             </p>
           </section>
 
-          <section id="refunds" className="ap-v3-folio-section ap-reading-block">
+          <section id="refunds" className="ap-v3-folio-section ap-reading-block" style={{ scrollMarginTop: '92px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.58rem', marginBottom: '0.4rem' }}>
               <ShieldCheck size={22} strokeWidth={1.8} color="#6AC2A8" />
               <h2 style={{ color: 'var(--ivory)', fontSize: '1.7rem' }}>7-day refund policy</h2>

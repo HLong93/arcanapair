@@ -1,6 +1,7 @@
 import type {OpenEdition} from '../lib/folio';
 import {useBilling} from '../billing';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
 import {
   Archive,
   Compass,
@@ -35,7 +36,7 @@ import type { PosterEdition } from '../lib/posterCanvas';
 export interface CompatibilityPageProps {
   initialDateA?: DateFields;
   initialDateB?: DateFields;
-  onNavigate: (path: AppRoute) => void;
+  onNavigate: (path: AppRoute | `${AppRoute}#${string}`) => void;
   onInspectNode: (chart: MatrixChart, nodeId: NodeId) => void;
   onOpenInvite: (chart: MatrixChart) => void;
   onOpenPoster: (chart: MatrixChart, edition?: PosterEdition) => void;
@@ -74,6 +75,26 @@ export function CompatibilityPage({
   const [dateB, setDateB] = useState<DateFields>(initialDateB ?? DEFAULT_B);
   const [activeLens, setActiveLens] = useState<HarmonicLens>('shared');
   const [targetYear, setTargetYear] = useState<2026 | 2027>(2026);
+  const paceTabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const handlePaceKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const years = [2026, 2027] as const;
+    let nextIndex: number | null = null;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+      nextIndex = (index + 1) % years.length;
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      nextIndex = (index - 1 + years.length) % years.length;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = years.length - 1;
+    }
+    if (nextIndex === null) return;
+    event.preventDefault();
+    playSwitchDetent();
+    setTargetYear(years[nextIndex]);
+    paceTabRefs.current[nextIndex]?.focus();
+  };
 
   const billing = useBilling();
   const [showSample, setShowSample] = useState(false);
@@ -151,6 +172,7 @@ export function CompatibilityPage({
 
   const applySavedToSlot = (slot: 'A' | 'B', rec: SavedChartRecord) => {
     playPlateReveal();
+    setShowSample(false);
     const fields: DateFields = {
       name: rec.name,
       day: String(rec.birthDate.day),
@@ -211,17 +233,20 @@ export function CompatibilityPage({
         <section className="ap-pair-input-grid no-print" aria-label="Partner A and Partner B date inputs">
           <div className="ap-v3-folio-card ap-route-panel">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
-              <strong className="font-display" style={{ fontSize: '1.32rem', color: '#E58558' }}>
+              <strong className="font-display" style={{ fontSize: '1.32rem', color: '#E58558', minWidth: 0, overflowWrap: 'anywhere' }}>
                 Partner A — {chartA.label}
               </strong>
-              <span className="ap-vertex-chip">
+              <span className="ap-vertex-chip" style={{ flexShrink: 0 }}>
                 Core <strong>{getArcana(chartA.nodes.E.value).roman}</strong>
               </span>
             </div>
             <SmartDateBar
               idPrefix="compat-a"
               fields={dateA}
-              onChange={setDateA}
+              onChange={(next) => {
+                setShowSample(false);
+                setDateA(next);
+              }}
               error={parsedA.valid ? null : parsedA.error}
               showName
               namePlaceholder="Partner A name (optional)"
@@ -245,17 +270,20 @@ export function CompatibilityPage({
 
           <div className="ap-v3-folio-card ap-route-panel">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
-              <strong className="font-display" style={{ fontSize: '1.32rem', color: '#6AC2A8' }}>
+              <strong className="font-display" style={{ fontSize: '1.32rem', color: '#6AC2A8', minWidth: 0, overflowWrap: 'anywhere' }}>
                 Partner B — {chartB.label}
               </strong>
-              <span className="ap-vertex-chip is-locked">
+              <span className="ap-vertex-chip is-locked" style={{ flexShrink: 0 }}>
                 Core <strong>{getArcana(chartB.nodes.E.value).roman}</strong>
               </span>
             </div>
             <SmartDateBar
               idPrefix="compat-b"
               fields={dateB}
-              onChange={setDateB}
+              onChange={(next) => {
+                setShowSample(false);
+                setDateB(next);
+              }}
               error={parsedB.valid ? null : parsedB.error}
               showName
               namePlaceholder="Partner B name (optional)"
@@ -389,21 +417,26 @@ export function CompatibilityPage({
         {/* 5-Chapter Cross-Synthesized Pair Dossier */}
         <section className={readingReady ? undefined : 'no-print'} aria-labelledby="pair-dossier-heading" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: '1rem' }}>
-            <div>
+            <div style={{ minWidth: 0, maxWidth: '100%' }}>
               <span className="ap-act-eyebrow">Deterministic 5-chapter synastry synthesis</span>
-              <h2 id="pair-dossier-heading" style={{ color: 'var(--ivory)' }}>
+              <h2 id="pair-dossier-heading" style={{ color: 'var(--ivory)', overflowWrap: 'anywhere' }}>
                 Five Chapters for {chartA.label} &amp; {chartB.label}
               </h2>
             </div>
 
             <div className="ap-py-year-tabs" role="tablist" aria-label="Select shared pace year">
-              {([2026, 2027] as const).map((yr) => (
+              {([2026, 2027] as const).map((yr, idx) => (
                 <button
                   key={yr}
+                  ref={(el) => {
+                    paceTabRefs.current[idx] = el;
+                  }}
                   type="button"
                   role="tab"
+                  tabIndex={targetYear === yr ? 0 : -1}
                   aria-selected={targetYear === yr}
                   className={targetYear === yr ? 'ap-py-year-btn is-active' : 'ap-py-year-btn'}
+                  onKeyDown={(event) => handlePaceKeyDown(event, idx)}
                   onClick={() => {
                     playSwitchDetent();
                     setTargetYear(yr);
@@ -422,12 +455,13 @@ export function CompatibilityPage({
                 <article
                   key={chapter.index}
                   className={isScript ? 'ap-v3-folio-card ap-dossier-card is-highlight' : 'ap-v3-folio-card ap-dossier-card'}
+                  style={{ minWidth: 0, overflowWrap: 'anywhere' }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.6rem' }}>
-                    <span className="tabular" style={{ fontSize: '0.78rem', color: 'var(--gold)', letterSpacing: '0.06em' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.25rem 0.6rem' }}>
+                    <span className="tabular" style={{ fontSize: '0.78rem', color: 'var(--gold)', letterSpacing: '0.06em', flexShrink: 0 }}>
                       CHAPTER 0{chapter.index}
                     </span>
-                    <span style={{ fontSize: '0.8rem', color: 'var(--ivory-subtle)' }}>
+                    <span style={{ fontSize: '0.8rem', color: 'var(--ivory-subtle)', minWidth: 0, overflowWrap: 'anywhere' }}>
                       {chapter.subtitle}
                     </span>
                   </div>
@@ -502,12 +536,7 @@ export function CompatibilityPage({
             });
           }}
           onOpenSample={() => onNavigate('/sample-report')}
-          onOpenRefundPolicy={() => {
-            onNavigate('/legal');
-            window.setTimeout(() => {
-              document.getElementById('refunds')?.scrollIntoView({ behavior: 'smooth' });
-            }, 60);
-          }}
+          onOpenRefundPolicy={() => onNavigate('/legal#refunds')}
         />
       </div>
     </div>

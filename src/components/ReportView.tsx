@@ -7,7 +7,7 @@ import { synthesizePairDossier, synthesizePersonalDossier } from '../lib/synthes
 import { getArcana } from '../data/arcana';
 import { describeKarmicTail } from '../data/karmicTails';
 import { COMPATIBILITY_DATA, describeBalanceBridge } from '../data/compatibility';
-import { getAncestralProgram } from '../data/ancestral';
+import { getAncestralProgram, getUniversalYearBackdrop } from '../data/ancestral';
 import { OctagramSvg } from './OctagramSvg';
 import { ArcanaSigil } from './ArcanaSigils';
 import { WaxSealSvg } from './WaxSealSvg';
@@ -150,6 +150,21 @@ function ChapterCrest({
   );
 }
 
+const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+] as const;
+
 function SoloMonographChapters({
   chart,
   headingPrefix,
@@ -164,6 +179,18 @@ function SoloMonographChapters({
     [chart]
   );
   const py2027 = useMemo(() => computePersonalYear(chart, 2027), [chart]);
+  const months2027 = useMemo(
+    () =>
+      MONTH_NAMES.map((monthName, index) => ({
+        monthName,
+        arc: getArcana(((py2027.personalYearArcana + index) % 22) + 1),
+      })),
+    [py2027.personalYearArcana]
+  );
+  const backdrop2027 = useMemo(
+    () => getUniversalYearBackdrop(2027, py2027.universalYearArcana),
+    [py2027.universalYearArcana]
+  );
 
   const checklistKey = `arcanapair_wb21_${chart.nodes.A.value}_${chart.nodes.B.value}_${chart.nodes.C.value}_${chart.nodes.D.value}`;
   const [checkedDays, setCheckedDays] = useState<number[]>(() =>
@@ -461,45 +488,84 @@ function SoloMonographChapters({
         </div>
       </div>
 
-      {/* 2026 & 2027 Personal Year + 64-Point Precision Highlights */}
-      <div className="ap-monograph-section ap-print-keep-together">
-        <ChapterCrest
-          number={py2026Arc.number}
-          tone="copper"
-          title="2026 & 2027 Personal Year Resonance"
-          subtitle={`2026: ${py2026Arc.roman} ${py2026Arc.title} | 2027: ${py2027Arc.roman} ${py2027Arc.title}`}
-        />
-        <div className="ap-split-2" style={{ marginTop: '0.95rem' }}>
-          <div className="ap-inlay is-copper">
-            <strong style={{ color: 'var(--etch-ink)' }}>
-              2026 Personal Year — {py2026Arc.roman} {py2026Arc.title} ({py2026Arc.number})
-            </strong>
-            <p className="tabular" style={{ fontSize: '0.8rem', marginTop: '0.16rem' }}>
-              {dossier.personalYear.formula}
-            </p>
-            <p style={{ fontSize: '0.89rem', marginTop: '0.3rem' }}>{py2026Arc.annualTheme}</p>
+      {/* 2026 & 2027 Personal Year + 12 Monthly Transition Cues + 64-Point Precision Highlights */}
+      <div className="ap-monograph-section">
+        <div className="ap-print-keep-together">
+          <ChapterCrest
+            number={py2026Arc.number}
+            tone="copper"
+            title="2026 & 2027 Personal Year Resonance"
+            subtitle={`2026: ${py2026Arc.roman} ${py2026Arc.title} | 2027: ${py2027Arc.roman} ${py2027Arc.title}`}
+          />
+          <div className="ap-split-2" style={{ marginTop: '0.95rem' }}>
+            <div className="ap-inlay is-copper">
+              <strong style={{ color: 'var(--etch-ink)' }}>
+                2026 Personal Year — {py2026Arc.roman} {py2026Arc.title} ({py2026Arc.number})
+              </strong>
+              <p className="tabular" style={{ fontSize: '0.8rem', marginTop: '0.16rem' }}>
+                {dossier.personalYear.formula}
+              </p>
+              <p style={{ fontSize: '0.89rem', marginTop: '0.3rem' }}>{py2026Arc.annualTheme}</p>
+            </div>
+            <div className="ap-inlay">
+              <strong style={{ color: 'var(--etch-ink)' }}>
+                2027 Personal Year — {py2027Arc.roman} {py2027Arc.title} ({py2027Arc.number})
+              </strong>
+              <p className="tabular" style={{ fontSize: '0.8rem', marginTop: '0.16rem' }}>
+                {py2027.formula}
+              </p>
+              <p style={{ fontSize: '0.89rem', marginTop: '0.3rem' }}>{py2027Arc.annualTheme}</p>
+              <p style={{ fontSize: '0.82rem', marginTop: '0.28rem', color: 'var(--etch-muted)' }}>
+                <strong style={{ color: 'var(--etch-ink)' }}>Universal Year {py2027.universalYearArcana} backdrop ({backdrop2027.title}):</strong>{' '}
+                {backdrop2027.collectiveTone}
+              </p>
+            </div>
           </div>
-          <div className="ap-inlay">
-            <strong style={{ color: 'var(--etch-ink)' }}>
-              2027 Personal Year — {py2027Arc.roman} {py2027Arc.title} ({py2027Arc.number})
-            </strong>
-            <p className="tabular" style={{ fontSize: '0.8rem', marginTop: '0.16rem' }}>
-              {py2027.formula}
+          {dossier.activeAgePoint && dossier.exactAge !== undefined && (
+            <p style={{ marginTop: '0.7rem', fontSize: '0.88rem' }}>
+              <strong style={{ color: 'var(--etch-ink)' }}>64-Point Precision Ring Locator:</strong>{' '}
+              At age <span className="tabular">{dossier.exactAge.toFixed(2)}</span>, your active 1.25-year window is{' '}
+              <span className="tabular">{dossier.activeAgePoint.startAge}–{dossier.activeAgePoint.endAge}</span> governed by{' '}
+              <strong style={{ color: 'var(--copper)' }}>
+                {getArcana(dossier.activeAgePoint.arcana).roman} {getArcana(dossier.activeAgePoint.arcana).title}
+              </strong>{' '}
+              (<span className="tabular">{dossier.activeAgePoint.formula}</span>).
             </p>
-            <p style={{ fontSize: '0.89rem', marginTop: '0.3rem' }}>{py2027Arc.annualTheme}</p>
+          )}
+        </div>
+
+        <div className="ap-print-keep-together" style={{ marginTop: '1rem' }}>
+          <h4 style={{ color: 'var(--etch-ink)', fontSize: '1.08rem', marginBottom: '0.22rem' }}>
+            2027 Monthly Transition Cues (Jan–Dec)
+          </h4>
+          <p style={{ fontSize: '0.84rem', marginBottom: '0.55rem' }}>
+            Twelve monthly focus shifts stepping sequentially around the 22 Major Arcana from your 2027 Year Card ({py2027Arc.roman} {py2027Arc.title}).
+          </p>
+          <div className="ap-table-wrap">
+            <table className="ap-table">
+              <thead>
+                <tr>
+                  <th>Month</th>
+                  <th>Arcana</th>
+                  <th>Theme</th>
+                  <th>Transition cue</th>
+                </tr>
+              </thead>
+              <tbody>
+                {months2027.map(({ monthName, arc }) => (
+                  <tr key={monthName}>
+                    <td style={{ whiteSpace: 'nowrap', fontWeight: 600 }}>{monthName}</td>
+                    <td className="tabular" style={{ whiteSpace: 'nowrap' }}>
+                      {arc.roman} {arc.title}
+                    </td>
+                    <td>{arc.keyword}</td>
+                    <td>{arc.firstAction}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
-        {dossier.activeAgePoint && dossier.exactAge !== undefined && (
-          <p style={{ marginTop: '0.7rem', fontSize: '0.88rem' }}>
-            <strong style={{ color: 'var(--etch-ink)' }}>64-Point Precision Ring Locator:</strong>{' '}
-            At age <span className="tabular">{dossier.exactAge.toFixed(2)}</span>, your active 1.25-year window is{' '}
-            <span className="tabular">{dossier.activeAgePoint.startAge}–{dossier.activeAgePoint.endAge}</span> governed by{' '}
-            <strong style={{ color: 'var(--copper)' }}>
-              {getArcana(dossier.activeAgePoint.arcana).roman} {getArcana(dossier.activeAgePoint.arcana).title}
-            </strong>{' '}
-            (<span className="tabular">{dossier.activeAgePoint.formula}</span>).
-          </p>
-        )}
       </div>
 
       {/* Three Purposes Synthesis */}
@@ -708,6 +774,11 @@ export function ReportView({
     return synthesizePairDossier(soloChartA, soloChartB, compatibilityChart, 2026);
   }, [soloChartA, soloChartB, compatibilityChart]);
 
+  const pairDossier2027 = useMemo(() => {
+    if (!compatibilityChart || !soloChartB) return null;
+    return synthesizePairDossier(soloChartA, soloChartB, compatibilityChart, 2027);
+  }, [soloChartA, soloChartB, compatibilityChart]);
+
   const appendixChart = compatibilityChart ?? soloChartA;
 
   return (
@@ -801,6 +872,9 @@ export function ReportView({
               <p style={{ marginTop: '0.5rem' }}>
                 <strong style={{ color: 'var(--etch-ink)' }}>10-Minute Couple Ritual:</strong> {compatEntry.tenMinuteRitual}
               </p>
+              <p style={{ marginTop: '0.5rem' }}>
+                <strong style={{ color: 'var(--etch-ink)' }}>Long-Term Shared Horizon:</strong> {compatEntry.longTermHorizon}
+              </p>
               {compatibilityChart.alternateCenterNote && (
                 <div className="ap-inlay is-sage" style={{ marginTop: '0.9rem' }}>
                   <strong style={{ fontSize: '0.85rem', color: 'var(--sage)' }}>
@@ -830,9 +904,26 @@ export function ReportView({
           {pairDossier && (
             <div className="ap-inlay" style={{ marginTop: '1.15rem' }}>
               <strong style={{ fontSize: '0.88rem', color: 'var(--etch-ink)' }}>
-                2026 Shared Annual Pace &amp; Overlapping Arcana
+                2026 &amp; 2027 Shared Annual Pace &amp; Mirrored Arcana
               </strong>
               <p style={{ fontSize: '0.9rem', marginTop: '0.24rem' }}>{pairDossier.sharedPaceNote}</p>
+              {pairDossier2027 && (
+                <p style={{ fontSize: '0.9rem', marginTop: '0.28rem' }}>{pairDossier2027.sharedPaceNote}</p>
+              )}
+              {pairDossier.sharedArcana.length > 0 && (
+                <p style={{ fontSize: '0.86rem', marginTop: '0.32rem' }}>
+                  <strong style={{ color: 'var(--etch-ink)' }}>
+                    Mirrored positions ({pairDossier.sharedArcana.length}):
+                  </strong>{' '}
+                  {pairDossier.sharedArcana
+                    .slice(0, 6)
+                    .map((item) => {
+                      const arc = getArcana(item.arcana);
+                      return `${arc.roman} ${arc.title}`;
+                    })
+                    .join(', ')}
+                </p>
+              )}
             </div>
           )}
 
