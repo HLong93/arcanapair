@@ -23,7 +23,7 @@ const template = await readFile('dist/index.html', 'utf8');
 const escape = value => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
   .replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
-// Pages serves flat HTML without an extension, and directory indexes with a trailing slash.
+// Flat files preserve extensionless routes; slash-terminated routes use directory indexes.
 const sitemap = await readFile('dist/sitemap.xml', 'utf8');
 const paths = [...sitemap.matchAll(/<loc>https:\/\/arcanapair\.com(\/[^<]*)<\/loc>/g)].map(match => match[1]);
 const pages = {};

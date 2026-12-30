@@ -5,6 +5,7 @@ import './index.css';
 import './styles/forecast.css';
 import './styles/karmic-decoder.css';
 import './styles/costar-comparison.css';
+import './styles/guides.css';
 import App from './App';
 import { initializeAnalytics } from './lib/analytics';
 

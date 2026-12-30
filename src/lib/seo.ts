@@ -1,6 +1,7 @@
 import { getArcana } from '../data/arcana';
 import { FORECAST_FAQ, FORECAST_PATH } from '../data/forecast';
 import { comparisonFaq, comparisonHeadline } from '../data/costarComparison';
+import { couplesFaq, helpArticles } from '../data/faq';
 
 export const SITE_ORIGIN = 'https://arcanapair.com';
 export const SITE_NAME = 'ArcanaPair';
@@ -40,7 +41,7 @@ function normalizePath(rawPathname: string): string {
   const trimmed = withoutQuery.replace(/\/+$/, '');
   const path = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
   const dir = `${path}/`;
-  return dir === FORECAST_PATH || dir === '/vs-costar/' ? dir : path;
+  return dir === FORECAST_PATH || dir === '/vs-costar/' || dir === '/help/' || dir === '/for-couples/' ? dir : path;
 }
 
 function buildBreadcrumbs(items: ReadonlyArray<{ name: string; path: string }>): Record<string, unknown> {
@@ -232,6 +233,24 @@ export function getRouteSeo(pathname: string): RouteSeoMeta {
           },
           buildFaqSchema(comparisonFaq),
           buildBreadcrumbs([{ name: SITE_NAME, path: '/' }, { name: comparisonHeadline, path: '/vs-costar/' }]),
+        ],
+      };
+    }
+
+    case '/help/':
+    case '/for-couples/': {
+      const help = path === '/help/';
+      const name = help ? 'Help Center' : 'Destiny Matrix for Couples';
+      const title = help ? 'Help Center: Charts, Privacy & Refunds | ArcanaPair' : 'Destiny Matrix for Couples: A Date Night Reading | ArcanaPair';
+      const description = help
+        ? 'Search ArcanaPair help for Destiny Matrix calculations, partner invites, birth date privacy, printable reports, one-time purchases and 7-day refunds.'
+        : 'Try a free 60-second Destiny Matrix reading for two. Pick a date night or anniversary question and explore your shared chart together, no account needed.';
+      return {
+        path, canonical: SITE_ORIGIN + path, title, description,
+        ogTitle: title, ogDescription: description, ogImage: DEFAULT_OG_IMAGE,
+        jsonLd: [
+          buildFaqSchema(help ? helpArticles : couplesFaq),
+          buildBreadcrumbs([{ name: SITE_NAME, path: '/' }, { name, path }]),
         ],
       };
     }

@@ -100,6 +100,7 @@ export function Footer({ onNavigate }: FooterProps) {
               <li><a href="#pricing" onClick={event => {
                 if (event.isTrusted) measure('nav_pricing_click');
               }}>Report pricing</a></li>
+              <li><a href="/for-couples/" onClick={e => go(e, '/for-couples/')}>For couples</a></li>
               <li><a href="/vs-costar/" onClick={(e) => go(e, '/vs-costar/')}>ArcanaPair vs Co-Star</a></li>
               <li><a href="/widgets/daily-arcana">Embed a Daily Arcana card</a></li>
               <li>
@@ -121,8 +122,9 @@ export function Footer({ onNavigate }: FooterProps) {
           </div>
 
           <div>
-            <h3 className="ap-footer-heading">Policies</h3>
+            <h3 className="ap-footer-heading">Help &amp; policies</h3>
             <ul className="ap-footer-links">
+              <li><a href="/help/" onClick={e => go(e, '/help/')}>Help Center</a></li>
               <li>
                 <a href="/legal#disclaimer" onClick={(e) => go(e, '/legal', 'disclaimer')}>
                   Reflection Disclaimer
