@@ -30,6 +30,7 @@ import { HarmonicFusionViz, type HarmonicLens } from '../components/HarmonicFusi
 import { CoupleConversationDeck } from '../components/CoupleConversationDeck';
 import { WaxSealSvg } from '../components/WaxSealSvg';
 import { EmailSummaryCard } from '../components/EmailSummaryCard';
+import { InvitePanel } from '../components/InvitePanel';
 import { PrintButton } from '../components/Print';
 import type { AppRoute } from '../components/Header';
 import type { PartnerCorePair, PosterEdition } from '../lib/posterCanvas';
@@ -40,7 +41,6 @@ export interface CompatibilityPageProps {
   initialDateB?: DateFields;
   onNavigate: (path: AppRoute | `${AppRoute}#${string}`) => void;
   onInspectNode: (chart: MatrixChart, nodeId: NodeId) => void;
-  onOpenInvite: (chart: MatrixChart) => void;
   onOpenPoster: (
     chart: MatrixChart,
     edition?: PosterEdition,
@@ -73,14 +73,18 @@ export function CompatibilityPage({
   initialDateB,
   onNavigate,
   onInspectNode,
-  onOpenInvite,
   onOpenPoster,
   onOpenCheckout,
   onOpenVault,
   vaultVersion = 0,
 }: CompatibilityPageProps) {
-  const [dateA, setDateA] = useState<DateFields>(initialDateA ?? DEFAULT_A);
-  const [dateB, setDateB] = useState<DateFields>(initialDateB ?? DEFAULT_B);
+  const [dateA, updateA] = useState<DateFields>(initialDateA ?? DEFAULT_A);
+  const [dateB, updateB] = useState<DateFields>(initialDateB ?? DEFAULT_B);
+  const [inviting, setInviting] = useState(false);
+  // Every edit (including vault and sample loads) ends the previous pair session.
+  function setDateA(next: DateFields) { setInviting(false); updateA(next); }
+  function setDateB(next: DateFields) { setInviting(false); updateB(next); }
+  const openInvite = () => setInviting(true);
   const [activeLens, setActiveLens] = useState<HarmonicLens>('shared');
   const [targetYear, setTargetYear] = useState<2026 | 2027>(2026);
   const paceTabRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -199,7 +203,7 @@ export function CompatibilityPage({
             <button
               type="button"
               className="ap-btn ap-btn-wax"
-              onClick={() => onOpenInvite(chartA)}
+              onClick={openInvite}
             >
               <Stamp size={15} strokeWidth={1.8} />
               Seal Private Partner Invite
@@ -315,6 +319,14 @@ export function CompatibilityPage({
           </div>
         </section>
 
+        {chartA && chartB && compatChart && inviting && (
+          <InvitePanel
+            chart={{ ...chartA, label: '', birthDateSummary: '' }}
+            open
+            onClose={() => setInviting(false)}
+            onSwitchToBothDates={() => document.getElementById('compat-a-day')?.focus()}
+          />
+        )}
         {chartA && chartB && compatChart && pairDossier && unionEntry && sharedCore && <>
         <section id="pair-preview" tabIndex={-1} className={`ap-v3-folio-card${readingReady ? '' : ' no-print'}`}
           aria-label={demo ? 'Fictional couple compatibility matrix and reading' : 'Harmonic Pair Fusion geometry'}>
@@ -522,7 +534,7 @@ export function CompatibilityPage({
             partnerBChart={chartB}
             partnerALabel={chartA.label}
             partnerBLabel={chartB.label}
-            onOpenInvite={() => onOpenInvite(chartA)}
+            onOpenInvite={openInvite}
           />
         </section>
 

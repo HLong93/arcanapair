@@ -410,7 +410,6 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
                 initialDateB={externalVaultLoad?.dateB}
                 onNavigate={navigate}
                 onInspectNode={handleInspectNode}
-                onOpenInvite={(chart) => setInviteChart(chart)}
                 onOpenPoster={handleOpenPoster}
                 onOpenCheckout={openEdition}
                 onOpenVault={() => setVaultOpen(true)}

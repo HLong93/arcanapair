@@ -10,7 +10,7 @@ const invalid = { month: '02', day: '31' };
 function render(initialDateA = a, initialDateB = b) {
   return renderToStaticMarkup(createElement(CompatibilityPage, {
     initialDateA, initialDateB, onNavigate: vi.fn(), onInspectNode: vi.fn(),
-    onOpenInvite: vi.fn(), onOpenPoster: vi.fn(), onOpenCheckout: vi.fn(), onOpenVault: vi.fn(),
+    onOpenPoster: vi.fn(), onOpenCheckout: vi.fn(), onOpenVault: vi.fn(),
   }));
 }
 

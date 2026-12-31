@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Check, Copy, Lock, Share2, Shield, Stamp, Trash2, X } from 'lucide-react';
 import type { MatrixChart } from '../types/matrix';
 import {
@@ -43,9 +43,21 @@ export function InvitePanel({
   onClose,
   onSwitchToBothDates,
 }: InvitePanelProps) {
-  const [name, setName] = useState(
-    chart.birthDateSummary && chart.label === chart.birthDateSummary ? '' : chart.label
-  );
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const initialName = chart.label === chart.birthDateSummary || chart.label === 'Preview plate' ? '' : chart.label;
+  const [name, setName] = useState(initialName);
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!open || !dialog) return;
+    const opener = document.activeElement;
+    dialog.showModal();
+    return () => {
+      if (!dialog.open) return;
+      dialog.close();
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
+  }, [open]);
   const [ttlDays, setTtlDays] = useState<number>(7);
   const [created, setCreated] = useState<CreatedInvite | null>(null);
   const [copied, setCopied] = useState(false);
@@ -64,25 +76,15 @@ export function InvitePanel({
 
   useEffect(() => {
     if (!open) return;
-    setName(
-      chart.birthDateSummary && chart.label === chart.birthDateSummary
-        ? ''
-        : chart.label === 'Preview plate'
-          ? ''
-          : chart.label
-    );
+    setName(initialName);
     setHistory(listLocalInvites());
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose, chart.birthDateSummary, chart.label]);
+  }, [open, initialName]);
 
   if (!open) return null;
 
   const handleGenerate = (event: React.FormEvent) => {
     event.preventDefault();
+    if (!dialogRef.current?.open) return;
     const displayName = name.trim() || 'Your partner';
     const invite = createInvite(chart, displayName, ttlDays);
     setCreated(invite);
@@ -111,7 +113,7 @@ export function InvitePanel({
     typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
   const handleCopy = async () => {
-    if (!created) return;
+    if (!dialogRef.current?.open || !created) return;
     playSwitchDetent();
     try {
       await navigator.clipboard.writeText(created.url);
@@ -123,7 +125,7 @@ export function InvitePanel({
   };
 
   const handleNativeShare = async () => {
-    if (!created || !canNativeShare) return;
+    if (!dialogRef.current?.open || !created || !canNativeShare) return;
     playSwitchDetent();
     try {
       await navigator.share({
@@ -145,19 +147,25 @@ export function InvitePanel({
   };
 
   return (
-    <div
+    <dialog
+      ref={dialogRef}
       className="ap-backdrop is-centered no-print"
-      role="presentation"
+      aria-labelledby="invite-panel-title"
+      onCancel={(event) => { event.preventDefault(); onClose(); }}
+      onKeyDown={(event) => {
+        if (event.key !== 'Tab') return;
+        const controls = event.currentTarget.querySelectorAll<HTMLElement>('button:enabled, input:enabled');
+        const first = controls[0], last = controls[controls.length - 1];
+        if (event.target === (event.shiftKey ? first : last)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+        }
+      }}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div
-        className="ap-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="invite-panel-title"
-      >
+      <div className="ap-modal">
         <div className="ap-dialog-head">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.95rem' }}>
             <WaxSealSvg
@@ -272,6 +280,7 @@ export function InvitePanel({
               className="ap-link-button"
               style={{ fontSize: '0.88rem' }}
               onClick={() => {
+                dialogRef.current?.close();
                 onClose();
                 onSwitchToBothDates();
               }}
@@ -380,6 +389,6 @@ export function InvitePanel({
           </div>
         )}
       </div>
-    </div>
+    </dialog>
   );
 }
