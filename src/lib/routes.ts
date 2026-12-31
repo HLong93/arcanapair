@@ -6,7 +6,13 @@ export type HomeLanguage = keyof typeof homePaths;
 export type LocalLanguage = 'es' | 'de';
 export type HomePath = typeof homePaths[HomeLanguage];
 
+export const sharedCenters = [3, 6, 7, 8, 10, 19] as const;
+export type SharedCenter = typeof sharedCenters[number];
+export const centerPath = (n: SharedCenter) => `/shared-center/${n}/` as const;
+export const centerForPath = (path: string) => sharedCenters.find(n => centerPath(n) === path);
+
 const englishPages = [
+  ...sharedCenters.map(centerPath),
   '/', '/2027-forecast/', '/compatibility', '/vs-costar/', '/help/', '/for-couples/',
   '/karmic-tail', '/child-matrix', '/arcana',
   '/sample-report', '/methodology', '/legal',

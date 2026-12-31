@@ -1,3 +1,4 @@
+import { centerForPath } from './routes';
 import { getArcana } from '../data/arcana';
 import { FORECAST_FAQ, FORECAST_PATH } from '../data/forecast';
 import { comparisonFaq, comparisonHeadline } from '../data/costarComparison';
@@ -126,6 +127,22 @@ export function getRouteSeo(pathname: string): PageSeo {
 }
 
 function englishSeo(path: string): RouteSeoMeta {
+  const center = centerForPath(path);
+  if (center) {
+    const name = getArcana(center).title;
+    const headline = `Shared Center ${center}: ${name}`;
+    const title = `${headline} | Destiny Matrix Compatibility | ArcanaPair`;
+    const description = `What does Arcana ${center} (${name}) mean between partners? Check the shared center math, compare everyday tensions and try a question together.`;
+    const canonical = SITE_ORIGIN + path;
+    return {
+      path, title, description, canonical, ogType: 'article', ogTitle: title,
+      ogDescription: description, ogImage: DEFAULT_OG_IMAGE,
+      jsonLd: [
+        { '@context': 'https://schema.org', '@type': 'Article', headline, description, url: canonical, mainEntityOfPage: canonical },
+        buildBreadcrumbs([{ name: 'ArcanaPair', path: '/' }, { name: 'For couples', path: '/for-couples/' }, { name: headline, path }]),
+      ],
+    };
+  }
 
   const arcanaMatch = /^\/arcana\/(\d+)$/.exec(path);
   if (arcanaMatch) {

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowRight, ChevronDown } from 'lucide-react';
 import { ArcanaCardArt } from '../components/ArcanaCardArt';
+import { centerPath, sharedCenters } from '../lib/routes';
 import { couplesFaq } from '../data/faq';
 
 const occasions = [
@@ -111,6 +112,10 @@ export function ForCouplesPage() {
             </details>
           ))}
         </section>
+        <nav aria-label="Shared center guides">
+          <h2>Find your shared center</h2>
+          {sharedCenters.map(n => <a key={n} className="ap-quickfill-chip" href={centerPath(n)}>Arcana {n}</a>)}
+        </nav>
         <p className="ap-guide-more no-print">
           <a className="ap-hairline-link" href="/help/">Visit the Help Center</a>
         </p>

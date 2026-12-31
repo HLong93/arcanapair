@@ -19,6 +19,7 @@ const primaryTypes = new Map([
   ['/karmic-tail', 'SoftwareApplication'], ['/child-matrix', 'WebApplication'],
   ['/arcana', 'CollectionPage'], ['/sample-report', 'CreativeWork'],
   ['/methodology', 'TechArticle'], ['/legal', 'WebPage'],
+  ...[3, 6, 7, 8, 10, 19].map(n => [`/shared-center/${n}/`, 'Article']),
   ...Array.from({ length: 22 }, (_, i) => [`/arcana/${i + 1}`, 'Article']),
 ]);
 const routes = new Set(primaryTypes.keys());

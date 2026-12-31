@@ -51,6 +51,7 @@ const entries = [...sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(([, entry])
 });
 const paths = entries.map(({ path }) => path);
 assert.equal(new Set(paths).size, paths.length, 'Duplicate sitemap URL');
+for (const n of [3, 6, 7, 8, 10, 19]) assert.ok(paths.includes(`/shared-center/${n}/`), `Missing center ${n}`);
 const homes = { en: '/', es: '/es/', de: '/de/', fr: '/fr/', ja: '/ja/', pt: '/pt/', 'x-default': '/' };
 for (const path of Object.values(homes)) assert.ok(paths.includes(path), 'Missing home ' + path);
 const pages = {};
@@ -75,6 +76,11 @@ for (const { path, entry } of entries) {
   const body = await render(app);
   assert.doesNotMatch(body, /<script\b|<template\b|<div hidden id="S:/, path + ' must render without scripts');
   assert.equal((body.match(/<h1\b/g) ?? []).length, 1, path + ' needs one heading');
+  if (path.startsWith('/shared-center/')) {
+    assert.match(body, /<table\b/, path);
+    assert.ok(body.includes('href="/compatibility"'), path + ' needs the calculator');
+    assert.doesNotMatch(body, /<input\b/, path);
+  }
   if (interactive.has(path)) {
     assert.ok(body.includes('<input'), path + ' needs the initial date controls');
     for (const href of interactive) {

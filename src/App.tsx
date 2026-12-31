@@ -12,7 +12,7 @@ import { parseInviteHash, type ParseInviteResult } from './lib/invite';
 import { reportPageView, trackEvent } from './lib/analytics';
 import { applyRouteSeo } from './lib/seo';
 import { FORECAST_PATH } from './data/forecast';
-import { homeLanguage, resolveRoute } from './lib/routes';
+import { centerForPath, homeLanguage, resolveRoute } from './lib/routes';
 import { LocalizedHome } from './pages/LocalizedHome';
 import { LocaleHint } from './components/LanguageLinks';
 import { listSavedCharts } from './lib/vault';
@@ -32,6 +32,7 @@ import type { DateFields } from './components/DateInstrument';
 // Lazy-loaded non-home routes for <= 220 kB entry JS
 const ForecastPage = lazy(() => import('./pages/ForecastPage'));
 const HelpPage = lazy(() => import('./pages/HelpPage').then(m => ({ default: m.HelpPage })));
+const SharedCenterPage = lazy(() => import('./pages/SharedCenterPage'));
 const ForCouplesPage = lazy(() => import('./pages/ForCouplesPage').then(m => ({ default: m.ForCouplesPage })));
 const CompatibilityPage = lazy(() =>
   import('./pages/CompatibilityPage').then((m) => ({ default: m.CompatibilityPage }))
@@ -350,6 +351,7 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
   );
 
   const arcanaDetailNum = parseArcanaRouteNumber(route);
+  const sharedCenter = centerForPath(route);
 
   return (
     <div data-clarity-mask={route === '/karmic-tail' ? 'true' : undefined}
@@ -400,6 +402,7 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
             )}
             {route === '/help/' && <HelpPage />}
             {route === '/for-couples/' && <ForCouplesPage />}
+            {sharedCenter && <SharedCenterPage center={sharedCenter} />}
             {route === '/compatibility' && (
               <CompatibilityPage
                 initialDateA={externalVaultLoad?.dateA}
