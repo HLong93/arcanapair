@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type RefObject } from 'react';
 import {
+  ArrowDown,
   ArrowRight,
   ArrowUpRight,
   BookOpen,
@@ -30,8 +31,36 @@ export interface KarmicTailPageProps {
 const EXAMPLE = findCanonicalKarmicTail('12-16-4')!;
 const MODE_ORDER: readonly DecoderMode[] = ['numbers', 'date'];
 const ROOT_FILTERS = ['all', 3, 6, 9, 12, 15, 18, 21] as const;
+type RootFilter = (typeof ROOT_FILTERS)[number];
 const disclaimer =
   'For entertainment and symbolic self-reflection only — not evidence of a past life, a diagnosis, or a relationship prediction.';
+
+function fixedHeaderBottom(): number {
+  if (typeof document === 'undefined') return 58;
+  const header = document.querySelector<HTMLElement>('.ap-header');
+  if (!header) return 58;
+  const rect = header.getBoundingClientRect();
+  return rect.height > 0 ? Math.max(0, rect.bottom) : 58;
+}
+
+function scrollElementBelowHeader(el: HTMLElement | null, gap = 16) {
+  if (!el || typeof window === 'undefined' || typeof window.scrollTo !== 'function') return;
+  const headerBottom = fixedHeaderBottom();
+  const rect = el.getBoundingClientRect();
+  const targetTop = Math.max(0, Math.round(window.scrollY + rect.top - headerBottom - gap));
+  try {
+    window.scrollTo({ top: targetTop, behavior: 'instant' });
+  } catch {
+    // Non-layout environments may not implement ScrollToOptions.
+  }
+}
+
+function isComfortablyVisibleBelowHeader(el: HTMLElement | null): boolean {
+  if (!el || typeof window === 'undefined') return true;
+  const headerBottom = fixedHeaderBottom();
+  const rect = el.getBoundingClientRect();
+  return rect.top >= headerBottom + 8 && rect.bottom <= window.innerHeight - 12;
+}
 
 function ThreeNumbers({ tail }: { tail: KarmicTailEntry }) {
   return (
@@ -141,10 +170,27 @@ function CopyPractice({ tail }: { tail: KarmicTailEntry }) {
   );
 }
 
-function Archive({ myKey }: { myKey?: string }) {
-  const [root, setRoot] = useState<(typeof ROOT_FILTERS)[number]>('all');
-  const [query, setQuery] = useState('');
-  const [expanded, setExpanded] = useState<string | null>(null);
+interface ArchiveProps {
+  myKey?: string;
+  root: RootFilter;
+  query: string;
+  expanded: string | null;
+  headingRef: RefObject<HTMLHeadingElement | null>;
+  onRootChange: (next: RootFilter) => void;
+  onQueryChange: (next: string) => void;
+  onExpandedChange: (next: string | null) => void;
+}
+
+function Archive({
+  myKey,
+  root,
+  query,
+  expanded,
+  headingRef,
+  onRootChange,
+  onQueryChange,
+  onExpandedChange,
+}: ArchiveProps) {
   const q = query.trim().toLowerCase();
   const dashQuery = q.replace(/\s+/g, '-');
   const matches = KARMIC_TAILS.filter(tail => {
@@ -161,7 +207,7 @@ function Archive({ myKey }: { myKey?: string }) {
     <section className="tail-stack tail-archive-section" aria-labelledby="archive-26-heading">
       <div className="tail-archive-head">
         <div>
-          <h2 id="archive-26-heading">All 26 karmic tail meanings</h2>
+          <h2 id="archive-26-heading" ref={headingRef} tabIndex={-1}>All 26 karmic tail meanings</h2>
           <p className="tail-archive-sub">Every reachable Rule v1.1 triad, grouped by inner root.</p>
         </div>
         <p className="tail-archive-count tabular" role="status">
@@ -178,7 +224,7 @@ function Archive({ myKey }: { myKey?: string }) {
             autoComplete="off"
             placeholder="Search by code (12-16-4 or 12 16 4) or theme"
             value={query}
-            onChange={e => setQuery(e.target.value)}
+            onChange={e => onQueryChange(e.target.value)}
           />
         </div>
         <div className="ap-filter-pill-row" role="group" aria-label="Filter by inner number">
@@ -190,7 +236,7 @@ function Archive({ myKey }: { myKey?: string }) {
               className={`ap-filter-pill${root === value ? ' is-active' : ''}`}
               onClick={() => {
                 playSwitchDetent();
-                setRoot(value);
+                onRootChange(value);
               }}
             >
               {value === 'all' ? 'All 26 Triads' : `Inner Root ${value}`}
@@ -210,7 +256,7 @@ function Archive({ myKey }: { myKey?: string }) {
                 aria-expanded={open}
                 onClick={() => {
                   playSwitchDetent();
-                  setExpanded(open ? null : tail.key);
+                  onExpandedChange(open ? null : tail.key);
                 }}
               >
                 <span className="tail-row">
@@ -244,8 +290,17 @@ export function KarmicTailPage({ onInspectNode, onOpenPoster }: KarmicTailPagePr
   const [mode, setMode] = useState<DecoderMode>('numbers');
   const [value, setValue] = useState('');
   const [result, setResult] = useState<Decoding>();
-  const [archiveVersion, setArchiveVersion] = useState(0);
+  const [archiveRoot, setArchiveRoot] = useState<RootFilter>('all');
+  const [archiveQuery, setArchiveQuery] = useState('');
+  const [archiveExpanded, setArchiveExpanded] = useState<string | null>(null);
+  const [revealNonce, setRevealNonce] = useState(0);
+  const [archiveScrollNonce, setArchiveScrollNonce] = useState(0);
   const input = useRef<HTMLInputElement>(null);
+  const inputColRef = useRef<HTMLDivElement>(null);
+  const readingRef = useRef<HTMLDivElement>(null);
+  const readingHeadRef = useRef<HTMLDivElement>(null);
+  const resultFolioRef = useRef<HTMLElement>(null);
+  const archiveHeadingRef = useRef<HTMLHeadingElement>(null);
   const modeRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const dateMode = mode === 'date';
   const error = result && 'error' in result ? result.error : undefined;
@@ -258,7 +313,9 @@ export function KarmicTailPage({ onInspectNode, onOpenPoster }: KarmicTailPagePr
   function clear() {
     setValue('');
     setResult(undefined);
-    setArchiveVersion(v => v + 1);
+    setArchiveRoot('all');
+    setArchiveQuery('');
+    setArchiveExpanded(null);
   }
 
   function switchMode(nextMode: DecoderMode, focusInput = false) {
@@ -275,9 +332,39 @@ export function KarmicTailPage({ onInspectNode, onOpenPoster }: KarmicTailPagePr
 
   function runSample(sampleInput: string) {
     playSwitchDetent();
+    const next = decodeTail('numbers', sampleInput);
     setMode('numbers');
     setValue(sampleInput);
-    setResult(decodeTail('numbers', sampleInput));
+    setResult(next);
+    if ('error' in next) {
+      input.current?.focus();
+      return;
+    }
+    setRevealNonce(n => n + 1);
+  }
+
+  function browseAllArchive(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+    playSwitchDetent();
+    setArchiveQuery('');
+    setArchiveRoot('all');
+    setArchiveExpanded(null);
+    setArchiveScrollNonce(n => n + 1);
+  }
+
+  function jumpToResultFolio(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+    playSwitchDetent();
+    const folio = resultFolioRef.current;
+    if (!folio) return;
+    scrollElementBelowHeader(folio, 16);
+    folio.focus({ preventScroll: true });
+  }
+
+  function returnToInput() {
+    playSwitchDetent();
+    scrollElementBelowHeader(inputColRef.current, 16);
+    input.current?.focus({ preventScroll: true });
   }
 
   function handleModeKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -303,8 +390,32 @@ export function KarmicTailPage({ onInspectNode, onOpenPoster }: KarmicTailPagePr
     return () => window.removeEventListener('pagehide', clear);
   }, []);
 
+  useEffect(() => {
+    if (revealNonce === 0) return;
+    const reading = readingRef.current;
+    const readingHead = readingHeadRef.current;
+    if (!reading) return;
+    const inputRect = inputColRef.current?.getBoundingClientRect();
+    const readingRect = reading.getBoundingClientRect();
+    const isStacked = Boolean(inputRect && readingRect.top >= inputRect.bottom - 4);
+    if (isStacked || !isComfortablyVisibleBelowHeader(readingHead)) {
+      if (document.activeElement === input.current) {
+        input.current?.blur();
+      }
+      scrollElementBelowHeader(reading, 16);
+    }
+  }, [revealNonce]);
+
+  useEffect(() => {
+    if (archiveScrollNonce === 0) return;
+    const heading = archiveHeadingRef.current;
+    if (!heading) return;
+    scrollElementBelowHeader(heading, 16);
+    heading.focus({ preventScroll: true });
+  }, [archiveScrollNonce]);
+
   return (
-    <div className="ap-page-stage ap-calculator-page">
+    <div className="ap-page-stage ap-calculator-page ap-karmic-tail-page">
       <div className="ap-editorial-shell tail-page">
         <header className="ap-route-hero">
           <h1>Karmic Tail Calculator &amp; 3-Number Lookup</h1>
@@ -314,7 +425,7 @@ export function KarmicTailPage({ onInspectNode, onOpenPoster }: KarmicTailPagePr
         </header>
 
         <section className="ap-v3-folio-card ap-route-panel ap-split-2 tail-decoder" aria-label="Karmic Tail three-number and birth-date decoder">
-          <div className="tail-stack tail-decoder-input">
+          <div ref={inputColRef} className="tail-stack tail-decoder-input">
             <div className="tail-mode-grid" role="group" aria-label="Choose lookup method">
               {MODE_ORDER.map((key, idx) => {
                 const active = mode === key;
@@ -351,7 +462,11 @@ export function KarmicTailPage({ onInspectNode, onOpenPoster }: KarmicTailPagePr
                 e.preventDefault();
                 const next = decodeTail(mode, value);
                 setResult(next);
-                if ('error' in next) input.current?.focus();
+                if ('error' in next) {
+                  input.current?.focus();
+                  return;
+                }
+                setRevealNonce(n => n + 1);
               }}
             >
               <label htmlFor="tail-input" className="tail-input-label">
@@ -413,6 +528,26 @@ export function KarmicTailPage({ onInspectNode, onOpenPoster }: KarmicTailPagePr
                 </button>
               </div>
 
+              {tail && (
+                <div className="tail-match-banner">
+                  <div className="tail-match-banner-copy">
+                    <span className="tail-match-kicker tabular">
+                      <Check size={14} aria-hidden="true" />
+                      {chart ? `Birth date match: ${tail.key}` : `Matched ${tail.key}`}
+                    </span>
+                    <strong className="font-display">{tail.title}</strong>
+                  </div>
+                  <a
+                    href="#tail-result-folio"
+                    className="tail-match-jump"
+                    onClick={jumpToResultFolio}
+                  >
+                    <span>Jump to reading</span>
+                    <ArrowDown size={14} aria-hidden="true" />
+                  </a>
+                </div>
+              )}
+
               <p id="tail-hint" className="tail-meta-note">
                 {dateMode
                   ? 'Calculated locally in your browser under Rule v1.1. Your birth date is never sent, saved, or carried across pages.'
@@ -423,14 +558,37 @@ export function KarmicTailPage({ onInspectNode, onOpenPoster }: KarmicTailPagePr
             <p className="tail-disclaimer">{disclaimer}</p>
           </div>
 
-          <div className="tail-reading tail-stack">
-            <div className="tail-reading-head" role="status">
+          <div
+            id="tail-reading-panel"
+            ref={readingRef}
+            tabIndex={-1}
+            className={`tail-reading tail-stack${tail ? ' is-matched' : ''}`}
+          >
+            <div ref={readingHeadRef} className="tail-reading-head" role="status" aria-live="polite">
               {tail && (
                 <>
-                  <p className="tail-code-eyebrow tabular">
-                    {chart ? `Birth date result: ${tail.key}` : `Matched code: ${tail.key}`}
+                  <p className="tail-code-eyebrow is-matched tabular">
+                    <Check size={14} aria-hidden="true" />
+                    <span>{chart ? `Birth date result: ${tail.key}` : `Matched code: ${tail.key}`}</span>
                   </p>
                   <h2>{tail.title}</h2>
+                  <div className="tail-reading-actions">
+                    <a
+                      href="#tail-result-folio"
+                      className="ap-btn ap-btn-gold tail-jump-btn"
+                      onClick={jumpToResultFolio}
+                    >
+                      <span>Read full practice &amp; 5-step reset</span>
+                      <ArrowDown size={15} aria-hidden="true" />
+                    </a>
+                    <button
+                      type="button"
+                      className="ap-btn ap-btn-quiet tail-edit-btn"
+                      onClick={returnToInput}
+                    >
+                      Change code
+                    </button>
+                  </div>
                 </>
               )}
               {showExample && (
@@ -496,7 +654,11 @@ export function KarmicTailPage({ onInspectNode, onOpenPoster }: KarmicTailPagePr
                   >
                     Use my birth date
                   </button>
-                  <a href="#archive-26-heading" className="ap-btn ap-btn-brass">
+                  <a
+                    href="#archive-26-heading"
+                    className="ap-btn ap-btn-brass"
+                    onClick={browseAllArchive}
+                  >
                     Browse all 26 free patterns
                   </a>
                   <button
@@ -535,7 +697,11 @@ export function KarmicTailPage({ onInspectNode, onOpenPoster }: KarmicTailPagePr
                       Try example 12-16-4
                     </button>
                   )}
-                  <a href="#archive-26-heading" className="ap-btn ap-btn-brass">
+                  <a
+                    href="#archive-26-heading"
+                    className="ap-btn ap-btn-brass"
+                    onClick={browseAllArchive}
+                  >
                     Browse all 26 free patterns
                   </a>
                 </div>
@@ -547,7 +713,13 @@ export function KarmicTailPage({ onInspectNode, onOpenPoster }: KarmicTailPagePr
         </section>
 
         {tail && (
-          <section className="tail-result-folio" aria-label="Your reading">
+          <section
+            id="tail-result-folio"
+            ref={resultFolioRef}
+            tabIndex={-1}
+            className="tail-result-folio"
+            aria-label="Your reading"
+          >
             <div className="tail-result-main tail-stack">
               <span className="tail-result-badge tabular">Triad {tail.key} — {tail.title}</span>
               <h2>{tail.reflectionQuestion}</h2>
@@ -637,7 +809,16 @@ export function KarmicTailPage({ onInspectNode, onOpenPoster }: KarmicTailPagePr
           </div>
         </section>
 
-        <Archive key={archiveVersion} myKey={tail?.key} />
+        <Archive
+          myKey={tail?.key}
+          root={archiveRoot}
+          query={archiveQuery}
+          expanded={archiveExpanded}
+          headingRef={archiveHeadingRef}
+          onRootChange={setArchiveRoot}
+          onQueryChange={setArchiveQuery}
+          onExpandedChange={setArchiveExpanded}
+        />
       </div>
     </div>
   );
