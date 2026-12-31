@@ -1,8 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import './index.css';
-// Bundle prerendered route & header styles into one entry stylesheet so cold loads
-// avoid multi-stylesheet waterfalls and never inject dynamic <link> sheets before paint.
+// Bundle prerendered route styles into the entry stylesheet so cold loads avoid dynamic CSS injection.
 import './components/account-nav.css';
 import './styles/wax-seal.css';
 import './styles/orrery.css';
@@ -19,31 +18,26 @@ import './styles/couple-deck.css';
 import App, { preloadRoute } from './App';
 import { initializeAnalytics } from './lib/analytics';
 import { installErrorTelemetry } from './lib/telemetry';
+import { resolveRoute } from './lib/routes';
+import { listSavedCharts } from './lib/vault';
 
 initializeAnalytics();
 installErrorTelemetry();
 
-const mount = () => {
-  void preloadRoute(window.location.pathname)
-    .catch(() => undefined)
-    .finally(() => {
-      const container = document.getElementById('root')!;
-      const app = (
-        <StrictMode>
-          <App />
-        </StrictMode>
-      );
-      if (container.hasChildNodes()) {
-        hydrateRoot(container, app);
-      } else {
-        createRoot(container).render(app);
-      }
-    });
-};
+const container = document.getElementById('root')!;
+const app = (
+  <StrictMode>
+    <App />
+  </StrictMode>
+);
 
-// Allow the browser to commit the prerendered first paint before hydrating lazy route JS.
-if (typeof window.requestAnimationFrame === 'function') {
-  window.requestAnimationFrame(() => window.setTimeout(mount, 0));
-} else {
-  mount();
-}
+const currentRoute = resolveRoute(window.location.pathname);
+void preloadRoute(window.location.pathname)
+  .catch(() => undefined)
+  .finally(() => {
+    if (currentRoute === '/compatibility' && container.hasChildNodes() && listSavedCharts().length === 0) {
+      hydrateRoot(container, app);
+    } else {
+      createRoot(container).render(app);
+    }
+  });

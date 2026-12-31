@@ -48,7 +48,7 @@ export default defineConfig({
         if (SITE_VERSION_ID && !out.includes('data-shipsite-version-id=')) {
           out = out.replace(/<html\b/, `<html data-shipsite-version-id="${SITE_VERSION_ID}"`);
         }
-        // Prioritize critical entry stylesheet ahead of JS module/modulepreload tags.
+        // Prioritize critical entry stylesheets ahead of JS module/modulepreload tags.
         const sheets = out.match(/^[ \t]*<link rel="stylesheet" crossorigin href="\/assets\/[^"]+\.css">\r?\n?/gm);
         if (sheets && sheets.length > 0 && /<script type="module" crossorigin /.test(out)) {
           for (const tag of sheets) out = out.replace(tag, '');

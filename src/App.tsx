@@ -40,6 +40,9 @@ function lazyPreloadable<T extends ComponentType<any>>(loader: () => Promise<{ d
   }
   return {
     Component,
+    isReady() {
+      return Resolved !== null;
+    },
     async preload() {
       if (!Resolved) {
         const mod = await loader();
@@ -49,8 +52,7 @@ function lazyPreloadable<T extends ComponentType<any>>(loader: () => Promise<{ d
   };
 }
 
-// Lazy-loaded routes keep entry CSS/JS lean; preloadRoute resolves the active prerendered
-// route before mounting so cold loads never flash RouteFallback or shift the footer.
+// Lazy-loaded routes keep entry JS/CSS lean; preloadRoute resolves the active route before mount.
 const HomePageEntry = lazyPreloadable(() =>
   import('./pages/HomePage').then((m) => ({ default: m.HomePage }))
 );
@@ -60,56 +62,16 @@ const LocalizedHomeEntry = lazyPreloadable(() =>
 const LocalizedLandingEntry = lazyPreloadable(() =>
   import('./pages/LocalizedLanding').then((m) => ({ default: m.LocalizedLanding }))
 );
-const ForecastPageEntry = lazyPreloadable(() => import('./pages/ForecastPage'));
-const HelpPageEntry = lazyPreloadable(() =>
-  import('./pages/HelpPage').then((m) => ({ default: m.HelpPage }))
-);
-const ForCouplesPageEntry = lazyPreloadable(() =>
-  import('./pages/ForCouplesPage').then((m) => ({ default: m.ForCouplesPage }))
-);
+const ForecastPage = lazy(() => import('./pages/ForecastPage'));
+const HelpPage = lazy(() => import('./pages/HelpPage').then(m => ({ default: m.HelpPage })));
+const ForCouplesPage = lazy(() => import('./pages/ForCouplesPage').then(m => ({ default: m.ForCouplesPage })));
 const CompatibilityPageEntry = lazyPreloadable(() =>
   import('./pages/CompatibilityPage').then((m) => ({ default: m.CompatibilityPage }))
 );
-const CostarComparisonPageEntry = lazyPreloadable(() =>
-  import('./pages/CostarComparisonPage').then((m) => ({ default: m.CostarComparisonPage }))
-);
-const KarmicTailPageEntry = lazyPreloadable(() =>
-  import('./pages/KarmicTailPage').then((m) => ({ default: m.KarmicTailPage }))
-);
-const ChildMatrixPageEntry = lazyPreloadable(() =>
-  import('./pages/ChildMatrixPage').then((m) => ({ default: m.ChildMatrixPage }))
-);
-const ArcanaLibraryPageEntry = lazyPreloadable(() =>
-  import('./pages/ArcanaLibraryPage').then((m) => ({ default: m.ArcanaLibraryPage }))
-);
-const ArcanaDetailPageEntry = lazyPreloadable(() =>
-  import('./pages/ArcanaDetailPage').then((m) => ({ default: m.ArcanaDetailPage }))
-);
-const SampleReportPageEntry = lazyPreloadable(() =>
-  import('./pages/SampleReportPage').then((m) => ({ default: m.SampleReportPage }))
-);
-const MethodologyPageEntry = lazyPreloadable(() =>
-  import('./pages/MethodologyPage').then((m) => ({ default: m.MethodologyPage }))
-);
-const LegalPageEntry = lazyPreloadable(() =>
-  import('./pages/LegalPage').then((m) => ({ default: m.LegalPage }))
-);
-
 const HomePage = HomePageEntry.Component;
 const LocalizedHome = LocalizedHomeEntry.Component;
 const LocalizedLanding = LocalizedLandingEntry.Component;
-const ForecastPage = ForecastPageEntry.Component;
-const HelpPage = HelpPageEntry.Component;
-const ForCouplesPage = ForCouplesPageEntry.Component;
 const CompatibilityPage = CompatibilityPageEntry.Component;
-const CostarComparisonPage = CostarComparisonPageEntry.Component;
-const KarmicTailPage = KarmicTailPageEntry.Component;
-const ChildMatrixPage = ChildMatrixPageEntry.Component;
-const ArcanaLibraryPage = ArcanaLibraryPageEntry.Component;
-const ArcanaDetailPage = ArcanaDetailPageEntry.Component;
-const SampleReportPage = SampleReportPageEntry.Component;
-const MethodologyPage = MethodologyPageEntry.Component;
-const LegalPage = LegalPageEntry.Component;
 
 export async function preloadRoute(pathname: string): Promise<void> {
   const route = resolveRoute(pathname);
@@ -119,18 +81,31 @@ export async function preloadRoute(pathname: string): Promise<void> {
   if (localizedLanguage(route)) return LocalizedLandingEntry.preload();
   if (route === '/') return HomePageEntry.preload();
   if (route === '/compatibility') return CompatibilityPageEntry.preload();
-  if (route === FORECAST_PATH) return ForecastPageEntry.preload();
-  if (route === '/help/') return HelpPageEntry.preload();
-  if (route === '/for-couples/') return ForCouplesPageEntry.preload();
-  if (route === '/vs-costar/') return CostarComparisonPageEntry.preload();
-  if (route === '/karmic-tail') return KarmicTailPageEntry.preload();
-  if (route === '/child-matrix') return ChildMatrixPageEntry.preload();
-  if (route === '/arcana') return ArcanaLibraryPageEntry.preload();
-  if (parseArcanaRouteNumber(route) !== null) return ArcanaDetailPageEntry.preload();
-  if (route === '/sample-report') return SampleReportPageEntry.preload();
-  if (route === '/methodology') return MethodologyPageEntry.preload();
-  if (route === '/legal') return LegalPageEntry.preload();
 }
+const CostarComparisonPage = lazy(() =>
+  import('./pages/CostarComparisonPage').then((m) => ({ default: m.CostarComparisonPage }))
+);
+const KarmicTailPage = lazy(() =>
+  import('./pages/KarmicTailPage').then((m) => ({ default: m.KarmicTailPage }))
+);
+const ChildMatrixPage = lazy(() =>
+  import('./pages/ChildMatrixPage').then((m) => ({ default: m.ChildMatrixPage }))
+);
+const ArcanaLibraryPage = lazy(() =>
+  import('./pages/ArcanaLibraryPage').then((m) => ({ default: m.ArcanaLibraryPage }))
+);
+const ArcanaDetailPage = lazy(() =>
+  import('./pages/ArcanaDetailPage').then((m) => ({ default: m.ArcanaDetailPage }))
+);
+const SampleReportPage = lazy(() =>
+  import('./pages/SampleReportPage').then((m) => ({ default: m.SampleReportPage }))
+);
+const MethodologyPage = lazy(() =>
+  import('./pages/MethodologyPage').then((m) => ({ default: m.MethodologyPage }))
+);
+const LegalPage = lazy(() =>
+  import('./pages/LegalPage').then((m) => ({ default: m.LegalPage }))
+);
 
 // Lazy-loaded modals & drawers
 const FormulaDrawer = lazy(() =>
@@ -164,10 +139,8 @@ function recordToDateFields(rec: SavedChartRecord): DateFields {
   };
 }
 
-function RouteContent({ useSuspense, children }: { useSuspense: boolean; children: ReactNode }) {
-  // Initial prerendered route is preloaded before hydrateRoot so SSR (onAllReady) and
-  // initial hydration render the exact same tree without unmounting or resetting LCP.
-  // Subsequent client navigations enable Suspense fallback for lazy route chunks.
+function RouteContent({ useSuspense = true, children }: { useSuspense?: boolean; children: ReactNode }) {
+  // Static pages and preloaded initial /compatibility hydration must not emit a fallback shell.
   if (import.meta.env.SSR || !useSuspense) return children;
   return <Suspense fallback={<RouteFallback />}>{children}</Suspense>;
 }
@@ -185,19 +158,11 @@ function RouteFallback() {
 }
 
 export default function App({ initialPath = '/' }: { initialPath?: string }) {
-  const [route, setRouteState] = useState(() =>
+  const [route, setRoute] = useState(() =>
     resolveRoute(typeof window !== 'undefined' ? window.location.pathname : initialPath)
   );
-  const [hasNavigated, setHasNavigated] = useState(false);
-  const setRoute = useCallback((next: AppRoute) => {
-    setHasNavigated(true);
-    setRouteState(next);
-  }, []);
   useEffect(() => {
-    const sync = () => {
-      setHasNavigated(true);
-      setRouteState(resolveRoute(window.location.pathname));
-    };
+    const sync = () => setRoute(resolveRoute(window.location.pathname));
     window.addEventListener('popstate', sync);
     return () => window.removeEventListener('popstate', sync);
   }, []);
@@ -217,23 +182,29 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
   // Direct misses are served by Pages' 404.html, never by the calculator.
   if (!route) return <main><h1>Page not found</h1><a href="/">ArcanaPair</a></main>;
   const lang = homeLanguage(route);
-  if (lang === 'es' || lang === 'de') return <RouteContent useSuspense={hasNavigated}><LocalizedHome lang={lang} /></RouteContent>;
+  if (lang === 'es' || lang === 'de') {
+    return (
+      <RouteContent useSuspense={!LocalizedHomeEntry.isReady()}>
+        <LocalizedHome lang={lang} />
+      </RouteContent>
+    );
+  }
   const entry = localizedLanguage(route);
   // Entry pages use ordinary links and never mount billing, vault or invite state.
-  if (entry) return <RouteContent useSuspense={hasNavigated}><LocalizedLanding language={entry} /></RouteContent>;
-  return <Atelier route={route} setRoute={setRoute} hasNavigated={hasNavigated} />;
+  if (entry) {
+    return (
+      <RouteContent useSuspense={!LocalizedLandingEntry.isReady()}>
+        <LocalizedLanding language={entry} />
+      </RouteContent>
+    );
+  }
+  return <Atelier route={route} setRoute={setRoute} />;
 }
 
-function Atelier({
-  route,
-  setRoute,
-  hasNavigated,
-}: {
-  route: AppRoute;
-  setRoute: (path: AppRoute) => void;
-  hasNavigated: boolean;
-}) {
-  const [inviteState, setInviteState] = useState<ParseInviteResult>({ status: 'none' });
+function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRoute) => void }) {
+  const [inviteState, setInviteState] = useState<ParseInviteResult>(() =>
+    typeof window !== 'undefined' ? parseInviteHash(window.location.hash) : { status: 'none' }
+  );
 
   const defaultChart = useMemo(
     () => computeSoloMatrix({ year: 1988, month: 7, day: 14, label: 'Preview plate' }),
@@ -265,7 +236,7 @@ function Atelier({
   const billing = useBilling();
   const [checkoutTarget, setCheckoutTarget] = useState<{ sku: CheckoutSku; label: string; draft: FolioDraft } | null>(null);
   const [vaultOpen, setVaultOpen] = useState(false);
-  const [vaultCount, setVaultCount] = useState<number>(0);
+  const [vaultCount, setVaultCount] = useState<number>(() => listSavedCharts().length);
   const [vaultVersion, setVaultVersion] = useState(0);
   const [externalVaultLoad, setExternalVaultLoad] = useState<ExternalVaultLoad | null>(null);
   const [unlockVersion, setUnlockVersion] = useState(0);
@@ -273,8 +244,6 @@ function Atelier({
 
   useEffect(() => {
     const syncInvite = () => setInviteState(parseInviteHash(window.location.hash));
-    syncInvite();
-    setVaultCount(listSavedCharts().length);
     window.addEventListener('popstate', syncInvite);
     window.addEventListener('hashchange', syncInvite);
     return () => {
@@ -305,6 +274,7 @@ function Atelier({
     if (window.location.pathname + window.location.hash !== nextUrl) {
       window.history.pushState({}, '', nextUrl);
     }
+    setInviteState(parseInviteHash(hash));
     setRoute(resolved);
     setDrawerTarget(null);
     const target = hash ? document.getElementById(hash.slice(1)) : null;
@@ -466,8 +436,9 @@ function Atelier({
       {route === '/' && <LocaleHint current="en" />}
       <main id="main-content" tabIndex={-1} style={{ flex: 1 }}>
         {route === '/' && (
-          <RouteContent useSuspense={hasNavigated}>
+          <RouteContent useSuspense={!HomePageEntry.isReady()}>
             <HomePage
+              key={inviteState.status === 'valid' ? `invite:${inviteState.payload.token}` : 'no-invite'}
               inviteState={inviteState}
               onDismissInvite={handleDismissInvite}
               onNavigate={navigate}
@@ -488,7 +459,7 @@ function Atelier({
         )}
 
         {route !== '/' && (
-          <RouteContent useSuspense={hasNavigated}>
+          <RouteContent useSuspense={route !== '/compatibility' || !CompatibilityPageEntry.isReady()}>
             {route === FORECAST_PATH && (
               <ForecastPage
                 onNavigate={navigate}
