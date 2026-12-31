@@ -7,6 +7,13 @@ import { homeLanguage, homePaths, resolveRoute, type HomeLanguage } from './rout
 
 export const SITE_ORIGIN = 'https://arcanapair.com';
 export const SITE_NAME = 'ArcanaPair';
+export const MONEY_LINE_PATH = '/destiny-matrix-money-line-calculator';
+
+export function resolvePageRoute(pathname: string): typeof MONEY_LINE_PATH | ReturnType<typeof resolveRoute> {
+  const path = pathname.split(/[?#]/, 1)[0];
+  if (path === MONEY_LINE_PATH || path === `${MONEY_LINE_PATH}/`) return MONEY_LINE_PATH;
+  return resolveRoute(pathname);
+}
 export const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/og-cover.svg`;
 
 export const KARMIC_FAQ = [
@@ -96,8 +103,9 @@ function buildWebAppSchema(params: {
 }
 
 export function getRouteSeo(pathname: string): PageSeo {
-  const path = resolveRoute(pathname);
+  const path = resolvePageRoute(pathname);
   if (!path) throw new Error('No SEO entry for unregistered route');
+  if (path === MONEY_LINE_PATH) return { ...englishSeo(path), lang: 'en', alternates: [] };
   const lang = homeLanguage(path);
   if (lang === 'es' || lang === 'de') {
     const { title, description, faq } = landings[lang];
@@ -351,6 +359,24 @@ function englishSeo(path: string): RouteSeoMeta {
             { name: 'ArcanaPair', path: '/' },
             { name: 'Karmic Tail Calculator', path: '/karmic-tail' },
           ]),
+        ],
+      };
+    }
+
+    case MONEY_LINE_PATH: {
+      const name = 'Destiny Matrix Money Line Calculator';
+      const title = `${name} | ArcanaPair`;
+      const description = 'Calculate your three Destiny Matrix money line numbers from your birth date. Find M, K and C2 on the chart and follow each calculation step in your browser.';
+      const canonical = SITE_ORIGIN + path;
+      return {
+        path, title, description, canonical,
+        ogTitle: title, ogDescription: description, ogImage: DEFAULT_OG_IMAGE,
+        jsonLd: [
+          buildWebAppSchema({
+            type: 'SoftwareApplication', name, url: canonical, description,
+            featureList: ['Browser-local birth date calculation', 'Money line chart positions', 'Step-by-step arithmetic', 'Full chart comparison'],
+          }),
+          buildBreadcrumbs([{ name: SITE_NAME, path: '/' }, { name, path }]),
         ],
       };
     }

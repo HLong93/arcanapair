@@ -10,9 +10,9 @@ import type {
 import { computeSoloMatrix, parseBirthDateIso } from './lib/matrix';
 import { parseInviteHash, type ParseInviteResult } from './lib/invite';
 import { reportPageView, trackEvent } from './lib/analytics';
-import { applyRouteSeo } from './lib/seo';
+import { applyRouteSeo, MONEY_LINE_PATH, resolvePageRoute } from './lib/seo';
 import { FORECAST_PATH } from './data/forecast';
-import { homeLanguage, resolveRoute } from './lib/routes';
+import { homeLanguage } from './lib/routes';
 import { LocalizedHome } from './pages/LocalizedHome';
 import { LocaleHint } from './components/LanguageLinks';
 import { listSavedCharts } from './lib/vault';
@@ -31,6 +31,7 @@ import type { DateFields } from './components/DateInstrument';
 
 // Lazy-loaded non-home routes for <= 220 kB entry JS
 const ForecastPage = lazy(() => import('./pages/ForecastPage'));
+const MoneyLinePage = lazy(() => import('./pages/MoneyLinePage'));
 const HelpPage = lazy(() => import('./pages/HelpPage').then(m => ({ default: m.HelpPage })));
 const ForCouplesPage = lazy(() => import('./pages/ForCouplesPage').then(m => ({ default: m.ForCouplesPage })));
 const CompatibilityPage = lazy(() =>
@@ -113,10 +114,10 @@ function RouteFallback() {
 
 export default function App({ initialPath = '/' }: { initialPath?: string }) {
   const [route, setRoute] = useState(() =>
-    resolveRoute(typeof window !== 'undefined' ? window.location.pathname : initialPath)
+    resolvePageRoute(typeof window !== 'undefined' ? window.location.pathname : initialPath)
   );
   useEffect(() => {
-    const sync = () => setRoute(resolveRoute(window.location.pathname));
+    const sync = () => setRoute(resolvePageRoute(window.location.pathname));
     window.addEventListener('popstate', sync);
     return () => window.removeEventListener('popstate', sync);
   }, []);
@@ -128,6 +129,7 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
 
   // Direct misses are served by Pages' 404.html, never by the calculator.
   if (!route) return <main><h1>Page not found</h1><a href="/">ArcanaPair</a></main>;
+  if (route === MONEY_LINE_PATH) return <Atelier route={route} setRoute={setRoute} />;
   const lang = homeLanguage(route);
   if (lang === 'es' || lang === 'de') return <LocalizedHome lang={lang} />;
   const entry = localizedLanguage(route);
@@ -201,7 +203,7 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
   }, [route]);
 
   const navigate = useCallback((path: AppRoute | string) => {
-    const resolved = resolveRoute(path);
+    const resolved = resolvePageRoute(path);
     if (!resolved) return;
     const hashIdx = path.indexOf('#');
     const hash = hashIdx >= 0 ? path.slice(hashIdx) : '';
@@ -352,7 +354,7 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
   const arcanaDetailNum = parseArcanaRouteNumber(route);
 
   return (
-    <div data-clarity-mask={route === '/karmic-tail' ? 'true' : undefined}
+    <div data-clarity-mask={route === '/karmic-tail' || route === MONEY_LINE_PATH ? 'true' : undefined}
       style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <a href="#main-content" className="skip-link">
         Skip to main content
@@ -421,6 +423,13 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
                 onInspectNode={handleInspectNode}
                 onOpenPoster={handleOpenPoster}
               />
+            )}
+
+            {route === MONEY_LINE_PATH && (
+              <MoneyLinePage onNavigate={() => {
+                setInviteState({ status: 'none' });
+                navigate('/');
+              }} />
             )}
 
             {route === '/child-matrix' && (

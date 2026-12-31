@@ -4,6 +4,7 @@ import './index.css';
 // The prerendered card spread must be styled before the lazy calculator loads.
 import './styles/forecast.css';
 import './styles/karmic-decoder.css';
+import './styles/money-line.css';
 import './styles/costar-comparison.css';
 import './styles/guides.css';
 import App from './App';
