@@ -88,7 +88,7 @@ export const SKU_CATALOG: Record<CheckoutSku, SkuDefinition> = {
       'Nurturing Child Matrix & Parent-Child Harmony Bridge folios (100% non-clinical)',
       'Up to 5 complete printable monographs for partners, children, family, or friends',
       '1-click Compare Any 2 Pair reports directly from your local Saved Charts Vault',
-      'Printable Gift Keepsake Certificate & instant browser PDF with zero login wall',
+      'Printable Gift Keepsake Certificate & instant local browser print-to-PDF after unlock',
     ],
   },
 };

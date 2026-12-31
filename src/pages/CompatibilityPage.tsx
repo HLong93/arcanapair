@@ -1,14 +1,13 @@
 import type {OpenEdition} from '../lib/folio';
 import {useBilling} from '../billing';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
 import {
   Archive,
-  ArrowUpRight,
   Compass,
   Download,
   HeartHandshake,
   MessageSquareQuote,
-  Sparkles,
   Stamp,
 } from 'lucide-react';
 import type { MatrixChart, NodeId, SavedChartRecord } from '../types/matrix';
@@ -19,15 +18,14 @@ import {
 } from '../lib/matrix';
 import { synthesizePairDossier } from '../lib/synthesis';
 import { listSavedCharts } from '../lib/vault';
-import { SKU_CATALOG } from '../lib/checkout';
 import { getArcana } from '../data/arcana';
 import { COMPATIBILITY_DATA, SAMPLE_PERSONAS } from '../data/compatibility';
 import { playPlateReveal, playSwitchDetent } from '../lib/atelierAudio';
 import { SAMPLE_PAIR, sameDate, SmartDateBar, type DateFields } from '../components/DateInstrument';
 import { SamplePairButton } from '../components/SamplePairButton';
 import { OrreryAstrolabe } from '../components/OrreryAstrolabe';
-import { UnlockTrust } from '../components/UnlockTrust';
 import { useOffer } from '../components/useFunnel';
+import { MonographDossierPreview } from '../components/MonographDossierPreview';
 import { HarmonicFusionViz, type HarmonicLens } from '../components/HarmonicFusionViz';
 import { CoupleConversationDeck } from '../components/CoupleConversationDeck';
 import { WaxSealSvg } from '../components/WaxSealSvg';
@@ -38,7 +36,7 @@ import type { PosterEdition } from '../lib/posterCanvas';
 export interface CompatibilityPageProps {
   initialDateA?: DateFields;
   initialDateB?: DateFields;
-  onNavigate: (path: AppRoute) => void;
+  onNavigate: (path: AppRoute | `${AppRoute}#${string}`) => void;
   onInspectNode: (chart: MatrixChart, nodeId: NodeId) => void;
   onOpenInvite: (chart: MatrixChart) => void;
   onOpenPoster: (chart: MatrixChart, edition?: PosterEdition) => void;
@@ -77,6 +75,26 @@ export function CompatibilityPage({
   const [dateB, setDateB] = useState<DateFields>(initialDateB ?? DEFAULT_B);
   const [activeLens, setActiveLens] = useState<HarmonicLens>('shared');
   const [targetYear, setTargetYear] = useState<2026 | 2027>(2026);
+  const paceTabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const handlePaceKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const years = [2026, 2027] as const;
+    let nextIndex: number | null = null;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+      nextIndex = (index + 1) % years.length;
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      nextIndex = (index - 1 + years.length) % years.length;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = years.length - 1;
+    }
+    if (nextIndex === null) return;
+    event.preventDefault();
+    playSwitchDetent();
+    setTargetYear(years[nextIndex]);
+    paceTabRefs.current[nextIndex]?.focus();
+  };
 
   const billing = useBilling();
   const [showSample, setShowSample] = useState(false);
@@ -154,6 +172,7 @@ export function CompatibilityPage({
 
   const applySavedToSlot = (slot: 'A' | 'B', rec: SavedChartRecord) => {
     playPlateReveal();
+    setShowSample(false);
     const fields: DateFields = {
       name: rec.name,
       day: String(rec.birthDate.day),
@@ -214,17 +233,20 @@ export function CompatibilityPage({
         <section className="ap-pair-input-grid no-print" aria-label="Partner A and Partner B date inputs">
           <div className="ap-v3-folio-card ap-route-panel">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
-              <strong className="font-display" style={{ fontSize: '1.32rem', color: '#E58558' }}>
+              <strong className="font-display" style={{ fontSize: '1.32rem', color: '#E58558', minWidth: 0, overflowWrap: 'anywhere' }}>
                 Partner A — {chartA.label}
               </strong>
-              <span className="ap-vertex-chip">
+              <span className="ap-vertex-chip" style={{ flexShrink: 0 }}>
                 Core <strong>{getArcana(chartA.nodes.E.value).roman}</strong>
               </span>
             </div>
             <SmartDateBar
               idPrefix="compat-a"
               fields={dateA}
-              onChange={setDateA}
+              onChange={(next) => {
+                setShowSample(false);
+                setDateA(next);
+              }}
               error={parsedA.valid ? null : parsedA.error}
               showName
               namePlaceholder="Partner A name (optional)"
@@ -248,17 +270,20 @@ export function CompatibilityPage({
 
           <div className="ap-v3-folio-card ap-route-panel">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
-              <strong className="font-display" style={{ fontSize: '1.32rem', color: '#6AC2A8' }}>
+              <strong className="font-display" style={{ fontSize: '1.32rem', color: '#6AC2A8', minWidth: 0, overflowWrap: 'anywhere' }}>
                 Partner B — {chartB.label}
               </strong>
-              <span className="ap-vertex-chip is-locked">
+              <span className="ap-vertex-chip is-locked" style={{ flexShrink: 0 }}>
                 Core <strong>{getArcana(chartB.nodes.E.value).roman}</strong>
               </span>
             </div>
             <SmartDateBar
               idPrefix="compat-b"
               fields={dateB}
-              onChange={setDateB}
+              onChange={(next) => {
+                setShowSample(false);
+                setDateB(next);
+              }}
               error={parsedB.valid ? null : parsedB.error}
               showName
               namePlaceholder="Partner B name (optional)"
@@ -392,21 +417,26 @@ export function CompatibilityPage({
         {/* 5-Chapter Cross-Synthesized Pair Dossier */}
         <section className={readingReady ? undefined : 'no-print'} aria-labelledby="pair-dossier-heading" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: '1rem' }}>
-            <div>
+            <div style={{ minWidth: 0, maxWidth: '100%' }}>
               <span className="ap-act-eyebrow">Deterministic 5-chapter synastry synthesis</span>
-              <h2 id="pair-dossier-heading" style={{ color: 'var(--ivory)' }}>
+              <h2 id="pair-dossier-heading" style={{ color: 'var(--ivory)', overflowWrap: 'anywhere' }}>
                 Five Chapters for {chartA.label} &amp; {chartB.label}
               </h2>
             </div>
 
             <div className="ap-py-year-tabs" role="tablist" aria-label="Select shared pace year">
-              {([2026, 2027] as const).map((yr) => (
+              {([2026, 2027] as const).map((yr, idx) => (
                 <button
                   key={yr}
+                  ref={(el) => {
+                    paceTabRefs.current[idx] = el;
+                  }}
                   type="button"
                   role="tab"
+                  tabIndex={targetYear === yr ? 0 : -1}
                   aria-selected={targetYear === yr}
                   className={targetYear === yr ? 'ap-py-year-btn is-active' : 'ap-py-year-btn'}
+                  onKeyDown={(event) => handlePaceKeyDown(event, idx)}
                   onClick={() => {
                     playSwitchDetent();
                     setTargetYear(yr);
@@ -425,12 +455,13 @@ export function CompatibilityPage({
                 <article
                   key={chapter.index}
                   className={isScript ? 'ap-v3-folio-card ap-dossier-card is-highlight' : 'ap-v3-folio-card ap-dossier-card'}
+                  style={{ minWidth: 0, overflowWrap: 'anywhere' }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.6rem' }}>
-                    <span className="tabular" style={{ fontSize: '0.78rem', color: 'var(--gold)', letterSpacing: '0.06em' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.25rem 0.6rem' }}>
+                    <span className="tabular" style={{ fontSize: '0.78rem', color: 'var(--gold)', letterSpacing: '0.06em', flexShrink: 0 }}>
                       CHAPTER 0{chapter.index}
                     </span>
-                    <span style={{ fontSize: '0.8rem', color: 'var(--ivory-subtle)' }}>
+                    <span style={{ fontSize: '0.8rem', color: 'var(--ivory-subtle)', minWidth: 0, overflowWrap: 'anywhere' }}>
                       {chapter.subtitle}
                     </span>
                   </div>
@@ -477,58 +508,36 @@ export function CompatibilityPage({
           />
         </section>
 
-        {/* Couples Edition Collector CTA */}
-        <section className="ap-edition-slab ap-edition-obsidian no-print" aria-label="Couples Edition monograph offer">
-          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '1.25rem' }}>
-            <div style={{ maxWidth: '60ch', display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
-                <span className="ap-edition-badge-crimson">{SKU_CATALOG.couples.badge}</span>
-                <span className="ap-edition-badge-save">{SKU_CATALOG.couples.savingsLabel}</span>
-              </div>
-              <h2 style={{ fontSize: 'clamp(1.6rem, 2.4vw, 2.15rem)', color: 'var(--ivory)' }}>
-                Unlock the Complete Couples Edition Monograph ({SKU_CATALOG.couples.formattedPrice})
-              </h2>
-              <p style={{ color: 'var(--ivory-muted)', fontSize: '0.94rem' }}>
-                Includes both complete 12-chapter Personal Folios, your merged Rule v1.1 Compatibility Monograph, verbatim conflict repair scripts, 21-Day Reflection Checklists, and archival print-to-PDF layout — one-time purchase with a 7-day refund policy.
-              </p>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', alignItems: 'flex-start' }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem' }}>
-                <strong className="ap-edition-price tabular" style={{ color: 'var(--gold-bright)' }}>
-                  {SKU_CATALOG.couples.formattedPrice}
-                </strong>
-                {SKU_CATALOG.couples.anchorPriceUsd && (
-                  <span className="ap-price-anchor tabular">
-                    ${SKU_CATALOG.couples.anchorPriceUsd.toFixed(2)}
-                  </span>
-                )}
-              </div>
-              {!billing.access.includes('couples') && <UnlockTrust />}
-              <button
-                ref={offer.ref}
-                type="button"
-                className="ap-btn ap-btn-wax"
-                disabled={!parsedA.valid || !parsedB.valid}
-                onClick={event => {
-                  offer.onClick(event);
-                  onOpenCheckout('couples', compatChart.label, {dateA, dateB, view:'couples', confirmedA, confirmedB});
-                }}
-              >
-                <Sparkles size={15} strokeWidth={1.8} />
-                {billing.access.includes('couples') ? 'Open Couples Edition' : 'Unlock Couples Edition ($19.99)'}
-              </button>
-              <button
-                type="button"
-                className="ap-hairline-link"
-                onClick={() => onNavigate('/sample-report')}
-              >
-                Read unedited Couples sample first
-                <ArrowUpRight size={14} />
-              </button>
-            </div>
-          </div>
-        </section>
+        {/* Archival Collector Monograph Preview & Edition Value Anchor */}
+        <MonographDossierPreview
+          mode="couples"
+          chartA={chartA}
+          chartB={chartB}
+          compatChart={compatChart}
+          pairDossier={pairDossier}
+          targetYear={targetYear}
+          unlockedSkus={billing.access}
+          disabled={!parsedA.valid || !parsedB.valid}
+          primaryOfferRef={offer.ref}
+          onPrimaryOfferClick={offer.onClick}
+          onUnlock={(sku) => {
+            const label =
+              sku === 'personal'
+                ? chartA.label
+                : sku === 'family'
+                  ? `${compatChart.label} — Family & Circle Vault`
+                  : compatChart.label;
+            onOpenCheckout(sku, label, {
+              dateA,
+              dateB: sku === 'personal' ? undefined : dateB,
+              view: sku === 'personal' ? 'personal' : 'couples',
+              confirmedA,
+              confirmedB: sku === 'personal' ? false : confirmedB,
+            });
+          }}
+          onOpenSample={() => onNavigate('/sample-report')}
+          onOpenRefundPolicy={() => onNavigate('/legal#refunds')}
+        />
       </div>
     </div>
   );

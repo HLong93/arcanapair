@@ -1412,6 +1412,16 @@ textarea {
 }
 
 .ap-modal .ap-btn, .ap-compare-page .ap-btn { white-space: normal; }
+.ap-modal .ap-btn {
+  flex-shrink: 0;
+  height: auto;
+  min-height: 46px;
+  padding: 0.7rem 1.15rem;
+  border-radius: 22px;
+  line-height: 1.35;
+  text-align: center;
+  overflow-wrap: break-word;
+}
 #pair-preview .ap-fusion-grid > * { min-width: 0; }
 @media (max-width: 1020px) {
   #pair-preview .ap-fusion-grid { grid-template-columns: minmax(0, 1fr); }
@@ -2748,6 +2758,11 @@ dialog.ap-backdrop::backdrop { background: transparent; }
   display: flex;
   flex-direction: column;
   gap: 1.15rem;
+}
+
+.ap-modal > *,
+.ap-drawer > * {
+  flex-shrink: 0;
 }
 
 .ap-modal p {
@@ -4265,12 +4280,15 @@ button.ap-eq-pill:hover {
 }
 
 @media (max-width: 420px) {
+  .ap-backdrop.is-centered { padding: 0.65rem; }
+  .ap-modal { padding: 1.15rem 1rem; }
   .ap-edition-slab { padding-inline: 1rem; }
   .ap-edition-slab .ap-btn, .ap-modal .ap-btn, .ap-route-hero .ap-btn {
     max-width: 100%;
     white-space: normal;
     text-wrap: balance;
   }
+  .ap-modal .ap-btn { width: 100%; }
 }
 @media (max-width: 385px) {
   .ap-header-inner { gap: 0.4rem; }
@@ -4982,8 +5000,8 @@ button.ap-eq-pill:hover {
   .ap-print-footer {
     display: flex;
     justify-content: space-between;
-    margin-top: 12pt;
-    padding-top: 6pt;
+    margin-top: 8pt;
+    padding-top: 5pt;
     border-top: 1pt solid;
     font-size: 9pt;
     break-inside: avoid;
@@ -5059,10 +5077,19 @@ button.ap-eq-pill:hover {
     padding: 8pt !important;
     border-radius: 3pt !important;
   }
-  .ap-compare-page .ap-v3-folio-card { border-width: .6pt; }
+  .ap-compare-page .ap-v3-folio-card {
+    border-width: 0.6pt;
+    margin-block: 5pt !important;
+    padding: 6.5pt 8pt !important;
+  }
+  .ap-compare-page .ap-v3-inlay {
+    margin-block: 4.5pt !important;
+    padding: 5pt 7.5pt !important;
+  }
   /* Keep the actual node labels and shared Arcana, without their on-screen controls. */
   .ap-quickfill-chip { appearance: none; border: none; padding: 0; min-height: 0; font: inherit; }
-  .ap-dossier-card p { font-size: 10pt !important; line-height: 1.4 !important; }
+  .ap-dossier-card h3 { font-size: 11pt !important; margin-top: 2pt !important; }
+  .ap-dossier-card p { font-size: 9.4pt !important; line-height: 1.36 !important; margin-top: 3.5pt !important; }
 
   .ap-monograph-section {
     padding-block: 7pt !important;
@@ -5130,15 +5157,27 @@ button.ap-eq-pill:hover {
 
   .ap-checklist-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 4pt 10pt !important;
+    gap: 3pt 8pt !important;
+    margin-top: 5pt !important;
   }
 
   .ap-check-row {
     break-inside: avoid;
     page-break-inside: avoid;
-    padding: 3.5pt 5pt !important;
+    padding: 2.5pt 4.5pt !important;
     border: 0.5pt solid #b2a289 !important;
     background: #ffffff !important;
+  }
+
+  .ap-check-row strong {
+    font-size: 7.8pt !important;
+    line-height: 1.2 !important;
+  }
+
+  .ap-check-row p {
+    font-size: 7.5pt !important;
+    line-height: 1.24 !important;
+    margin-top: 1.5pt !important;
   }
 
   .ap-check-box {

@@ -169,9 +169,10 @@
 
 .ap-deck-stack-zone {
   position: relative;
+  display: flex;
   width: 100%;
   max-width: 288px;
-  aspect-ratio: 268 / 326;
+  min-height: 344px;
   margin-inline: auto;
   perspective: 1100px;
   transform: rotate(4.2deg);
@@ -186,7 +187,18 @@
 @media (max-width: 520px) {
   .ap-deck-stack-zone {
     max-width: 276px;
+    min-height: 326px;
     transform: rotate(1.4deg);
+  }
+}
+
+@media (max-width: 380px) {
+  .ap-deck-stage {
+    overflow-x: clip;
+  }
+
+  .ap-deck-stack-zone {
+    max-width: calc(100% - 14px);
   }
 }
 
@@ -227,7 +239,7 @@
 .ap-deck-top-card {
   position: relative;
   width: 100%;
-  height: 100%;
+  min-height: 100%;
   border-radius: 14px;
   background: linear-gradient(155deg, #f8f2e4 0%, #efe5d1 55%, #e4d6bb 100%);
   color: #1f1a16;
@@ -295,12 +307,16 @@
   color: #70511e;
   line-height: 1.3;
   padding-inline: 0.35rem;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .ap-deck-prompt-body {
   position: relative;
   z-index: 1;
   flex: 1;
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -317,6 +333,8 @@
   letter-spacing: -0.008em;
   color: #1f1914;
   margin: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .ap-deck-footnote {
@@ -325,6 +343,8 @@
   line-height: 1.36;
   color: #615241;
   margin: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .ap-deck-card-foot {

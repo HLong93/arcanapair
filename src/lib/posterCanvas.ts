@@ -2,6 +2,7 @@ import type { MatrixChart, NodeId } from '../types/matrix';
 import { OCTAGRAM_COORDS, PLATE_CENTER } from '../components/OctagramSvg';
 import { drawArcanaSigilOnCanvas } from '../components/ArcanaSigils';
 import { getArcana } from '../data/arcana';
+import { truncateGraphemes } from './text';
 import { describeKarmicTail } from '../data/karmicTails';
 import { COMPATIBILITY_DATA } from '../data/compatibility';
 import { ROMAN_NUMERALS } from './matrix';
@@ -1010,7 +1011,7 @@ function resolvePrivacySafeSubject(
 ): string {
   const explicit = (displayName ?? '').trim();
   if (explicit) {
-    const trimmed = explicit.slice(0, maxLen);
+    const trimmed = truncateGraphemes(explicit, maxLen);
     return trimmed.toLowerCase() === 'preview plate' ? 'Preview Plate' : trimmed;
   }
   const chartLabel = (chart.label ?? '').trim();
@@ -1018,7 +1019,7 @@ function resolvePrivacySafeSubject(
     Boolean(chartLabel) &&
     (chartLabel === chart.birthDateSummary || ISO_DATE_RE.test(chartLabel));
   const candidate = !chartLabel || (isRawDate && !includeDateLabel) ? fallback : chartLabel;
-  const trimmed = candidate.slice(0, maxLen);
+  const trimmed = truncateGraphemes(candidate, maxLen);
   return trimmed.toLowerCase() === 'preview plate' ? 'Preview Plate' : trimmed;
 }
 
@@ -1571,13 +1572,13 @@ export async function renderQuoteCardDataUrl(options: QuoteCardOptions): Promise
 
   drawOrnamentRule(ctx, QUOTE_W / 2, 186, 120, theme);
 
-  const safePair = (pairTitle || 'Shared Matrix').trim().slice(0, 44);
+  const safePair = truncateGraphemes(pairTitle || 'Shared Matrix', 44);
   ctx.fillStyle = theme.ink;
   ctx.font = '600 44px "Cormorant Garamond", Georgia, serif';
   ctx.fillText(safePair, QUOTE_W / 2, 248);
 
   // Source badge hairline pill
-  const safeSource = (sourceLabel || 'Rule v1.1 Reflection').trim().slice(0, 54);
+  const safeSource = truncateGraphemes(sourceLabel || 'Rule v1.1 Reflection', 54);
   ctx.font = '500 21px "Source Sans 3", system-ui, sans-serif';
   const badgeW = Math.min(720, Math.max(260, ctx.measureText(safeSource).width + 64));
   const badgeX = (QUOTE_W - badgeW) / 2;

@@ -67,17 +67,19 @@ export function CheckoutModal({
   return (
     <>
         <div className="ap-dialog-head">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
-            {isCouples ? (
-              <WaxSealSvg size={54} variant="crimson" monogram="II" />
-            ) : isFamily ? (
-              <WaxSealSvg size={54} variant="copper" monogram="V" />
-            ) : (
-              <div className="ap-drawer-sigil" style={{ width: 52, height: 52 }} aria-hidden="true">
-                <ArcanaSigil number={4} size={32} tone="brass" decorative />
-              </div>
-            )}
-            <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem', minWidth: 0, flex: '1 1 auto' }}>
+            <div style={{ flexShrink: 0 }}>
+              {isCouples ? (
+                <WaxSealSvg size={54} variant="crimson" monogram="II" />
+              ) : isFamily ? (
+                <WaxSealSvg size={54} variant="copper" monogram="V" />
+              ) : (
+                <div className="ap-drawer-sigil" style={{ width: 52, height: 52 }} aria-hidden="true">
+                  <ArcanaSigil number={4} size={32} tone="brass" decorative />
+                </div>
+              )}
+            </div>
+            <div style={{ minWidth: 0 }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.45rem', marginBottom: '0.18rem' }}>
                 {item.badge && (
                   <span className="ap-edition-badge-crimson">{item.badge}</span>
@@ -86,10 +88,10 @@ export function CheckoutModal({
                   <span className="ap-edition-badge-save">{item.savingsLabel}</span>
                 )}
               </div>
-              <h2 id="checkout-modal-title" style={{ fontSize: '1.72rem', color: 'var(--ivory)' }}>
+              <h2 id="checkout-modal-title" style={{ fontSize: '1.72rem', color: 'var(--ivory)', overflowWrap: 'anywhere' }}>
                 {item.title}
               </h2>
-              <p style={{ fontSize: '0.9rem', marginTop: '0.14rem' }}>
+              <p style={{ fontSize: '0.9rem', marginTop: '0.14rem', overflowWrap: 'anywhere' }}>
                 {contextLabel ? `Prepared for ${contextLabel}` : 'Complete archival print-ready monograph edition'}
               </p>
             </div>
@@ -163,9 +165,12 @@ export function CheckoutModal({
           </div>
         )}
 
-        <p style={{fontSize:'0.85rem', color:'var(--ivory-muted)'}}>
-          This tab will keep your chart details for up to two hours to restore your report after checkout.
-          Waffo receives only the product selection. Sign in with Google before payment. <a href="/api/pay/account" style={{color:"inherit",textDecoration:"underline"}}>Google account and purchase recovery</a>
+        <p style={{ fontSize: '0.85rem', color: 'var(--ivory-muted)', lineHeight: 1.55 }}>
+          <strong style={{ color: 'var(--ivory)' }}>Before payment:</strong> Sign in with Google so your one-time purchase is linked to your account for recovery; Waffo receives only the product selection, never your birth dates.{' '}
+          <strong style={{ color: 'var(--ivory)' }}>After purchase:</strong> Your chart stays in this tab for up to two hours so your monograph opens immediately for local browser print-to-PDF with no extra download portal.{' '}
+          <a href="/api/pay/account" style={{ color: 'var(--gold-bright)', textDecoration: 'underline' }}>
+            Google account and purchase recovery
+          </a>
         </p>
         {billing.access.includes(sku) ? (
           <button type="button" className="ap-btn ap-btn-wax" onClick={() => onUnlocked(sku)}>View unlocked report</button>
@@ -180,11 +185,13 @@ export function CheckoutModal({
             {billing.opening ? 'Opening secure checkout…' : `Continue to Waffo for ${item.formattedPrice} — ${item.title}`}
           </button>
         ) : !import.meta.env.DEV ? (
-          <div role="status">
+          <div role="status" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             {billing.phase === 'loading' ? 'Checking your access…' : <>
               <p>Checkout is temporarily unavailable. Already paid? Check access here or contact {supportEmail} with your receipt.</p>
-              <button type="button" className="ap-btn ap-btn-brass" onClick={refreshBilling}>Check again</button>
-              <button type="button" className="ap-btn ap-btn-brass" onClick={onSelectSample}>Read sample</button>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
+                <button type="button" className="ap-btn ap-btn-brass" onClick={refreshBilling}>Check again</button>
+                <button type="button" className="ap-btn ap-btn-brass" onClick={onSelectSample}>Read sample</button>
+              </div>
             </>}
           </div>
         ) : isRedirect && targetUrl ? (

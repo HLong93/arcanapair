@@ -1,8 +1,10 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
 import { getArcana } from '../data/arcana';
 import { COMPATIBILITY_DATA } from '../data/compatibility';
 import { describeKarmicTail } from '../data/karmicTails';
 import { playCardFlip, playSwitchDetent } from '../lib/atelierAudio';
+import { truncateGraphemes } from '../lib/text';
 import type { MatrixChart } from '../types/matrix';
 import { WaxSealSvg } from './WaxSealSvg';
 import '../styles/couple-deck.css';
@@ -34,6 +36,10 @@ const DECK_CATEGORIES: ReadonlyArray<{ id: DeckCategory; label: string }> = [
   { id: 'karmic', label: 'Karmic Growth' },
 ];
 
+function clampCardLabel(raw: string, max = 16): string {
+  return truncateGraphemes(raw, max, '…');
+}
+
 export function buildCoupleDeckCards(params: {
   compatChart: MatrixChart;
   partnerAChart?: MatrixChart;
@@ -42,8 +48,8 @@ export function buildCoupleDeckCards(params: {
   partnerBLabel?: string;
 }): CoupleDeckCard[] {
   const { compatChart, partnerAChart, partnerBChart } = params;
-  const labelA = params.partnerALabel?.trim() || compatChart.partnerALabel || partnerAChart?.label || 'Partner A';
-  const labelB = params.partnerBLabel?.trim() || compatChart.partnerBLabel || partnerBChart?.label || 'Partner B';
+  const labelA = clampCardLabel(params.partnerALabel?.trim() || compatChart.partnerALabel || partnerAChart?.label || 'Partner A');
+  const labelB = clampCardLabel(params.partnerBLabel?.trim() || compatChart.partnerBLabel || partnerBChart?.label || 'Partner B');
 
   const centerNum = compatChart.nodes.E.value;
   const centerEntry = getArcana(centerNum);
@@ -168,7 +174,40 @@ export function CoupleConversationDeck({
   const [savingPng, setSavingPng] = useState(false);
   const timerRef = useRef<number | null>(null);
   const copyTimerRef = useRef<number | null>(null);
+  const copyEpochRef = useRef(0);
   const reducedMotionRef = useRef(false);
+  const filterTabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const clearCopiedFeedback = () => {
+    copyEpochRef.current += 1;
+    setCopied(false);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
+  };
+
+  const handleCategoryKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const count = DECK_CATEGORIES.length;
+    let nextIndex: number | null = null;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+      nextIndex = (index + 1) % count;
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      nextIndex = (index - 1 + count) % count;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = count - 1;
+    }
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const nextCat = DECK_CATEGORIES[nextIndex].id;
+    if (category !== nextCat) {
+      playSwitchDetent();
+      setCategory(nextCat);
+    }
+    filterTabRefs.current[nextIndex]?.focus();
+  };
 
   const allCards = useMemo(
     () =>
@@ -187,10 +226,11 @@ export function CoupleConversationDeck({
     [allCards, category]
   );
 
-  const chartSignature = `${compatChart.nodes.E.value}-${compatChart.karmicTail.key}-${compatChart.nodes.M.value}-${partnerALabel ?? ''}-${partnerBLabel ?? ''}`;
+  const chartSignature = `${compatChart.nodes.A.value}-${compatChart.nodes.C.value}-${compatChart.nodes.E.value}-${compatChart.nodes.L.value}-${compatChart.nodes.K.value}-${compatChart.nodes.M.value}-${compatChart.karmicTail.key}-${partnerAChart?.nodes.E.value ?? ''}-${partnerBChart?.nodes.E.value ?? ''}-${partnerALabel ?? ''}-${partnerBLabel ?? ''}`;
 
   useEffect(() => {
     setActiveIndex(0);
+    clearCopiedFeedback();
   }, [chartSignature, category]);
 
   useEffect(() => {
@@ -206,6 +246,7 @@ export function CoupleConversationDeck({
   const stepCard = (direction: 'next' | 'prev') => {
     if (dealDir !== null || cards.length <= 1) return;
     playCardFlip();
+    clearCopiedFeedback();
 
     const applyNext = () => {
       setActiveIndex((prev) =>
@@ -233,15 +274,19 @@ export function CoupleConversationDeck({
       : compatChart.label;
 
   const handleCopyPrompt = async () => {
+    const epoch = copyEpochRef.current;
     const text = `“${currentCard.prompt}” — via ArcanaPair`;
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(text);
       }
+      if (copyEpochRef.current !== epoch) return;
       playSwitchDetent();
       setCopied(true);
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = window.setTimeout(() => setCopied(false), 2200);
+      copyTimerRef.current = window.setTimeout(() => {
+        if (copyEpochRef.current === epoch) setCopied(false);
+      }, 2200);
     } catch {
       // Ignore clipboard permission denials quietly.
     }
@@ -274,13 +319,18 @@ export function CoupleConversationDeck({
     >
       {/* Category Filter Pills */}
       <div className="ap-deck-filters" role="tablist" aria-label="Filter couple reflection prompts">
-        {DECK_CATEGORIES.map((cat) => (
+        {DECK_CATEGORIES.map((cat, idx) => (
           <button
             key={cat.id}
+            ref={(el) => {
+              filterTabRefs.current[idx] = el;
+            }}
             type="button"
             role="tab"
+            tabIndex={category === cat.id ? 0 : -1}
             aria-selected={category === cat.id}
             className={category === cat.id ? 'ap-deck-filter-chip is-active' : 'ap-deck-filter-chip'}
+            onKeyDown={(event) => handleCategoryKeyDown(event, idx)}
             onClick={() => {
               if (category !== cat.id) {
                 playSwitchDetent();

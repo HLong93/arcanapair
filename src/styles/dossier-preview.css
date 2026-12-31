@@ -1,0 +1,1123 @@
+/* ArcanaPair — Archival Collector Monograph Preview & Value-Anchor Vitrine */
+
+.ap-dossier-vitrine {
+  position: relative;
+  border-radius: 18px;
+  padding: clamp(1.35rem, 3vw, 2.35rem);
+  background:
+    radial-gradient(ellipse 68% 58% at 100% 0%, rgba(150, 34, 30, 0.2) 0%, transparent 64%),
+    radial-gradient(ellipse 62% 52% at 0% 100%, rgba(217, 179, 114, 0.12) 0%, transparent 66%),
+    linear-gradient(175deg, #101b17 0%, #08100d 100%);
+  border: 1px solid rgba(217, 179, 114, 0.44);
+  box-shadow:
+    0 32px 72px -20px rgba(0, 0, 0, 0.84),
+    inset 0 1px 0 rgba(242, 217, 162, 0.18);
+  scroll-margin-top: 84px;
+}
+
+.ap-dossier-vitrine.is-forecast {
+  margin-top: 2.4rem;
+  background:
+    radial-gradient(ellipse 66% 56% at 12% 0%, rgba(57, 108, 86, 0.24) 0%, transparent 66%),
+    radial-gradient(ellipse 58% 54% at 96% 100%, rgba(217, 179, 114, 0.14) 0%, transparent 66%),
+    linear-gradient(175deg, #101b17 0%, #08100d 100%);
+}
+
+.ap-dossier-vitrine::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border-radius: 12px;
+  border: 1px solid rgba(217, 179, 114, 0.15);
+  pointer-events: none;
+}
+
+.ap-dossier-vitrine-head {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.85rem 1.8rem;
+  padding-bottom: 1.3rem;
+  border-bottom: 1px solid rgba(217, 179, 114, 0.2);
+}
+
+.ap-dossier-vitrine-head > div {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ap-dossier-kicker {
+  display: block;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1.06rem;
+  line-height: 1.32;
+  color: var(--gold);
+  margin-bottom: 0.22rem;
+  overflow-wrap: anywhere;
+}
+
+.ap-dossier-vitrine-head h2 {
+  font-size: clamp(1.72rem, 2.8vw, 2.4rem);
+  line-height: 1.1;
+  color: var(--ivory);
+  max-width: 24ch;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.ap-dossier-vitrine .ap-dossier-lead {
+  margin-top: 0.48rem;
+  font-size: 0.96rem;
+  line-height: 1.58;
+  color: var(--ivory-muted);
+  max-width: 60ch;
+}
+
+.ap-dossier-sample-top {
+  flex-shrink: 0;
+  min-height: 44px;
+  align-self: flex-end;
+}
+
+.ap-dossier-edition-spec {
+  flex-shrink: 0;
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.4rem 0.78rem;
+  border-radius: 999px;
+  border: 1px solid rgba(217, 179, 114, 0.28);
+  background: rgba(6, 12, 10, 0.64);
+  font-size: 0.8rem;
+  color: var(--ivory-muted);
+  white-space: nowrap;
+}
+
+.ap-dossier-edition-spec svg {
+  color: var(--gold);
+  flex-shrink: 0;
+}
+
+/* Asymmetric Two-Column Showcase: Tactile Archival Folio Plate Left, Ledger & Unlock Right */
+.ap-dossier-grid {
+  position: relative;
+  z-index: 1;
+  margin-top: 1.5rem;
+  display: grid;
+  grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
+  gap: clamp(1.35rem, 3vw, 2.35rem);
+  align-items: start;
+}
+
+/* ============================================================
+   Tactile Cotton-Rag Monograph Specimen Plate (No Harsh Blur)
+   ============================================================ */
+
+.ap-specimen-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.ap-specimen-plate-wrap {
+  position: relative;
+  padding: 6px;
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgba(217, 179, 114, 0.34) 0%, rgba(114, 83, 35, 0.22) 100%);
+  box-shadow:
+    0 24px 52px -16px rgba(0, 0, 0, 0.78),
+    0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+.ap-specimen-plate-wrap::after {
+  content: '';
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  right: -5px;
+  width: 6px;
+  border-radius: 0 4px 4px 0;
+  background: repeating-linear-gradient(
+    90deg,
+    #efe5d1 0px,
+    #dfd1b4 1.5px,
+    #c6b28d 2.5px
+  );
+  border-right: 1px solid rgba(178, 142, 78, 0.55);
+  pointer-events: none;
+}
+
+.ap-specimen-sheet {
+  position: relative;
+  border-radius: 8px;
+  padding: clamp(1.1rem, 2.2vw, 1.55rem);
+  background:
+    radial-gradient(ellipse 90% 55% at 92% 0%, rgba(196, 154, 86, 0.16) 0%, transparent 64%),
+    linear-gradient(178deg, #f3ecdc 0%, #ebe0c9 56%, #e3d5b7 100%);
+  color: #1e1813;
+  border: 1px solid rgba(154, 118, 52, 0.46);
+  box-shadow:
+    inset 0 0 0 5px #ece2cc,
+    inset 0 0 0 6px rgba(140, 104, 50, 0.34);
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.ap-specimen-folio-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding-bottom: 0.52rem;
+  border-bottom: 1px solid rgba(140, 104, 50, 0.28);
+  font-size: 0.78rem;
+  color: #6d4f1d;
+}
+
+.ap-specimen-folio-tag {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.92rem;
+  font-weight: 500;
+  line-height: 1.25;
+  color: #6e4e1c;
+  min-width: 0;
+}
+
+.ap-specimen-page-num {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-family: var(--font-lapidary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #7d5b24;
+  padding: 0.14rem 0.54rem;
+  border-radius: 999px;
+  border: 1px solid rgba(140, 104, 50, 0.34);
+  background: rgba(255, 250, 238, 0.58);
+}
+
+.ap-specimen-crest-row {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.ap-specimen-crest-row > svg {
+  flex-shrink: 0;
+}
+
+.ap-specimen-sigil-frame {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(140, 104, 50, 0.44);
+  background: radial-gradient(circle, rgba(255, 250, 240, 0.85) 0%, rgba(226, 212, 181, 0.55) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ap-specimen-title-group {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+}
+
+.ap-specimen-chapter-label {
+  font-family: var(--font-lapidary);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #7a571f;
+  overflow-wrap: anywhere;
+}
+
+.ap-specimen-heading {
+  font-family: var(--font-display);
+  font-size: clamp(1.32rem, 2vw, 1.56rem);
+  font-weight: 600;
+  line-height: 1.16;
+  color: #1f1914;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ap-specimen-meta-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.38rem;
+  min-width: 0;
+}
+
+.ap-specimen-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: 100%;
+  padding: 0.18rem 0.58rem;
+  border-radius: 999px;
+  border: 1px solid rgba(140, 104, 50, 0.32);
+  background: rgba(255, 250, 238, 0.62);
+  color: #4c3921;
+  font-size: 0.76rem;
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.ap-specimen-pill.is-emerald {
+  border-color: rgba(32, 74, 63, 0.34);
+  background: rgba(32, 74, 63, 0.1);
+  color: #1d4a3e;
+}
+
+.ap-specimen-excerpt-box {
+  position: relative;
+  padding-top: 0.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.54rem;
+}
+
+.ap-specimen-excerpt-heading {
+  font-family: var(--font-display);
+  font-size: 1.06rem;
+  font-weight: 600;
+  color: #3a2914;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Seamless alpha-masked ink dissolve into parchment — zero blur, zero color seam */
+.ap-specimen-sheet .ap-specimen-excerpt-copy {
+  position: relative;
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.58;
+  color: #2f261e;
+  max-width: none;
+  overflow-wrap: anywhere;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 62%, rgba(0, 0, 0, 0.22) 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 62%, rgba(0, 0, 0, 0.22) 100%);
+}
+
+.ap-specimen-quote {
+  margin: 0;
+  padding: 0.56rem 0.82rem;
+  border-left: 2px solid #8c6832;
+  background: rgba(140, 104, 50, 0.085);
+  border-radius: 0 6px 6px 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.99rem;
+  line-height: 1.4;
+  color: #4b3516;
+  overflow-wrap: anywhere;
+}
+
+.ap-specimen-outline-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.65rem 0 0;
+  border-top: 1px dashed rgba(140, 104, 50, 0.34);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.42rem 0.75rem;
+}
+
+.ap-specimen-outline-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.38rem;
+  min-width: 0;
+  font-size: 0.79rem;
+  line-height: 1.38;
+  color: #43372a;
+}
+
+.ap-specimen-outline-list li span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ap-specimen-outline-list li svg {
+  flex-shrink: 0;
+  margin-top: 0.14rem;
+  color: #204a3f;
+}
+
+.ap-specimen-colophon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding-top: 0.58rem;
+  border-top: 1px solid rgba(140, 104, 50, 0.28);
+  font-size: 0.77rem;
+  color: #6b522c;
+}
+
+.ap-specimen-colophon-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34rem;
+  min-width: 0;
+}
+
+.ap-specimen-colophon-rule {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.ap-specimen-tabs {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.ap-specimen-tabs.is-four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.ap-specimen-tabs.is-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.ap-specimen-tab {
+  appearance: none;
+  min-height: 46px;
+  padding: 0.48rem 0.65rem;
+  border-radius: 10px;
+  border: 1px solid rgba(217, 179, 114, 0.24);
+  background: rgba(8, 15, 13, 0.78);
+  color: var(--ivory-muted);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 500;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.08rem;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease, color 160ms ease;
+}
+
+.ap-specimen-tab:hover {
+  border-color: rgba(217, 179, 114, 0.52);
+  color: var(--ivory);
+}
+
+.ap-specimen-tab.is-active {
+  border-color: var(--gold);
+  background: rgba(217, 179, 114, 0.14);
+  color: var(--gold-bright);
+}
+
+.ap-specimen-tab-num {
+  font-family: var(--font-lapidary);
+  font-size: 0.67rem;
+  color: var(--gold);
+  letter-spacing: 0.04em;
+}
+
+.ap-specimen-tab-label {
+  line-height: 1.2;
+}
+
+/* ============================================================
+   Right Column: Unlocked Folio Chapters, Value Anchor & CTA
+   ============================================================ */
+
+.ap-dossier-offer-col {
+  display: flex;
+  flex-direction: column;
+  gap: 1.05rem;
+  min-width: 0;
+}
+
+/* Brass Segmented Edition Selector ($9.99 / $19.99 / $29.99) */
+.ap-tier-switcher {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.ap-tier-option {
+  appearance: none;
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  min-height: 88px;
+  padding: 0.7rem 0.72rem;
+  border-radius: 12px;
+  border: 1px solid rgba(217, 179, 114, 0.24);
+  background: rgba(7, 13, 11, 0.82);
+  color: var(--ivory-muted);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.38rem;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+}
+
+.ap-tier-option:hover {
+  border-color: rgba(217, 179, 114, 0.56);
+  color: var(--ivory);
+}
+
+.ap-tier-option.is-active {
+  border-color: rgba(242, 217, 162, 0.78);
+  background:
+    radial-gradient(ellipse 90% 80% at 50% 0%, rgba(217, 179, 114, 0.16) 0%, transparent 72%),
+    rgba(16, 28, 23, 0.94);
+  color: var(--ivory);
+  box-shadow: 0 12px 26px -12px rgba(0, 0, 0, 0.72);
+}
+
+.ap-tier-option.is-active.is-couples {
+  border-color: rgba(235, 139, 121, 0.72);
+  background:
+    radial-gradient(ellipse 90% 80% at 50% 0%, rgba(164, 42, 36, 0.24) 0%, transparent 72%),
+    rgba(17, 25, 22, 0.96);
+}
+
+.ap-tier-option-left {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  min-width: 0;
+}
+
+.ap-tier-option-right {
+  display: flex;
+  align-items: baseline;
+}
+
+.ap-tier-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.24rem 0.34rem;
+  min-height: 22px;
+  max-width: 100%;
+}
+
+.ap-tier-name {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ivory);
+  white-space: nowrap;
+}
+
+.ap-tier-pill {
+  font-size: 0.64rem;
+  font-weight: 600;
+  padding: 0.09rem 0.38rem;
+  border-radius: 999px;
+  background: rgba(106, 194, 168, 0.16);
+  color: #a8f0dc;
+  border: 1px solid rgba(106, 194, 168, 0.38);
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.ap-tier-pill.is-featured {
+  background: rgba(159, 37, 33, 0.88);
+  color: #fff4ea;
+  border-color: rgba(242, 152, 134, 0.5);
+}
+
+.ap-tier-pill.is-muted {
+  background: rgba(217, 179, 114, 0.1);
+  color: var(--ivory-muted);
+  border-color: rgba(217, 179, 114, 0.24);
+}
+
+.ap-tier-price-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.14rem 0.38rem;
+  max-width: 100%;
+}
+
+.ap-tier-price {
+  font-family: var(--font-display);
+  font-size: 1.54rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--gold-bright);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.ap-tier-strike {
+  font-family: var(--font-display);
+  font-size: 0.94rem;
+  color: var(--ivory-subtle);
+  text-decoration: line-through;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.ap-tier-sub {
+  font-size: 0.74rem;
+  line-height: 1.32;
+  color: var(--ivory-subtle);
+}
+
+/* Transparent Value Breakdown Card */
+.ap-value-ledger {
+  padding: 1.05rem 1.15rem;
+  border-radius: 12px;
+  border: 1px solid rgba(217, 179, 114, 0.28);
+  background: rgba(6, 12, 10, 0.78);
+  display: flex;
+  flex-direction: column;
+  gap: 0.76rem;
+}
+
+.ap-value-ledger-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.26rem;
+  padding-bottom: 0.68rem;
+  border-bottom: 1px solid rgba(217, 179, 114, 0.16);
+}
+
+.ap-value-ledger-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.32rem 0.75rem;
+}
+
+.ap-value-ledger-title {
+  font-family: var(--font-display);
+  font-size: 1.42rem;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--ivory);
+  margin: 0;
+  flex: 1 1 9.5rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ap-value-ledger-billing {
+  display: block;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--ivory-subtle);
+}
+
+.ap-value-price-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 0.2rem 0.55rem;
+  flex-shrink: 0;
+  max-width: 100%;
+}
+
+.ap-value-price-now {
+  font-family: var(--font-display);
+  font-size: 2.12rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--gold-bright);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.ap-value-anchor-note {
+  font-size: 0.84rem;
+  line-height: 1.48;
+  color: var(--emerald-glow);
+  padding: 0.5rem 0.74rem;
+  border-radius: 8px;
+  background: rgba(32, 74, 63, 0.22);
+  border: 1px solid rgba(106, 194, 168, 0.28);
+}
+
+.ap-value-chapters {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.52rem;
+}
+
+.ap-value-chapters li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.58rem;
+  font-size: 0.9rem;
+  line-height: 1.46;
+  color: var(--ivory);
+}
+
+.ap-value-chapters li svg {
+  flex-shrink: 0;
+  margin-top: 0.18rem;
+  color: var(--emerald-glow);
+}
+
+.ap-value-chapters strong {
+  color: var(--gold-bright);
+  font-weight: 600;
+}
+
+/* Primary CTA Block & Ergonomic Secondary Links */
+.ap-dossier-cta-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.62rem;
+}
+
+.ap-dossier-vitrine .ap-dossier-cta-stack .ap-unlock-trust {
+  width: 100%;
+  max-width: none;
+  justify-content: center;
+  margin: 0;
+  padding: 0.48rem 0.76rem;
+  font-size: 0.8rem;
+  border-color: rgba(217, 179, 114, 0.22);
+  background: rgba(217, 179, 114, 0.045);
+}
+
+.ap-dossier-cta-btn {
+  width: 100%;
+  min-height: 54px;
+  padding: 0.8rem 1.35rem;
+  border-radius: 24px;
+  font-size: 1.02rem;
+  line-height: 1.32;
+  justify-content: center;
+  text-align: center;
+  white-space: normal;
+}
+
+.ap-dossier-secondary-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 1.25rem;
+}
+
+.ap-dossier-vitrine .ap-dossier-quiet-link {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0.32rem 0;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--gold-bright);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: rgba(217, 179, 114, 0.44);
+  cursor: pointer;
+  transition: color 160ms ease, text-decoration-color 160ms ease;
+}
+
+.ap-dossier-vitrine .ap-dossier-quiet-link.is-muted {
+  color: var(--ivory-muted);
+  text-decoration-color: rgba(184, 176, 160, 0.36);
+}
+
+.ap-dossier-vitrine .ap-dossier-quiet-link:hover {
+  color: var(--ivory);
+  text-decoration-color: var(--gold-bright);
+}
+
+.ap-dossier-vitrine .ap-dossier-footnote {
+  font-size: 0.81rem;
+  line-height: 1.48;
+  color: var(--ivory-subtle);
+  margin: 0;
+  max-width: none;
+}
+
+/* ============================================================
+   HomePage Act V — Locked Chapter Parchment Specimen Inset
+   ============================================================ */
+
+.ap-toc-specimen {
+  min-width: 0;
+  max-width: 100%;
+  border-radius: 10px;
+  padding: 0.95rem 1.05rem;
+  background: linear-gradient(178deg, #f2ead8 0%, #e7dac0 100%);
+  color: #1f1914;
+  border: 1px solid rgba(154, 118, 52, 0.46);
+  box-shadow: inset 0 0 0 4px #ebe0ca, inset 0 0 0 5px rgba(140, 104, 50, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 0.62rem;
+}
+
+.ap-toc-specimen-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding-bottom: 0.42rem;
+  border-bottom: 1px solid rgba(140, 104, 50, 0.26);
+  font-size: 0.76rem;
+  color: #6d4f1d;
+}
+
+.ap-toc-specimen-sections {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+}
+
+.ap-toc-specimen-sections li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: #2f2316;
+}
+
+.ap-toc-specimen-copy {
+  position: relative;
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.52;
+  color: #3d3328;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 62%, rgba(0, 0, 0, 0.2) 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 62%, rgba(0, 0, 0, 0.2) 100%);
+}
+
+.ap-toc-specimen-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding-top: 0.52rem;
+  border-top: 1px solid rgba(140, 104, 50, 0.24);
+}
+
+.ap-toc-specimen-price {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #5c4119;
+}
+
+.ap-toc-body .ap-unlock-trust {
+  margin: 0;
+}
+
+/* ============================================================
+   Unobtrusive Mobile Quick-Jump Bar (<= 768px only)
+   ============================================================ */
+
+.ap-mobile-offer-bar {
+  display: none;
+}
+
+@media (max-width: 1120px) {
+  .ap-dossier-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .ap-dossier-vitrine {
+    padding: 1.15rem 1rem 1.3rem;
+    border-radius: 14px;
+  }
+
+  .ap-dossier-vitrine::before {
+    inset: 5px;
+    border-radius: 10px;
+  }
+
+  .ap-dossier-edition-spec {
+    align-self: flex-start;
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .ap-specimen-plate-wrap::after {
+    display: none;
+  }
+
+  .ap-specimen-outline-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ap-specimen-tabs.is-four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ap-specimen-tabs.is-three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.36rem;
+  }
+
+  .ap-specimen-tabs.is-three .ap-specimen-tab {
+    padding: 0.46rem 0.5rem;
+    font-size: 0.76rem;
+  }
+
+  .ap-tier-switcher {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.45rem;
+  }
+
+  .ap-tier-option {
+    min-height: 64px;
+    padding: 0.66rem 0.82rem;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+  }
+
+  .ap-tier-top {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 0.22rem 0.4rem;
+  }
+
+  .ap-tier-option-left {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    gap: 0.16rem;
+    min-width: 0;
+  }
+
+  .ap-tier-option-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .ap-tier-price-row {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.12rem;
+  }
+
+  .ap-tier-price {
+    font-size: 1.46rem;
+  }
+
+  .ap-tier-strike {
+    font-size: 0.84rem;
+    line-height: 1.05;
+  }
+
+  .ap-dossier-cta-btn {
+    padding: 0.76rem 0.9rem;
+    font-size: 0.92rem;
+  }
+
+  .ap-value-ledger-title {
+    font-size: 1.28rem;
+  }
+
+  .ap-value-price-now {
+    font-size: 1.85rem;
+  }
+
+  .ap-toc-specimen-head {
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+  }
+
+  .ap-dossier-secondary-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.15rem;
+  }
+
+  .ap-toc-specimen-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ap-toc-specimen-footer .ap-btn {
+    width: 100%;
+    min-height: 46px;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .ap-family-pass-cta {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ap-family-pass-cta .ap-btn {
+    width: 100%;
+  }
+
+  .ap-mobile-offer-bar {
+    position: fixed;
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+    z-index: 44;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.62rem 0.72rem 0.62rem 0.95rem;
+    border-radius: 14px;
+    border: 1px solid rgba(217, 179, 114, 0.56);
+    background: rgba(8, 15, 13, 0.96);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.88);
+  }
+
+  .ap-mobile-offer-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.06rem;
+    min-width: 0;
+  }
+
+  .ap-mobile-offer-title {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--ivory);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ap-mobile-offer-sub {
+    font-size: 0.75rem;
+    color: var(--gold-bright);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .ap-mobile-offer-btn {
+    flex-shrink: 0;
+    min-height: 44px;
+    padding: 0.5rem 0.95rem;
+    font-size: 0.84rem;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 440px) {
+  .ap-dossier-vitrine {
+    padding: 1rem 0.82rem 1.18rem;
+  }
+
+  .ap-value-ledger {
+    padding: 0.92rem 0.92rem;
+  }
+
+  .ap-value-ledger-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.34rem;
+  }
+
+  .ap-value-ledger-title {
+    flex: none;
+    width: 100%;
+    font-size: 1.24rem;
+  }
+
+  .ap-value-price-group {
+    justify-content: flex-start;
+  }
+
+  .ap-value-price-group .ap-price-anchor {
+    font-size: 1.06rem;
+  }
+
+  .ap-value-price-now {
+    font-size: 1.72rem;
+  }
+
+  .ap-toc-body {
+    padding: 0.65rem 0.62rem 0.82rem;
+  }
+
+  .ap-toc-specimen {
+    padding: 0.8rem 0.8rem;
+  }
+
+  .ap-dossier-vitrine .ap-dossier-cta-stack .ap-unlock-trust,
+  .ap-toc-body .ap-unlock-trust {
+    font-size: 0.7rem;
+    padding: 0.44rem 0.48rem;
+    gap: 0.3rem;
+    justify-content: center;
+    letter-spacing: 0.005em;
+  }
+}
+
+@media (max-width: 360px) {
+  .ap-tier-option {
+    padding: 0.6rem 0.68rem;
+    gap: 0.5rem;
+  }
+
+  .ap-tier-price {
+    font-size: 1.36rem;
+  }
+
+  .ap-tier-strike {
+    font-size: 0.8rem;
+  }
+
+  .ap-toc-specimen-head {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ap-specimen-tab,
+  .ap-tier-option,
+  .ap-dossier-quiet-link {
+    transition: none;
+  }
+}
+
+@media print {
+  .ap-dossier-vitrine,
+  .ap-mobile-offer-bar {
+    display: none !important;
+  }
+}
