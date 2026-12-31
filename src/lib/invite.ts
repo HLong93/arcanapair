@@ -1,5 +1,6 @@
 import type { InvitePayload, MatrixChart, MatrixVertices } from '../types/matrix';
 import { getVertices, isArcanaNumber } from './matrix';
+import { truncateGraphemes } from './text';
 
 export const INVITE_STORAGE_KEY = 'arcanapair_invites_v1';
 const INVITE_PREFIX = 'ap1';
@@ -96,9 +97,9 @@ function xorMask(data: Uint8Array, key: Uint8Array): Uint8Array {
 }
 
 function sanitizeInviteName(raw: string): string {
-  const trimmed = raw.trim().replace(/\s+/g, ' ');
+  const trimmed = truncateGraphemes(raw.replace(/\s+/g, ' '), MAX_NAME_LENGTH);
   if (!trimmed) return 'Partner';
-  return trimmed.slice(0, MAX_NAME_LENGTH);
+  return trimmed;
 }
 
 function writeLocalInvites(records: LocalInviteRecord[]): void {

@@ -754,8 +754,8 @@ export function MonographDossierPreview(props: MonographDossierPreviewProps) {
 
               <p className="ap-dossier-footnote">
                 {props.mode === 'forecast'
-                  ? 'One-time USD purchase. Birth dates stay strictly in your browser; confirm your birth year after unlock to render all 39 nodes and save an A4 PDF.'
-                  : 'One-time USD purchase. Instant browser print-to-PDF with zero account lock-in or recurring subscription.'}
+                  ? 'One-time USD purchase. Free forecasts need no sign-in; Google sign-in is used at checkout to link and restore your order. Birth dates stay in your browser, and after unlock you confirm your birth year locally to print or save an A4 PDF.'
+                  : 'One-time USD purchase — never a subscription. Google sign-in is used at checkout to link and restore your order; after purchase, your monograph renders and prints to A4 PDF locally in your browser.'}
               </p>
             </div>
           </div>

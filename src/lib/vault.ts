@@ -1,5 +1,6 @@
 import type { ArcanaNumber, BirthDateInput, SavedChartRecord } from '../types/matrix';
 import { formatBirthDateIso, isArcanaNumber, validateBirthDate } from './matrix';
+import { truncateGraphemes } from './text';
 
 export const VAULT_STORAGE_KEY = 'arcanapair_vault_v1';
 export const VAULT_MAX_RECORDS = 50;
@@ -36,7 +37,7 @@ function isValidTag(value: unknown): value is SavedChartRecord['tag'] {
 }
 
 function sanitizeName(raw: string, fallback: string): string {
-  const cleaned = raw.trim().replace(/\s+/g, ' ').slice(0, 60);
+  const cleaned = truncateGraphemes(raw.replace(/\s+/g, ' '), 60);
   return cleaned.length > 0 ? cleaned : fallback;
 }
 
@@ -106,7 +107,7 @@ export function listSavedCharts(): SavedChartRecord[] {
             year: item.birthDate.year,
             month: item.birthDate.month,
             day: item.birthDate.day,
-            ...(item.birthDate.label ? { label: String(item.birthDate.label).slice(0, 60) } : {}),
+            ...(item.birthDate.label ? { label: truncateGraphemes(String(item.birthDate.label), 60) } : {}),
           },
           createdAt: item.createdAt,
           updatedAt: item.updatedAt,

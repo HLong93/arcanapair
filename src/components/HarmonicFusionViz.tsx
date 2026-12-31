@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import type { MatrixChart } from '../types/matrix';
 import { ROMAN_NUMERALS, reduce22 } from '../lib/matrix';
+import { truncateGraphemes } from '../lib/text';
 import { COMPATIBILITY_DATA } from '../data/compatibility';
 import { describeKarmicTail } from '../data/karmicTails';
 import '../styles/interactive-acts.css';
@@ -189,8 +190,8 @@ export function HarmonicFusionViz({
   const centerB = partnerBChart.nodes.E.value;
   const directSumValue = reduce22(centerA + centerB);
 
-  const labelA = (partnerAChart.label || compatChart.partnerALabel || 'Partner A').slice(0, 16);
-  const labelB = (partnerBChart.label || compatChart.partnerBLabel || 'Partner B').slice(0, 16);
+  const labelA = truncateGraphemes(partnerAChart.label || compatChart.partnerALabel || 'Partner A', 16);
+  const labelB = truncateGraphemes(partnerBChart.label || compatChart.partnerBLabel || 'Partner B', 16);
 
   const ids = {
     copperRing: `ap-hf-copper-${uid}`,

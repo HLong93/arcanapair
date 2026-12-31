@@ -1,6 +1,7 @@
 import type { MatrixChart, NodeId } from '../types/matrix';
 import { ROMAN_NUMERALS } from './matrix';
 import { getArcana } from '../data/arcana';
+import { truncateGraphemes } from './text';
 import { describeKarmicTail } from '../data/karmicTails';
 import { COMPATIBILITY_DATA } from '../data/compatibility';
 
@@ -109,7 +110,7 @@ function resolveSafeSvgSubject(
 ): string {
   const explicit = (options?.displayName ?? '').trim();
   if (explicit) {
-    const trimmed = explicit.slice(0, 42);
+    const trimmed = truncateGraphemes(explicit, 42);
     return trimmed.toLowerCase() === 'preview plate' ? 'Preview Plate' : trimmed;
   }
   const chartLabel = (chart.label ?? '').trim();
@@ -120,7 +121,7 @@ function resolveSafeSvgSubject(
     fallback ?? (chart.kind === 'compatibility' ? 'Shared Matrix' : 'Destiny Matrix');
   const candidate =
     !chartLabel || (isRawDate && !options?.includeDateLabel) ? defaultTitle : chartLabel;
-  const trimmed = candidate.slice(0, 42);
+  const trimmed = truncateGraphemes(candidate, 42);
   return trimmed.toLowerCase() === 'preview plate' ? 'Preview Plate' : trimmed;
 }
 

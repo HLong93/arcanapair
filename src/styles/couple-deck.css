@@ -192,6 +192,16 @@
   }
 }
 
+@media (max-width: 380px) {
+  .ap-deck-stage {
+    overflow-x: clip;
+  }
+
+  .ap-deck-stack-zone {
+    max-width: calc(100% - 14px);
+  }
+}
+
 .ap-deck-under-card {
   position: absolute;
   inset: 0;

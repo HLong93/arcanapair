@@ -61,6 +61,14 @@ describe('checkout abstraction & privacy-safe analytics', () => {
     expect(SKU_CATALOG.family.anchorPriceUsd).toBe(49.95);
     expect(SKU_CATALOG.family.savingsLabel).toBe('Save $19.96');
     expect(SKU_CATALOG.family.badge).toBe('5-Chart Pass');
+
+    // Guard HLO-662 P1: SKU copy must not contradict pre-payment Google sign-in.
+    for (const def of Object.values(SKU_CATALOG)) {
+      const joined = [def.summary, def.billingNote, ...def.includes].join(' ').toLowerCase();
+      expect(joined).not.toContain('zero login wall');
+      expect(joined).not.toContain('no login wall');
+    }
+    expect(SKU_CATALOG.family.includes[4]).toContain('local browser print-to-PDF after unlock');
   });
 
   it('keeps Tab and Shift+Tab in Couples checkout instead of activating the background Family offer', () => {

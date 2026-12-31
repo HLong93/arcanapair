@@ -325,7 +325,7 @@ export default function ForecastPage({ onNavigate, onOpenCheckout }: ForecastPag
               <>
                 <p className="forecast-lead">Find your 2027 tarot card, a theme for each half of the year and three questions to take to your journal.</p>
                 <noscript>Enable JavaScript to calculate your card on this device, or follow the steps below.</noscript>
-                <form className="forecast-casting-form" onSubmit={calculate} autoComplete="off" noValidate data-clarity-mask="true" onInput={() => setError(null)}>
+                <form className="forecast-casting-form no-print" onSubmit={calculate} autoComplete="off" noValidate data-clarity-mask="true" onInput={() => setError(null)}>
                   <div className="forecast-fields">
                     <label>
                       <span>Birth month</span>
@@ -363,7 +363,7 @@ export default function ForecastPage({ onNavigate, onOpenCheckout }: ForecastPag
           </div>
         </section>
         {!reading && (
-          <div className="forecast-section">
+          <div className="forecast-section no-print">
             {collectorPreview}
           </div>
         )}

@@ -165,9 +165,12 @@ export function CheckoutModal({
           </div>
         )}
 
-        <p style={{fontSize:'0.85rem', color:'var(--ivory-muted)'}}>
-          This tab will keep your chart details for up to two hours to restore your report after checkout.
-          Waffo receives only the product selection. Sign in with Google before payment. <a href="/api/pay/account" style={{color:"inherit",textDecoration:"underline"}}>Google account and purchase recovery</a>
+        <p style={{ fontSize: '0.85rem', color: 'var(--ivory-muted)', lineHeight: 1.55 }}>
+          <strong style={{ color: 'var(--ivory)' }}>Before payment:</strong> Sign in with Google so your one-time purchase is linked to your account for recovery; Waffo receives only the product selection, never your birth dates.{' '}
+          <strong style={{ color: 'var(--ivory)' }}>After purchase:</strong> Your chart stays in this tab for up to two hours so your monograph opens immediately for local browser print-to-PDF with no extra download portal.{' '}
+          <a href="/api/pay/account" style={{ color: 'var(--gold-bright)', textDecoration: 'underline' }}>
+            Google account and purchase recovery
+          </a>
         </p>
         {billing.access.includes(sku) ? (
           <button type="button" className="ap-btn ap-btn-wax" onClick={() => onUnlocked(sku)}>View unlocked report</button>
@@ -182,11 +185,13 @@ export function CheckoutModal({
             {billing.opening ? 'Opening secure checkout…' : `Continue to Waffo for ${item.formattedPrice} — ${item.title}`}
           </button>
         ) : !import.meta.env.DEV ? (
-          <div role="status">
+          <div role="status" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             {billing.phase === 'loading' ? 'Checking your access…' : <>
               <p>Checkout is temporarily unavailable. Already paid? Check access here or contact {supportEmail} with your receipt.</p>
-              <button type="button" className="ap-btn ap-btn-brass" onClick={refreshBilling}>Check again</button>
-              <button type="button" className="ap-btn ap-btn-brass" onClick={onSelectSample}>Read sample</button>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
+                <button type="button" className="ap-btn ap-btn-brass" onClick={refreshBilling}>Check again</button>
+                <button type="button" className="ap-btn ap-btn-brass" onClick={onSelectSample}>Read sample</button>
+              </div>
             </>}
           </div>
         ) : isRedirect && targetUrl ? (

@@ -706,9 +706,12 @@
   width: 100%;
   min-height: 54px;
   padding: 0.8rem 1.35rem;
+  border-radius: 24px;
   font-size: 1.02rem;
+  line-height: 1.32;
   justify-content: center;
   text-align: center;
+  white-space: normal;
 }
 
 .ap-dossier-secondary-row {

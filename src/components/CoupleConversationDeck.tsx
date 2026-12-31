@@ -4,6 +4,7 @@ import { getArcana } from '../data/arcana';
 import { COMPATIBILITY_DATA } from '../data/compatibility';
 import { describeKarmicTail } from '../data/karmicTails';
 import { playCardFlip, playSwitchDetent } from '../lib/atelierAudio';
+import { truncateGraphemes } from '../lib/text';
 import type { MatrixChart } from '../types/matrix';
 import { WaxSealSvg } from './WaxSealSvg';
 import '../styles/couple-deck.css';
@@ -36,9 +37,7 @@ const DECK_CATEGORIES: ReadonlyArray<{ id: DeckCategory; label: string }> = [
 ];
 
 function clampCardLabel(raw: string, max = 16): string {
-  const clean = raw.trim();
-  if (clean.length <= max) return clean;
-  return `${clean.slice(0, max - 1).trimEnd()}…`;
+  return truncateGraphemes(raw, max, '…');
 }
 
 export function buildCoupleDeckCards(params: {
@@ -175,8 +174,18 @@ export function CoupleConversationDeck({
   const [savingPng, setSavingPng] = useState(false);
   const timerRef = useRef<number | null>(null);
   const copyTimerRef = useRef<number | null>(null);
+  const copyEpochRef = useRef(0);
   const reducedMotionRef = useRef(false);
   const filterTabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const clearCopiedFeedback = () => {
+    copyEpochRef.current += 1;
+    setCopied(false);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
+  };
 
   const handleCategoryKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const count = DECK_CATEGORIES.length;
@@ -221,11 +230,7 @@ export function CoupleConversationDeck({
 
   useEffect(() => {
     setActiveIndex(0);
-    setCopied(false);
-    if (copyTimerRef.current !== null) {
-      window.clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = null;
-    }
+    clearCopiedFeedback();
   }, [chartSignature, category]);
 
   useEffect(() => {
@@ -241,6 +246,7 @@ export function CoupleConversationDeck({
   const stepCard = (direction: 'next' | 'prev') => {
     if (dealDir !== null || cards.length <= 1) return;
     playCardFlip();
+    clearCopiedFeedback();
 
     const applyNext = () => {
       setActiveIndex((prev) =>
@@ -268,15 +274,19 @@ export function CoupleConversationDeck({
       : compatChart.label;
 
   const handleCopyPrompt = async () => {
+    const epoch = copyEpochRef.current;
     const text = `“${currentCard.prompt}” — via ArcanaPair`;
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(text);
       }
+      if (copyEpochRef.current !== epoch) return;
       playSwitchDetent();
       setCopied(true);
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = window.setTimeout(() => setCopied(false), 2200);
+      copyTimerRef.current = window.setTimeout(() => {
+        if (copyEpochRef.current === epoch) setCopied(false);
+      }, 2200);
     } catch {
       // Ignore clipboard permission denials quietly.
     }
