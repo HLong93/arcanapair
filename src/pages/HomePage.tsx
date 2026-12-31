@@ -70,6 +70,7 @@ import { MobileCastingBar } from '../components/MobileCastingBar';
 import { SAMPLE_PAIR, sameDate, SmartDateBar, clampInt } from '../components/DateInstrument';
 import { SamplePairButton } from '../components/SamplePairButton';
 import { WaxSealSvg } from '../components/WaxSealSvg';
+import { EmailSummaryCard } from '../components/EmailSummaryCard';
 import type { AppRoute } from '../components/Header';
 import { LOVE_LINE_PATH } from '../lib/routes';
 import { LanguageBar } from '../components/LanguageBar';
@@ -2291,6 +2292,43 @@ export function HomePage({
               })}
             </div>
           </aside>
+          {/* Compliant First-Party Email Summary Capture (Non-PII archetype highlights only) */}
+          <div style={{ marginTop: '2.2rem' }}>
+            <EmailSummaryCard
+              mode={displayedChart.kind === 'compatibility' ? 'pair' : 'solo'}
+              coreArcana={displayedChart.nodes.E.value}
+              coreRoman={coreEntry.roman}
+              coreTitle={coreEntry.title}
+              karmicTailKey={displayedChart.karmicTail.key}
+              karmicTailTitle={
+                describeKarmicTail(
+                  displayedChart.karmicTail.inner,
+                  displayedChart.karmicTail.middle,
+                  displayedChart.karmicTail.outer,
+                ).title
+              }
+              sharedCenter={
+                displayedChart.kind === 'compatibility' ? displayedChart.nodes.E.value : undefined
+              }
+              sharedUnionTitle={
+                displayedChart.kind === 'compatibility'
+                  ? COMPATIBILITY_DATA[displayedChart.nodes.E.value].unionTitle
+                  : undefined
+              }
+              talentsTriad={[
+                displayedChart.nodes.B.value,
+                displayedChart.nodes.B1.value,
+                displayedChart.nodes.B2.value,
+              ]}
+              moneyLoveBridge={[
+                displayedChart.nodes.L.value,
+                displayedChart.nodes.M.value,
+                displayedChart.nodes.K.value,
+              ]}
+              personalYearArcana={personalYear2026.personalYearArcana}
+              summaryNote={firstSentence(personalDossier.maskVsCore.headline)}
+            />
+          </div>
         </div>
       </section>
 

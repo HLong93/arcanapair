@@ -5241,3 +5241,170 @@ body:not(:has(> aside[aria-label='Optional analytics']:first-child)) .ap-paid-ac
   .ap-certificate h2 { font-size:26pt !important; }
   .ap-certificate { margin:10mm 0; padding:15mm; }
 }
+
+/* ============================================================
+   First-Party Destiny Matrix Email Summary Card
+   ============================================================ */
+
+.ap-email-summary-card {
+  padding: clamp(1.35rem, 2.8vw, 2.1rem);
+}
+
+.ap-email-summary-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: clamp(1.25rem, 3vw, 2.4rem);
+  align-items: start;
+}
+
+.ap-email-summary-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.ap-email-summary-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: clamp(1.42rem, 2.1vw, 1.85rem);
+  color: var(--ivory);
+}
+
+.ap-email-summary-lead {
+  font-size: 0.94rem;
+  color: var(--ivory-muted);
+  line-height: 1.62;
+  max-width: 52ch;
+}
+
+.ap-email-summary-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 0.25rem;
+}
+
+.ap-email-summary-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  padding: 0.36rem 0.72rem;
+  border-radius: 999px;
+  border: 1px solid var(--gold-hairline);
+  background: rgba(6, 12, 10, 0.76);
+  font-size: 0.8rem;
+  color: var(--ivory-muted);
+}
+
+.ap-email-summary-chip strong {
+  color: var(--gold-bright);
+  font-weight: 500;
+}
+
+.ap-email-summary-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.ap-email-summary-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+}
+
+.ap-email-summary-label {
+  font-size: 0.82rem;
+  color: var(--ivory-muted);
+}
+
+.ap-email-summary-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.62rem 0.85rem;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--gold-hairline-strong);
+  background: var(--obsidian-well);
+  color: var(--ivory);
+  font-size: 0.95rem;
+  box-shadow: var(--shadow-well);
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.ap-email-summary-input::placeholder {
+  color: var(--ivory-subtle);
+}
+
+.ap-email-summary-input:focus {
+  outline: none;
+  border-color: var(--gold-bright);
+}
+
+.ap-email-summary-hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ap-email-summary-optin {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  font-size: 0.84rem;
+  line-height: 1.48;
+  color: var(--ivory-muted);
+  cursor: pointer;
+}
+
+.ap-email-summary-optin input {
+  margin-top: 0.2rem;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--gold);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.ap-email-summary-submit {
+  width: 100%;
+  justify-content: center;
+  min-height: 44px;
+}
+
+.ap-email-summary-status {
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.ap-email-summary-status.is-ok {
+  color: var(--emerald-glow);
+}
+
+.ap-email-summary-status.is-error {
+  color: var(--copper-glow);
+}
+
+.ap-email-summary-privacy {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  font-size: 0.78rem;
+  line-height: 1.48;
+  color: var(--ivory-subtle);
+}
+
+.ap-email-summary-privacy svg {
+  flex-shrink: 0;
+  margin-top: 0.14rem;
+}
+
+@media (max-width: 820px) {
+  .ap-email-summary-grid {
+    grid-template-columns: 1fr;
+  }
+}
