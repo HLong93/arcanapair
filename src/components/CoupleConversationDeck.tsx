@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
 import { getArcana } from '../data/arcana';
 import { COMPATIBILITY_DATA } from '../data/compatibility';
 import { describeKarmicTail } from '../data/karmicTails';
@@ -34,6 +35,12 @@ const DECK_CATEGORIES: ReadonlyArray<{ id: DeckCategory; label: string }> = [
   { id: 'karmic', label: 'Karmic Growth' },
 ];
 
+function clampCardLabel(raw: string, max = 16): string {
+  const clean = raw.trim();
+  if (clean.length <= max) return clean;
+  return `${clean.slice(0, max - 1).trimEnd()}…`;
+}
+
 export function buildCoupleDeckCards(params: {
   compatChart: MatrixChart;
   partnerAChart?: MatrixChart;
@@ -42,8 +49,8 @@ export function buildCoupleDeckCards(params: {
   partnerBLabel?: string;
 }): CoupleDeckCard[] {
   const { compatChart, partnerAChart, partnerBChart } = params;
-  const labelA = params.partnerALabel?.trim() || compatChart.partnerALabel || partnerAChart?.label || 'Partner A';
-  const labelB = params.partnerBLabel?.trim() || compatChart.partnerBLabel || partnerBChart?.label || 'Partner B';
+  const labelA = clampCardLabel(params.partnerALabel?.trim() || compatChart.partnerALabel || partnerAChart?.label || 'Partner A');
+  const labelB = clampCardLabel(params.partnerBLabel?.trim() || compatChart.partnerBLabel || partnerBChart?.label || 'Partner B');
 
   const centerNum = compatChart.nodes.E.value;
   const centerEntry = getArcana(centerNum);
@@ -169,6 +176,29 @@ export function CoupleConversationDeck({
   const timerRef = useRef<number | null>(null);
   const copyTimerRef = useRef<number | null>(null);
   const reducedMotionRef = useRef(false);
+  const filterTabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const handleCategoryKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const count = DECK_CATEGORIES.length;
+    let nextIndex: number | null = null;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+      nextIndex = (index + 1) % count;
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      nextIndex = (index - 1 + count) % count;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = count - 1;
+    }
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const nextCat = DECK_CATEGORIES[nextIndex].id;
+    if (category !== nextCat) {
+      playSwitchDetent();
+      setCategory(nextCat);
+    }
+    filterTabRefs.current[nextIndex]?.focus();
+  };
 
   const allCards = useMemo(
     () =>
@@ -187,10 +217,15 @@ export function CoupleConversationDeck({
     [allCards, category]
   );
 
-  const chartSignature = `${compatChart.nodes.E.value}-${compatChart.karmicTail.key}-${compatChart.nodes.M.value}-${partnerALabel ?? ''}-${partnerBLabel ?? ''}`;
+  const chartSignature = `${compatChart.nodes.A.value}-${compatChart.nodes.C.value}-${compatChart.nodes.E.value}-${compatChart.nodes.L.value}-${compatChart.nodes.K.value}-${compatChart.nodes.M.value}-${compatChart.karmicTail.key}-${partnerAChart?.nodes.E.value ?? ''}-${partnerBChart?.nodes.E.value ?? ''}-${partnerALabel ?? ''}-${partnerBLabel ?? ''}`;
 
   useEffect(() => {
     setActiveIndex(0);
+    setCopied(false);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
   }, [chartSignature, category]);
 
   useEffect(() => {
@@ -274,13 +309,18 @@ export function CoupleConversationDeck({
     >
       {/* Category Filter Pills */}
       <div className="ap-deck-filters" role="tablist" aria-label="Filter couple reflection prompts">
-        {DECK_CATEGORIES.map((cat) => (
+        {DECK_CATEGORIES.map((cat, idx) => (
           <button
             key={cat.id}
+            ref={(el) => {
+              filterTabRefs.current[idx] = el;
+            }}
             type="button"
             role="tab"
+            tabIndex={category === cat.id ? 0 : -1}
             aria-selected={category === cat.id}
             className={category === cat.id ? 'ap-deck-filter-chip is-active' : 'ap-deck-filter-chip'}
+            onKeyDown={(event) => handleCategoryKeyDown(event, idx)}
             onClick={() => {
               if (category !== cat.id) {
                 playSwitchDetent();

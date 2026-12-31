@@ -67,17 +67,19 @@ export function CheckoutModal({
   return (
     <>
         <div className="ap-dialog-head">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
-            {isCouples ? (
-              <WaxSealSvg size={54} variant="crimson" monogram="II" />
-            ) : isFamily ? (
-              <WaxSealSvg size={54} variant="copper" monogram="V" />
-            ) : (
-              <div className="ap-drawer-sigil" style={{ width: 52, height: 52 }} aria-hidden="true">
-                <ArcanaSigil number={4} size={32} tone="brass" decorative />
-              </div>
-            )}
-            <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem', minWidth: 0, flex: '1 1 auto' }}>
+            <div style={{ flexShrink: 0 }}>
+              {isCouples ? (
+                <WaxSealSvg size={54} variant="crimson" monogram="II" />
+              ) : isFamily ? (
+                <WaxSealSvg size={54} variant="copper" monogram="V" />
+              ) : (
+                <div className="ap-drawer-sigil" style={{ width: 52, height: 52 }} aria-hidden="true">
+                  <ArcanaSigil number={4} size={32} tone="brass" decorative />
+                </div>
+              )}
+            </div>
+            <div style={{ minWidth: 0 }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.45rem', marginBottom: '0.18rem' }}>
                 {item.badge && (
                   <span className="ap-edition-badge-crimson">{item.badge}</span>
@@ -86,10 +88,10 @@ export function CheckoutModal({
                   <span className="ap-edition-badge-save">{item.savingsLabel}</span>
                 )}
               </div>
-              <h2 id="checkout-modal-title" style={{ fontSize: '1.72rem', color: 'var(--ivory)' }}>
+              <h2 id="checkout-modal-title" style={{ fontSize: '1.72rem', color: 'var(--ivory)', overflowWrap: 'anywhere' }}>
                 {item.title}
               </h2>
-              <p style={{ fontSize: '0.9rem', marginTop: '0.14rem' }}>
+              <p style={{ fontSize: '0.9rem', marginTop: '0.14rem', overflowWrap: 'anywhere' }}>
                 {contextLabel ? `Prepared for ${contextLabel}` : 'Complete archival print-ready monograph edition'}
               </p>
             </div>

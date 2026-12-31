@@ -190,12 +190,20 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
   const navigate = useCallback((path: AppRoute | string) => {
     const resolved = resolveRoute(path);
     if (!resolved) return;
-    if (window.location.pathname !== resolved) {
-      window.history.pushState({}, '', resolved);
+    const hashIdx = path.indexOf('#');
+    const hash = hashIdx >= 0 ? path.slice(hashIdx) : '';
+    const nextUrl = resolved + hash;
+    if (window.location.pathname + window.location.hash !== nextUrl) {
+      window.history.pushState({}, '', nextUrl);
     }
     setRoute(resolved);
     setDrawerTarget(null);
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    const target = hash ? document.getElementById(hash.slice(1)) : null;
+    if (target) {
+      target.scrollIntoView({ behavior: 'instant', block: 'start' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
   }, [setRoute]);
 
   const handleDismissInvite = useCallback(() => {
@@ -335,7 +343,12 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
 
         {route !== '/' && (
           <RouteContent>
-            {route === FORECAST_PATH && <ForecastPage />}
+            {route === FORECAST_PATH && (
+              <ForecastPage
+                onNavigate={navigate}
+                onOpenCheckout={openEdition}
+              />
+            )}
             {route === '/help/' && <HelpPage />}
             {route === '/for-couples/' && <ForCouplesPage />}
             {route === '/compatibility' && (

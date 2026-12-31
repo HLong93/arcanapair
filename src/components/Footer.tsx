@@ -4,7 +4,7 @@ import { useFunnel } from './useFunnel';
 import { FooterLanguages } from './LanguageLinks';
 
 export interface FooterProps {
-  onNavigate: (path: AppRoute) => void;
+  onNavigate: (path: AppRoute | `${AppRoute}#${string}`) => void;
   isHome?: boolean;
 }
 
@@ -15,12 +15,7 @@ export function Footer({ onNavigate, isHome = false }: FooterProps) {
 
   const go = (event: React.MouseEvent<HTMLAnchorElement>, path: AppRoute, hash?: string) => {
     event.preventDefault();
-    onNavigate(path);
-    if (hash) {
-      window.setTimeout(() => {
-        document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' });
-      }, 60);
-    }
+    onNavigate(hash ? `${path}#${hash}` : path);
   };
 
   return (
