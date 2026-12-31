@@ -211,6 +211,9 @@ export interface SmartDateBarProps {
   compact?: boolean;
   popoverPlacement?: 'top' | 'bottom';
   onCommitComplete?: () => void;
+  /** Preserve impossible dates for explicit validation instead of silently clamping them. */
+  strictCalendar?: boolean;
+  onInvalidPaste?: () => void;
 }
 
 export function SmartDateBar({
@@ -223,6 +226,8 @@ export function SmartDateBar({
   compact = false,
   popoverPlacement = 'bottom',
   onCommitComplete,
+  strictCalendar = false,
+  onInvalidPaste,
 }: SmartDateBarProps) {
   const [monthOpen, setMonthOpen] = useState(false);
   const [monthDraft, setMonthDraft] = useState<string | null>(null);
@@ -256,7 +261,15 @@ export function SmartDateBar({
   const handlePaste = (event: ReactClipboardEvent<HTMLInputElement>) => {
     const pasted = event.clipboardData?.getData('text') ?? '';
     const parsed = parsePastedBirthDate(pasted);
-    if (!parsed) return;
+    if (!parsed) {
+      if (strictCalendar && onInvalidPaste && /[-/.]|\s/.test(pasted.trim())) {
+        event.preventDefault();
+        setMonthDraft(null);
+        setMonthOpen(false);
+        onInvalidPaste();
+      }
+      return;
+    }
     event.preventDefault();
     playPlateReveal();
     setMonthDraft(null);
@@ -289,7 +302,7 @@ export function SmartDateBar({
     onChange({
       ...fields,
       month: String(nextMonth),
-      day: curDay > maxDay ? String(maxDay) : fields.day,
+      day: !strictCalendar && curDay > maxDay ? String(maxDay) : fields.day,
     });
   };
 
@@ -302,7 +315,7 @@ export function SmartDateBar({
     onChange({
       ...fields,
       year: String(nextYear),
-      day: curDay > maxDay ? String(maxDay) : fields.day,
+      day: !strictCalendar && curDay > maxDay ? String(maxDay) : fields.day,
     });
   };
 
@@ -316,7 +329,7 @@ export function SmartDateBar({
     onChange({
       ...fields,
       month: String(num),
-      day: curDay > maxDay ? String(maxDay) : fields.day,
+      day: !strictCalendar && curDay > maxDay ? String(maxDay) : fields.day,
     });
     if (advanceToYear) {
       window.setTimeout(() => {
@@ -326,7 +339,7 @@ export function SmartDateBar({
     }
   };
 
-  const monthDisplayValue = monthDraft !== null ? monthDraft : compact ? currentMonth.short : currentMonth.name;
+  const monthDisplayValue = monthDraft !== null ? monthDraft : strictCalendar && !fields.month ? '' : compact ? currentMonth.short : currentMonth.name;
 
   return (
     <div ref={wrapRef} className="ap-smart-date-wrap">
@@ -377,6 +390,7 @@ export function SmartDateBar({
             aria-autocomplete="list"
             className={compact ? 'ap-smart-month-input is-compact' : 'ap-smart-month-input'}
             value={monthDisplayValue}
+            placeholder={strictCalendar ? 'MM' : undefined}
             onFocus={(e) => {
               e.currentTarget.select();
               setMonthOpen(true);
@@ -389,6 +403,7 @@ export function SmartDateBar({
               const raw = e.target.value;
               setMonthDraft(raw);
               const matched = matchMonthQuery(raw);
+              if (strictCalendar && !matched) onChange({ ...fields, month: '' });
               if (matched) {
                 const yearNum = Number(fields.year) || 1988;
                 const maxDay = daysInMonth(yearNum, matched);
@@ -396,7 +411,7 @@ export function SmartDateBar({
                 onChange({
                   ...fields,
                   month: String(matched),
-                  day: curDay > maxDay ? String(maxDay) : fields.day,
+                  day: !strictCalendar && curDay > maxDay ? String(maxDay) : fields.day,
                 });
                 const trimmed = raw.trim();
                 const isCompleteNumeric = /^\d{2}$/.test(trimmed) || (/^[2-9]$/.test(trimmed) && trimmed.length === 1);
