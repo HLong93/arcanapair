@@ -8,8 +8,10 @@ import './styles/costar-comparison.css';
 import './styles/guides.css';
 import App from './App';
 import { initializeAnalytics } from './lib/analytics';
+import { installErrorTelemetry } from './lib/telemetry';
 
 initializeAnalytics();
+installErrorTelemetry();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
