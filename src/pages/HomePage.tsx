@@ -1,6 +1,7 @@
 import {useBilling, refreshBilling} from '../billing';
 import {loadFolio, type FolioDraft, type OpenEdition} from '../lib/folio';
 import {forgetDraft, updateDraft} from '../lib/handoff';
+import { clearMoneyLineHandoff, peekMoneyLineHandoff } from '../lib/moneyLineHandoff';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
@@ -278,11 +279,19 @@ export function HomePage({
   const activeInvite: InvitePayload | null =
     inviteState.status === 'valid' ? inviteState.payload : null;
 
-  const [draft] = useState(() => activeInvite ? null : loadFolio());
+  const [moneyLineDate] = useState(() => activeInvite ? null : peekMoneyLineHandoff());
+  const initialVaultLoad = useRef(externalVaultLoad);
+  const initialPairNonce = useRef(pairModeNonce);
+  useEffect(() => {
+    if (moneyLineDate) clearMoneyLineHandoff();
+  }, [moneyLineDate]);
+  const [draft] = useState(() => activeInvite || moneyLineDate ? null : loadFolio());
   const [persistDraft, setPersistDraft] = useState(!!draft);
   const [view, setView] = useState<FolioDraft['view']>(draft?.view ?? 'personal');
   const [mode, setMode] = useState<'solo' | 'pair'>(draft?.dateB || draft?.view === 'couples' ? 'pair' : 'solo');
-  const [dateA, setDateA] = useState<DateFields>(draft?.dateA ?? DEFAULT_SOLO);
+  const [dateA, setDateA] = useState<DateFields>(() => moneyLineDate ? {
+    name: '', day: String(moneyLineDate.day), month: String(moneyLineDate.month), year: String(moneyLineDate.year),
+  } : draft?.dateA ?? DEFAULT_SOLO);
   const [dateB, setDateB] = useState<DateFields>(draft?.dateB ?? DEFAULT_PARTNER_B);
   const [confirmedB, setConfirmedB] = useState(!!draft?.confirmedB);
   const [inviteDate, setInviteDate] = useState<DateFields>({
@@ -291,7 +300,7 @@ export function HomePage({
     month: '11',
     year: '1991',
   });
-  const [hasEditedA, setHasEditedA] = useState(!!draft?.confirmedA);
+  const [hasEditedA, setHasEditedA] = useState(!!moneyLineDate || !!draft?.confirmedA);
   const [soloBridgeDismissed, setSoloBridgeDismissed] = useState(false);
   const [editingPlacardName, setEditingPlacardName] = useState(false);
   const [justSavedToast, setJustSavedToast] = useState<string | null>(null);
@@ -300,9 +309,9 @@ export function HomePage({
   const editingSamplePair = useRef(hasUnconfirmedSample(draft));
   const [hasSubmittedInvite, setHasSubmittedInvite] = useState(false);
   const [pairPlateTab, setPairPlateTab] = useState<'pair' | 'A' | 'B'>('pair');
-  const [activeZone, setActiveZone] = useState<OrreryZone>('all');
+  const [activeZone, setActiveZone] = useState<OrreryZone>(moneyLineDate ? 'love_money' : 'all');
   const [orreryVariant, setOrreryVariant] = useState<OrreryVariant>('orrery');
-  const [activeSpread, setActiveSpread] = useState<SpreadKey>('karmic');
+  const [activeSpread, setActiveSpread] = useState<SpreadKey>(moneyLineDate ? 'bridge' : 'karmic');
   const [pairLens, setPairLens] = useState<HarmonicLens>('shared');
   const [activeCycleIdx, setActiveCycleIdx] = useState(3);
   const [selectedMeridianIdx, setSelectedMeridianIdx] = useState(3);
@@ -336,7 +345,7 @@ export function HomePage({
 
   // Load chart(s) from Saved Charts Vault drawer
   useEffect(() => {
-    if (!externalVaultLoad) return;
+    if (!externalVaultLoad || (moneyLineDate && externalVaultLoad === initialVaultLoad.current)) return;
     pendingCalculation.current = null;
     editingSamplePair.current = hasUnconfirmedSample(externalVaultLoad.folio);
     setDateA(externalVaultLoad.dateA);
@@ -354,7 +363,7 @@ export function HomePage({
       setPairPlateTab('pair');
     }
     setPulseNonce((n) => n + 1);
-  }, [externalVaultLoad]);
+  }, [externalVaultLoad, moneyLineDate]);
 
   // Scroll-choreographed entrances for Act II & Act III
   useEffect(() => {
@@ -438,12 +447,12 @@ export function HomePage({
   }, []);
 
   useEffect(() => {
-    if (pairModeNonce > 0) {
+    if (pairModeNonce > 0 && (!moneyLineDate || pairModeNonce !== initialPairNonce.current)) {
       setMode('pair');
       setPairPlateTab('pair');
       setPulseNonce((n) => n + 1);
     }
-  }, [pairModeNonce]);
+  }, [pairModeNonce, moneyLineDate]);
 
   const parsedA = useMemo(() => parseFields(dateA), [dateA]);
   const parsedB = useMemo(() => parseFields(dateB), [dateB]);
@@ -1148,7 +1157,7 @@ export function HomePage({
         : `Rule v1.1 (39 Nodes) — ${displayedChart.birthDateSummary ?? displayedChart.label}`;
 
   return (
-    <div className="ap-v3-world">
+    <div className="ap-v3-world" data-clarity-mask={moneyLineDate ? 'true' : undefined}>
       {(billing.returning || billing.phase === 'failed' || isPersonalUnlocked ||
         ['unknown','refunded','expired'].includes(billing.receiptStatus ?? '')) && (
         <aside className="ap-paid-access no-print" role="status">
@@ -1397,7 +1406,9 @@ export function HomePage({
 
           <span className="ap-hero-subcaption tabular">{heroSubtitleLine}</span>
           {mode === 'solo' && !isAwaitingUnseal && (
-            <p className="ap-date-hint">Edit the sample birth date to calculate your own chart.</p>
+            <p className="ap-date-hint">{moneyLineDate && hasEditedA
+              ? `Money line (M, K, C2): ${displayedChart.moneyLine.join(' — ')}`
+              : 'Edit the sample birth date to calculate your own chart.'}</p>
           )}
 
           {!isAwaitingUnseal && (

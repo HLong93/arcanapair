@@ -1,0 +1,166 @@
+.ap-money-line .ap-editorial-shell {
+  max-width: 70rem;
+  color: var(--ivory);
+}
+
+.ap-money-line .ap-money-intro,
+.ap-money-line .ap-money-guide,
+.ap-money-line .ap-money-proof {
+  max-width: 46rem;
+}
+
+.ap-money-line h1 {
+  font-size: clamp(2rem, 4.5vw, 3.6rem);
+  line-height: 1.07;
+  margin-bottom: 0.65rem;
+}
+
+.ap-money-line h2 {
+  font-size: clamp(1.65rem, 3vw, 2.25rem);
+  line-height: 1.16;
+  margin-bottom: 0.65rem;
+}
+
+.ap-money-intro p,
+.ap-money-summary p,
+.ap-money-proof p,
+.ap-money-guide p,
+.ap-money-plate figcaption {
+  color: var(--ivory-muted);
+  line-height: 1.6;
+}
+
+.ap-money-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.8rem 1.25rem;
+  margin: 1.2rem 0 0.8rem;
+}
+
+.ap-money-form > div {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ap-money-label {
+  color: var(--gold-bright);
+  margin-bottom: 0.4rem;
+}
+
+.ap-money-form .ap-smart-date-wrap {
+  position: relative;
+  max-width: 100%;
+}
+
+.ap-money-form .ap-smart-date-pill {
+  max-width: 100%;
+}
+
+.ap-money-line .ap-money-privacy {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--emerald-glow);
+  font-size: 0.9rem;
+}
+
+.ap-money-line .ap-money-note,
+.ap-money-plate figcaption {
+  max-width: 72ch;
+  margin-top: 0.65rem;
+  font-size: 0.9rem;
+  color: var(--ivory-muted);
+  line-height: 1.55;
+}
+
+.ap-money-results,
+.ap-money-guide,
+.ap-money-proof {
+  border-top: 1px solid rgba(217, 179, 114, 0.24);
+  margin-top: 2rem;
+  padding-top: 1.65rem;
+}
+
+.ap-money-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: 2rem;
+}
+
+.ap-money-positions {
+  display: grid;
+  gap: 0.55rem;
+  margin: 1rem 0;
+}
+
+.ap-money-positions .ap-proof-plaque {
+  display: grid;
+  width: 100%;
+  gap: 0.25rem;
+  text-align: left;
+  color: var(--ivory);
+  line-height: 1.4;
+}
+
+.ap-money-positions strong,
+.ap-money-summary h2 span {
+  color: var(--gold-bright);
+}
+
+.ap-money-positions button[aria-pressed='true'] {
+  border-color: var(--gold);
+}
+
+.ap-money-plate {
+  margin: 0;
+  min-width: 0;
+}
+
+.ap-money-plate .ap-plate-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.ap-money-proof ol {
+  padding-left: 1.5rem;
+  margin: 1rem 0;
+}
+
+.ap-money-proof li {
+  padding: 0.65rem 0;
+  overflow-wrap: anywhere;
+}
+
+.ap-money-guide p {
+  margin-bottom: 0.8rem;
+}
+
+@media (max-width: 760px) {
+  .ap-money-line.ap-page-stage {
+    padding-top: 1.4rem;
+  }
+
+  .ap-money-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .ap-money-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    margin-top: 0.85rem;
+  }
+
+  .ap-money-form .ap-dock-popover {
+    max-width: calc(100vw - 2rem);
+  }
+
+  .ap-money-line .ap-hairline-link {
+    white-space: normal;
+    text-align: left;
+  }
+}
