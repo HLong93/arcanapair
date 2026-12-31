@@ -3,7 +3,7 @@ import { FORECAST_FAQ, FORECAST_PATH } from '../data/forecast';
 import { comparisonFaq, comparisonHeadline } from '../data/costarComparison';
 import { couplesFaq, helpArticles } from '../data/faq';
 import { landingMeta, landings } from '../i18n/landings';
-import { homeLanguage, homePaths, resolveRoute, type HomeLanguage } from './routes';
+import { homeLanguage, homePaths, LOVE_LINE_PATH, resolveRoute, type HomeLanguage } from './routes';
 
 export const SITE_ORIGIN = 'https://arcanapair.com';
 export const SITE_NAME = 'ArcanaPair';
@@ -324,6 +324,28 @@ function englishSeo(path: string): RouteSeoMeta {
             { name: 'ArcanaPair', path: '/' },
             { name: 'Compatibility Calculator', path: '/compatibility' },
           ]),
+        ],
+      };
+    }
+
+    case LOVE_LINE_PATH: {
+      const canonical = SITE_ORIGIN + path;
+      const name = 'Destiny Matrix Love Line Calculator';
+      const title = `${name} | ArcanaPair`;
+      const description = 'Use one birth date to find the three love line numbers in your personal Destiny Matrix. Follow each calculation step by step for reflection, not a compatibility score.';
+      return {
+        path, canonical, title, description,
+        ogTitle: title, ogDescription: description, ogImage: DEFAULT_OG_IMAGE,
+        jsonLd: [
+          buildWebAppSchema({
+            type: 'SoftwareApplication', name, url: canonical, description,
+            featureList: [
+              'Personal chart calculated locally from one birth date',
+              'Three love line positions highlighted on the Destiny Matrix',
+              'Step-by-step arithmetic and number reductions',
+            ],
+          }),
+          buildBreadcrumbs([{ name: SITE_NAME, path: '/' }, { name, path }]),
         ],
       };
     }
