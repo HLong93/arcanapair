@@ -16,7 +16,7 @@ export const KARMIC_FAQ = [
   },
   {
     q: 'Can I look up a karmic tail without a birth date?',
-    a: 'Yes. Choose “I know my numbers” and enter the three numbers in order, or browse all 26 solo patterns below. The calculator works in your browser and does not send or save your birth date.',
+    a: 'Yes. Choose “Enter three numbers” and enter your three numbers in order (for example 12-16-4 or 12 16 4), or browse all 26 solo patterns below. Everything runs in your browser and never sends or saves your numbers or birth date.',
   },
   {
     q: 'Does my karmic tail predict a relationship outcome?',
@@ -330,9 +330,9 @@ function englishSeo(path: string): RouteSeoMeta {
 
     case '/karmic-tail': {
       const canonical = `${SITE_ORIGIN}/karmic-tail`;
-      const title = 'Karmic Tail Calculator: Decode Your 3 Numbers | ArcanaPair';
+      const title = 'Karmic Tail Calculator & 3-Number Lookup | ArcanaPair';
       const description =
-        'Decode your three Destiny Matrix karmic tail numbers from a birth date or look up a known code. Explore 26 meanings, reflection questions and free practices.';
+        'Use this karmic tail calculator by numbers or birth date to look up all 26 Destiny Matrix codes, ordered arcana meanings, reflection questions, and free practices.';
       return {
         path: '/karmic-tail',
         title,
@@ -344,7 +344,7 @@ function englishSeo(path: string): RouteSeoMeta {
         jsonLd: [
           buildWebAppSchema({
             type: 'SoftwareApplication', name: 'ArcanaPair Karmic Tail Calculator', url: canonical, description,
-            featureList: ['Birth date calculator', 'Three-number lookup', '26 free five-step practices'],
+            featureList: ['Three-number karmic tail lookup without a birth date', 'Birth date calculator', '26 free five-step practices'],
           }),
           buildFaqSchema(KARMIC_FAQ),
           buildBreadcrumbs([

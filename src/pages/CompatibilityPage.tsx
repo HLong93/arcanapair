@@ -207,12 +207,27 @@ export function CompatibilityPage({
             <p className="no-print" style={{ marginTop: '0.55rem', color: 'var(--ivory-muted)', maxWidth: '64ch', fontSize: '1.02rem' }}>
               Edit both dates to compare charts, or send a private invite that shares four chart values and keeps birth dates on your device.
             </p>
-            <SamplePairButton onTry={() => {
-              setDateA(DEFAULT_A);
-              setDateB(DEFAULT_B);
-              setActiveLens('shared');
-              setShowSample(true);
-            }} />
+            <div
+              className="no-print"
+              style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.65rem 1.25rem', marginTop: '0.8rem' }}
+            >
+              <SamplePairButton onTry={() => {
+                setDateA(DEFAULT_A);
+                setDateB(DEFAULT_B);
+                setActiveLens('shared');
+                setShowSample(true);
+              }} />
+              <a
+                href="/sample-report"
+                className="ap-hairline-link"
+                onClick={(event) => {
+                  event.preventDefault();
+                  onNavigate('/sample-report');
+                }}
+              >
+                Inspect full couples sample report
+              </a>
+            </div>
           </div>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>

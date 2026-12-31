@@ -4,7 +4,8 @@ import type { KarmicTailEntry, MatrixChart } from '../types/matrix';
 
 export type DecoderMode = 'date' | 'numbers';
 export type Decoding =
-  | { status: 'invalid' | 'unmatched'; error: string }
+  | { status: 'invalid'; error: string }
+  | { status: 'unmatched'; code: string; error: string }
   | { status: 'catalog-miss'; chart: MatrixChart }
   | { status: 'matched'; entry: KarmicTailEntry; chart?: MatrixChart };
 
@@ -33,12 +34,18 @@ export function decodeTail(mode: DecoderMode, input: string, today = new Date())
 
   const numbers = triple.exec(input.trim())?.slice(1).map(Number);
   if (!numbers || numbers.some(n => n < 1 || n > 22)) {
-    return { status: 'invalid', error: 'Enter three numbers from 1 to 22, separated by spaces or dashes.' };
+    return {
+      status: 'invalid',
+      error: 'Enter three numbers from 1 to 22 in order, separated by spaces or dashes (e.g. 12-16-4 or 12 16 4).',
+    };
   }
   const [inner, middle, outer] = numbers;
+  const code = numbers.join('-');
   const entry = middle === reduce22(inner + outer) && inner % 9 === (3 * outer) % 9
-    ? findCanonicalKarmicTail(numbers.join('-')) : undefined;
+    ? findCanonicalKarmicTail(code) : undefined;
   return entry ? { status: 'matched', entry } : {
-    status: 'unmatched', error: 'This isn’t one of the 26 solo patterns. Check the order or use your birth date.',
+    status: 'unmatched',
+    code,
+    error: `${code} is not one of the 26 solo patterns. Order is kept as entered — use your birth date or browse all 26 free patterns below.`,
   };
 }
