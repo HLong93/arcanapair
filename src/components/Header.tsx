@@ -8,8 +8,10 @@ import {
 } from '../lib/atelierAudio';
 import { WaxSealSvg } from './WaxSealSvg';
 
-import type { AppRoute, StaticAppRoute } from '../lib/routes';
-export type { AppRoute, StaticAppRoute } from '../lib/routes';
+import type { AppRoute as RegisteredRoute, StaticAppRoute } from '../lib/routes';
+import type { MONEY_LINE_PATH } from '../lib/seo';
+export type AppRoute = RegisteredRoute | typeof MONEY_LINE_PATH;
+export type { StaticAppRoute } from '../lib/routes';
 
 export interface HeaderProps {
   currentPath: AppRoute;

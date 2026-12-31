@@ -2,6 +2,7 @@ import { getCheckoutConfig, SKU_CATALOG } from '../lib/checkout';
 import { BrandMark, type AppRoute } from './Header';
 import { useFunnel } from './useFunnel';
 import { FooterLanguages } from './LanguageLinks';
+import { MONEY_LINE_PATH } from '../lib/seo';
 
 export interface FooterProps {
   onNavigate: (path: AppRoute | `${AppRoute}#${string}`) => void;
@@ -81,6 +82,11 @@ export function Footer({ onNavigate, isHome = false }: FooterProps) {
               <li>
                 <a href="/karmic-tail" onClick={(e) => go(e, '/karmic-tail')}>
                   Karmic Tail Calculator
+                </a>
+              </li>
+              <li>
+                <a href={MONEY_LINE_PATH} onClick={(e) => go(e, MONEY_LINE_PATH)}>
+                  Money Line Calculator
                 </a>
               </li>
               <li>

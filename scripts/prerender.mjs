@@ -54,7 +54,8 @@ assert.equal(new Set(paths).size, paths.length, 'Duplicate sitemap URL');
 const homes = { en: '/', es: '/es/', de: '/de/', fr: '/fr/', ja: '/ja/', pt: '/pt/', 'x-default': '/' };
 for (const path of Object.values(homes)) assert.ok(paths.includes(path), 'Missing home ' + path);
 const pages = {};
-const interactive = new Set(['/', '/compatibility', '/karmic-tail', '/child-matrix', '/2027-forecast/']);
+const moneyLinePath = '/destiny-matrix-money-line-calculator';
+const interactive = new Set(['/', '/compatibility', '/karmic-tail', moneyLinePath, '/child-matrix', '/2027-forecast/']);
 for (const path of interactive) assert.ok(paths.includes(path), 'Missing page ' + path);
 await buildDailyWidget();
 const headers = await readFile('dist/_headers');
@@ -139,6 +140,15 @@ for (const { path, entry } of entries) {
   const file = `dist${path}${path.endsWith('/') ? 'index' : ''}.html`;
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, html);
+  if (path === moneyLinePath) {
+    const initial = await readFile(`dist${moneyLinePath}.html`, 'utf8');
+    assert.deepEqual(initial.match(/<title>[^<]*<\/title>/g), ['<title>Destiny Matrix Money Line Calculator | ArcanaPair</title>']);
+    assert.equal(initial.match(/<h1\b/g)?.length, 1);
+    assert.ok(initial.includes('<h1>Destiny Matrix Money Line Calculator</h1>'));
+    assert.deepEqual(initial.match(/<link rel="canonical"[^>]*>/g), [
+      `<link rel="canonical" href="https://arcanapair.com${moneyLinePath}" />`,
+    ]);
+  }
   // Changing either the HTML or its security policy invalidates the edge entry.
   pages[path] = createHash('sha256').update(headers).update(html).digest('hex');
   console.log('Rendered', path, Buffer.byteLength(html), 'bytes');
