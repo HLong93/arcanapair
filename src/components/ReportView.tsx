@@ -914,7 +914,7 @@ export function ReportView({
                 <div className="ap-sigil-cartouche" aria-hidden="true">
                   <ArcanaSigil number={compatibilityChart.nodes.E.value} size={42} tone="copper" decorative />
                 </div>
-                <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={sampleNavigation ? { minWidth: 0, flex: 1 } : undefined}>
                   <span className="ap-tag ap-tag-copper">Merged-vertices compatibility</span>
                   <h2
                     id={sampleNavigation?.sharedReadingId}

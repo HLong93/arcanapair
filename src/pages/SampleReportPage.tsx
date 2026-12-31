@@ -248,7 +248,7 @@ export function SampleReportPage({
               Ready to try two real birth dates?
             </h3>
             <p className="ap-sample-compare-copy">
-              Open the free compatibility calculator to enter your own dates fresh. None of Claire &amp; Julian&rsquo;s sample details carry over, and clicking opens no checkout or purchase prompt. For cultural self-reflection only; no outcomes are promised.
+              The calculator opens with example dates. Replace both dates with your own to compare for free, with no checkout or purchase prompt. For cultural self-reflection only; no outcomes are promised.
             </p>
             <a className="ap-btn ap-btn-gold ap-sample-compare-cta" href="/compatibility">
               Compare our charts

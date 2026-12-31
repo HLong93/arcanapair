@@ -105,10 +105,26 @@ describe('SampleReportPage Explore this sample directory & person-targeted navig
 
     expect(html).toContain('href="/compatibility"');
     expect(html).toContain('Compare our charts');
-    expect(html).toContain('enter your own dates fresh');
-    expect(html).toContain('no outcomes are promised');
+    expect(html).toContain('The calculator opens with example dates.');
+    expect(html).toContain('Replace both dates with your own to compare for free');
+    expect(html).toContain('no checkout or purchase prompt');
+    expect(html).toContain('For cultural self-reflection only; no outcomes are promised.');
+    expect(html).not.toContain('enter your own dates fresh');
+    expect(html).not.toContain('carry over');
     expect(html).not.toContain('<input');
     expect(html).not.toContain('invite=');
+
+    const sampleDoc = new DOMParser().parseFromString(html, 'text/html');
+    const compareCta = sampleDoc.querySelector<HTMLAnchorElement>('a.ap-sample-compare-cta');
+    expect(compareCta).not.toBeNull();
+    expect(compareCta!.getAttribute('href')).toBe('/compatibility');
+    expect(compareCta!.textContent?.trim()).toBe('Compare our charts');
+
+    const sampleCompatTag = Array.from(sampleDoc.querySelectorAll('span.ap-tag-copper')).find(
+      (el) => el.textContent?.trim() === 'Merged-vertices compatibility'
+    );
+    expect(sampleCompatTag?.parentElement?.tagName).toBe('DIV');
+    expect(sampleCompatTag?.parentElement?.getAttribute('style')).toBe('min-width:0;flex:1');
   });
 
   it('leaves real ReportView untouched when sampleNavigation is omitted', () => {
@@ -121,12 +137,54 @@ describe('SampleReportPage Explore this sample directory & person-targeted navig
       })
     );
 
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const compatTag = Array.from(doc.querySelectorAll('span.ap-tag-copper')).find(
+      (el) => el.textContent?.trim() === 'Merged-vertices compatibility'
+    );
+    expect(compatTag).toBeDefined();
+
+    const compatWrapper = compatTag!.parentElement!;
+    expect(compatWrapper.tagName).toBe('DIV');
+    expect(Array.from(compatWrapper.attributes).map((attr) => attr.name)).toEqual([]);
+    expect(compatWrapper.getAttribute('style')).toBeNull();
+    expect(compatWrapper.parentElement?.getAttribute('style')).toBe(
+      'display:flex;align-items:center;gap:0.9rem;margin-bottom:0.85rem'
+    );
+
+    const unionHeading = compatWrapper.querySelector('h2');
+    expect(unionHeading?.textContent?.trim()).toBe('The Clear Accord');
+    expect(Array.from(unionHeading!.attributes).map((attr) => attr.name)).toEqual(['style']);
+    expect(html).toContain(
+      '<div><span class="ap-tag ap-tag-copper">Merged-vertices compatibility</span><h2 style="margin-top:0.32rem;color:var(--etch-ink)">The Clear Accord</h2></div>'
+    );
+
+    const checklistHeadings = Array.from(doc.querySelectorAll('h3')).filter(
+      (el) => el.textContent?.trim() === '21-Day Self-Reflection Checklist'
+    );
+    expect(checklistHeadings).toHaveLength(2);
+    for (const heading of checklistHeadings) {
+      expect(Array.from(heading.attributes).map((attr) => attr.name)).toEqual(['style']);
+      expect(heading.closest('.ap-monograph-section')?.hasAttribute('data-sample-checklist-owner')).toBe(false);
+    }
+
+    const appendixHeading = Array.from(doc.querySelectorAll('h2')).find(
+      (el) => el.textContent?.trim() === 'Rule v1.1 39-node calculation appendix'
+    );
+    expect(appendixHeading).toBeDefined();
+    expect(Array.from(appendixHeading!.attributes).map((attr) => attr.name)).toEqual(['style']);
+
+    expect(html).not.toContain(SAMPLE_SECTION_IDS.directory);
     expect(html).not.toContain(SAMPLE_SECTION_IDS.sharedReading);
     expect(html).not.toContain(SAMPLE_SECTION_IDS.claireChecklist);
     expect(html).not.toContain(SAMPLE_SECTION_IDS.julianChecklist);
     expect(html).not.toContain(SAMPLE_SECTION_IDS.appendix);
+    expect(html).not.toContain('data-sample-');
+    expect(html).not.toContain('ap-sample-');
     expect(html).not.toContain('Back to Explore this sample');
-    expect(html).not.toContain('ap-sample-person-badge');
+    expect(html).not.toContain('Sample shared reading');
+    expect(html).not.toContain('Sample calculation proof');
+    expect(html).not.toContain('(Partner A sample)');
+    expect(html).not.toContain('(Partner B sample)');
   });
 
   it('jumps to all 4 headings without mixing up Claire and Julian, moves focus, returns to directory, and honors reduced motion', () => {
