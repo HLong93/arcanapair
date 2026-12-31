@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowRight, Check, ChevronDown, Copy, LockKeyhole, RotateCcw } from 'lucide-react';
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { ArrowRight, Check, ChevronDown, Copy, Download, LockKeyhole, RotateCcw } from 'lucide-react';
 import { useBilling } from '../billing';
 import { ArcanaCardArt } from '../components/ArcanaCardArt';
 import { MonographDossierPreview } from '../components/MonographDossierPreview';
@@ -9,11 +9,17 @@ import { finishChartTask, startChartTask, track } from '../lib/analytics';
 import { calculateForecast, forecastSummary, type Forecast } from '../lib/forecast';
 import { SKU_CATALOG } from '../lib/checkout';
 import type { FolioDraft, OpenEdition } from '../lib/folio';
+import type { PosterEdition } from '../lib/posterCanvas';
 import type { CheckoutSku } from '../types/matrix';
+
+const LazyPosterExport = lazy(() =>
+  import('../components/PosterExport').then((m) => ({ default: m.PosterExport }))
+);
 
 export interface ForecastPageProps {
   onNavigate?: (path: AppRoute | `${AppRoute}#${string}`) => void;
   onOpenCheckout?: OpenEdition;
+  onOpenForecastPoster?: (reading: Forecast, edition?: PosterEdition) => void;
 }
 
 const EXAMPLE = calculateForecast(7, 14)!;
@@ -59,7 +65,13 @@ function YearSpread({ reading }: { reading: Forecast | null }) {
   );
 }
 
-function ShareCard({ reading }: { reading: Forecast }) {
+function ShareCard({
+  reading,
+  onOpenShareCard,
+}: {
+  reading: Forecast;
+  onOpenShareCard: () => void;
+}) {
   const [status, setStatus] = useState<'idle' | 'copying' | 'copied' | 'manual'>('idle');
   const text = forecastSummary(reading);
   async function copy() {
@@ -74,14 +86,20 @@ function ShareCard({ reading }: { reading: Forecast }) {
   }
   return (
     <div className="forecast-share no-print">
-      <button type="button" className="ap-btn ap-btn-gold" onClick={copy} disabled={status === 'copying'}>
-        {status === 'copied' ? <Check size={17} aria-hidden /> : <Copy size={17} aria-hidden />}
-        Copy my year card
-      </button>
+      <div className="forecast-share-actions">
+        <button type="button" className="ap-btn ap-btn-gold" onClick={onOpenShareCard}>
+          <Download size={17} aria-hidden="true" />
+          Export 9:16 Share Card
+        </button>
+        <button type="button" className="ap-btn ap-btn-brass" onClick={copy} disabled={status === 'copying'}>
+          {status === 'copied' ? <Check size={17} aria-hidden="true" /> : <Copy size={17} aria-hidden="true" />}
+          Copy my year card
+        </button>
+      </div>
       <p role="status" className="forecast-note">
         {status === 'manual' ? 'Clipboard unavailable. Select and copy the text below.' :
           status === 'copied' ? 'Copied without your birthday. Paste it wherever you like.' :
-            'Copies your themes, one question and a link, without your birthday.'}
+            'Preview & download a 1080 × 1920 (9:16) card locally, or copy text — birthday and names stay excluded by default.'}
       </p>
       {status === 'manual' && (
         <textarea className="ap-input" aria-label="Year card summary" readOnly rows={6} value={text} onFocus={e => e.target.select()} />
@@ -176,10 +194,15 @@ function ReflectionGuide({
   );
 }
 
-export default function ForecastPage({ onNavigate, onOpenCheckout }: ForecastPageProps = {}) {
+export default function ForecastPage({
+  onNavigate,
+  onOpenCheckout,
+  onOpenForecastPoster,
+}: ForecastPageProps = {}) {
   const [reading, setReading] = useState<Forecast | null>(null);
   const [submittedDate, setSubmittedDate] = useState<{ month: number; day: number } | null>(null);
   const [error, setError] = useState<'month' | 'day' | null>(null);
+  const [localExportOpen, setLocalExportOpen] = useState(false);
   const billing = useBilling();
   const month = useRef<HTMLInputElement>(null);
   const day = useRef<HTMLInputElement>(null);
@@ -319,6 +342,13 @@ export default function ForecastPage({ onNavigate, onOpenCheckout }: ForecastPag
                 <ShareCard
                   key={`${reading.card.number}-${submittedDate?.month ?? ''}-${submittedDate?.day ?? ''}`}
                   reading={reading}
+                  onOpenShareCard={() => {
+                    if (onOpenForecastPoster) {
+                      onOpenForecastPoster(reading, 'midnight');
+                    } else {
+                      setLocalExportOpen(true);
+                    }
+                  }}
                 />
               </>
             ) : (
@@ -382,6 +412,17 @@ export default function ForecastPage({ onNavigate, onOpenCheckout }: ForecastPag
           </div>
         </section>
       </div>
+      {!onOpenForecastPoster && localExportOpen && reading && (
+        <Suspense fallback={null}>
+          <LazyPosterExport
+            forecast={reading}
+            open={localExportOpen}
+            initialEdition="midnight"
+            initialFormat="poster"
+            onClose={() => setLocalExportOpen(false)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

@@ -25,7 +25,8 @@ import {useBilling} from './billing';
 import { HomePage, type ExternalVaultLoad } from './pages/HomePage';
 import { localizedLanguage } from './i18n/landings';
 import { LocalizedLanding } from './pages/LocalizedLanding';
-import type { PosterEdition } from './lib/posterCanvas';
+import type { PartnerCorePair, PosterEdition } from './lib/posterCanvas';
+import type { Forecast } from './lib/forecast';
 import type { DateFields } from './components/DateInstrument';
 
 // Lazy-loaded non-home routes for <= 220 kB entry JS
@@ -150,11 +151,21 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
   const [activeEdition, setActiveEdition] = useState<PosterEdition>('midnight');
   const [drawerTarget, setDrawerTarget] = useState<{ chart: MatrixChart; nodeId: NodeId } | null>(null);
   const [inviteChart, setInviteChart] = useState<MatrixChart | null>(null);
-  const [posterTarget, setPosterTarget] = useState<{
-    chart: MatrixChart;
-    edition: PosterEdition;
-    initialFormat?: ExportInitialFormat;
-  } | null>(null);
+  const [posterTarget, setPosterTarget] = useState<
+    | {
+        kind: 'matrix';
+        chart: MatrixChart;
+        edition: PosterEdition;
+        initialFormat?: ExportInitialFormat;
+        partnerCores?: PartnerCorePair;
+      }
+    | {
+        kind: 'forecast';
+        reading: Forecast;
+        edition: PosterEdition;
+      }
+    | null
+  >(null);
   const billing = useBilling();
   const [checkoutTarget, setCheckoutTarget] = useState<{ sku: CheckoutSku; label: string; draft: FolioDraft } | null>(null);
   const [vaultOpen, setVaultOpen] = useState(false);
@@ -228,8 +239,30 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
   );
 
   const handleOpenPoster = useCallback(
-    (chart: MatrixChart, edition?: PosterEdition, initialFormat?: ExportInitialFormat) => {
-      setPosterTarget({ chart, edition: edition ?? activeEdition, initialFormat });
+    (
+      chart: MatrixChart,
+      edition?: PosterEdition,
+      initialFormat?: ExportInitialFormat,
+      partnerCores?: PartnerCorePair
+    ) => {
+      setPosterTarget({
+        kind: 'matrix',
+        chart,
+        edition: edition ?? activeEdition,
+        initialFormat,
+        partnerCores,
+      });
+    },
+    [activeEdition]
+  );
+
+  const handleOpenForecastPoster = useCallback(
+    (reading: Forecast, edition?: PosterEdition) => {
+      setPosterTarget({
+        kind: 'forecast',
+        reading,
+        edition: edition ?? activeEdition,
+      });
     },
     [activeEdition]
   );
@@ -347,6 +380,7 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
               <ForecastPage
                 onNavigate={navigate}
                 onOpenCheckout={openEdition}
+                onOpenForecastPoster={handleOpenForecastPoster}
               />
             )}
             {route === '/help/' && <HelpPage />}
@@ -444,10 +478,12 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
 
         {posterTarget && (
           <PosterExport
-            chart={posterTarget.chart}
+            chart={posterTarget.kind === 'matrix' ? posterTarget.chart : undefined}
+            forecast={posterTarget.kind === 'forecast' ? posterTarget.reading : undefined}
+            partnerCores={posterTarget.kind === 'matrix' ? posterTarget.partnerCores : undefined}
             open={Boolean(posterTarget)}
             initialEdition={posterTarget.edition}
-            initialFormat={posterTarget.initialFormat}
+            initialFormat={posterTarget.kind === 'matrix' ? posterTarget.initialFormat : 'poster'}
             onClose={() => setPosterTarget(null)}
           />
         )}
