@@ -31,7 +31,8 @@ import { CoupleConversationDeck } from '../components/CoupleConversationDeck';
 import { WaxSealSvg } from '../components/WaxSealSvg';
 import { PrintButton } from '../components/Print';
 import type { AppRoute } from '../components/Header';
-import type { PosterEdition } from '../lib/posterCanvas';
+import type { PartnerCorePair, PosterEdition } from '../lib/posterCanvas';
+import type { ExportFormat } from '../components/PosterExport';
 
 export interface CompatibilityPageProps {
   initialDateA?: DateFields;
@@ -39,7 +40,13 @@ export interface CompatibilityPageProps {
   onNavigate: (path: AppRoute | `${AppRoute}#${string}`) => void;
   onInspectNode: (chart: MatrixChart, nodeId: NodeId) => void;
   onOpenInvite: (chart: MatrixChart) => void;
-  onOpenPoster: (chart: MatrixChart, edition?: PosterEdition) => void;
+  onOpenPoster: (
+    chart: MatrixChart,
+    edition?: PosterEdition,
+    initialFormat?: ExportFormat,
+    partnerCores?: PartnerCorePair,
+    trigger?: HTMLElement | null
+  ) => void;
   onOpenCheckout: OpenEdition;
   onOpenVault: () => void;
   vaultVersion?: number;
@@ -220,10 +227,22 @@ export function CompatibilityPage({
             <button
               type="button"
               className="ap-btn ap-btn-brass"
-              onClick={() => onOpenPoster(compatChart, 'midnight')}
+              disabled={!readingReady}
+              onClick={(event) =>
+                onOpenPoster(
+                  compatChart,
+                  'midnight',
+                  'poster',
+                  {
+                    a: chartA.nodes.E.value,
+                    b: chartB.nodes.E.value,
+                  },
+                  event.currentTarget
+                )
+              }
             >
               <Download size={15} strokeWidth={1.8} />
-              Export Pair Poster / SVG
+              Export 9:16 Share Card / SVG
             </button>
             <PrintButton disabled={!readingReady} />
           </div>
@@ -408,6 +427,26 @@ export function CompatibilityPage({
                   onClick={() => onInspectNode(compatChart, 'D1')}
                 >
                   Shared Karmic Tail ({compatChart.karmicTail.key})
+                </button>
+                <button
+                  type="button"
+                  className="ap-btn ap-btn-wax no-print"
+                  disabled={!readingReady}
+                  onClick={(event) =>
+                    onOpenPoster(
+                      compatChart,
+                      'midnight',
+                      'poster',
+                      {
+                        a: chartA.nodes.E.value,
+                        b: chartB.nodes.E.value,
+                      },
+                      event.currentTarget
+                    )
+                  }
+                >
+                  <Download size={15} strokeWidth={1.8} />
+                  Preview 9:16 Share Card
                 </button>
               </div>
             </div>

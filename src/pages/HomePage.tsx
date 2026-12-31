@@ -72,7 +72,8 @@ import { SamplePairButton } from '../components/SamplePairButton';
 import { WaxSealSvg } from '../components/WaxSealSvg';
 import type { AppRoute } from '../components/Header';
 import { LanguageBar } from '../components/LanguageBar';
-import type { PosterEdition } from '../lib/posterCanvas';
+import type { PartnerCorePair, PosterEdition } from '../lib/posterCanvas';
+import type { ExportFormat } from '../components/PosterExport';
 import type { HarmonicLens } from '../components/HarmonicFusionViz';
 
 // Lazy-loaded below-fold acts, modals, and unlocked monograph to keep entry JS <= 220 kB
@@ -130,7 +131,12 @@ export interface HomePageProps {
   onInspectNode: (chart: MatrixChart, nodeId: NodeId) => void;
   selectedNodeId: NodeId | null;
   onOpenInvite: (chart: MatrixChart) => void;
-  onOpenPoster: (chart: MatrixChart, edition?: PosterEdition) => void;
+  onOpenPoster: (
+    chart: MatrixChart,
+    edition?: PosterEdition,
+    initialFormat?: ExportFormat,
+    partnerCores?: PartnerCorePair
+  ) => void;
   onOpenCheckout: OpenEdition;
   onOpenVault: () => void;
   vaultCount: number;
@@ -1240,7 +1246,16 @@ export function HomePage({
                     editionLabel={needsPartner ? 'Couples Edition monograph' : 'Personal Folio monograph'}
                     selectedNodeId={selectedNodeId}
                     onSelectNode={onInspectNode}
-                    onOpenPoster={(c) => onOpenPoster(c, defaultPosterEdition)}
+                    onOpenPoster={(c) =>
+                      onOpenPoster(
+                        c,
+                        defaultPosterEdition,
+                        'poster',
+                        c.kind === 'compatibility' && soloChartB
+                          ? { a: soloChartA.nodes.E.value, b: soloChartB.nodes.E.value }
+                          : undefined
+                      )
+                    }
                   />}
                 </Suspense>
               </div>
@@ -1777,7 +1792,28 @@ export function HomePage({
           onToggleVariant={() =>
             setOrreryVariant((prev) => (prev === 'orrery' ? 'linen' : 'orrery'))
           }
-          onOpenPoster={() => onOpenPoster(displayedChart, defaultPosterEdition)}
+          onOpenPoster={() =>
+            onOpenPoster(
+              displayedChart,
+              defaultPosterEdition,
+              'poster',
+              displayedChart.kind === 'compatibility'
+                ? compatChartFromInvite && activeInvite && inviteSelfChart
+                  ? {
+                      a: reduce22(
+                        activeInvite.vertices.A +
+                          activeInvite.vertices.B +
+                          activeInvite.vertices.C +
+                          activeInvite.vertices.D
+                      ),
+                      b: inviteSelfChart.nodes.E.value,
+                    }
+                  : soloChartB
+                    ? { a: soloChartA.nodes.E.value, b: soloChartB.nodes.E.value }
+                    : undefined
+                : undefined
+            )
+          }
           onOpenVault={onOpenVault}
           vaultCount={vaultCount}
           showReset={hasEditedA || mode === 'pair'}

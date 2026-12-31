@@ -167,7 +167,7 @@ function siteProps(name: SiteEventName, input: SiteProps): SiteProps {
     props.operation = input.operation;
   }
   if (name === 'export' && typeof input.format === 'string' &&
-      ['poster', 'foil-card', 'karmic-card', 'vector-svg', 'print', 'year-card-text'].includes(input.format)) {
+      ['poster', 'foil-card', 'karmic-card', 'vector-svg', 'print', 'year-card-text', 'year-card-png', 'year-card-svg', 'compat-summary-text'].includes(input.format)) {
     props.format = input.format;
   }
   if (name === 'tool_job') {

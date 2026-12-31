@@ -155,6 +155,14 @@
   justify-items: start;
 }
 
+.forecast-share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+}
+
 .forecast-fields {
   display: grid;
   align-items: end;
@@ -737,8 +745,13 @@
     gap: 0.5rem;
   }
   .forecast-next .ap-btn,
+  .forecast-share-actions,
   .forecast-share button {
     width: 100%;
+  }
+  .forecast-share-actions {
+    flex-direction: column;
+    align-items: stretch;
   }
 }
 
