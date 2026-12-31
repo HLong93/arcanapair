@@ -71,6 +71,7 @@ import { SAMPLE_PAIR, sameDate, SmartDateBar, clampInt } from '../components/Dat
 import { SamplePairButton } from '../components/SamplePairButton';
 import { WaxSealSvg } from '../components/WaxSealSvg';
 import type { AppRoute } from '../components/Header';
+import { LOVE_LINE_PATH } from '../lib/routes';
 import { LanguageBar } from '../components/LanguageBar';
 import type { PartnerCorePair, PosterEdition } from '../lib/posterCanvas';
 import type { ExportFormat } from '../components/PosterExport';
@@ -1962,6 +1963,21 @@ export function HomePage({
                 >
                   Browse all 26 Karmic Tails
                 </button>
+
+                {displayedChart.kind === 'solo' && (
+                  <a
+                    className="ap-hairline-link"
+                    href={LOVE_LINE_PATH}
+                    onClick={(e) => {
+                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                      e.preventDefault();
+                      onNavigate(LOVE_LINE_PATH);
+                    }}
+                  >
+                    Calculate your personal love line
+                    <ArrowUpRight size={15} strokeWidth={1.7} aria-hidden="true" />
+                  </a>
+                )}
 
                 <button
                   type="button"

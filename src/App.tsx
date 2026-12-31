@@ -12,7 +12,7 @@ import { parseInviteHash, type ParseInviteResult } from './lib/invite';
 import { reportPageView, trackEvent } from './lib/analytics';
 import { applyRouteSeo } from './lib/seo';
 import { FORECAST_PATH } from './data/forecast';
-import { homeLanguage, resolveRoute } from './lib/routes';
+import { homeLanguage, LOVE_LINE_PATH, resolveRoute } from './lib/routes';
 import { LocalizedHome } from './pages/LocalizedHome';
 import { LocaleHint } from './components/LanguageLinks';
 import { listSavedCharts } from './lib/vault';
@@ -31,6 +31,7 @@ import type { DateFields } from './components/DateInstrument';
 
 // Lazy-loaded non-home routes for <= 220 kB entry JS
 const ForecastPage = lazy(() => import('./pages/ForecastPage'));
+const LoveLineCalculatorPage = lazy(() => import('./pages/LoveLineCalculatorPage'));
 const HelpPage = lazy(() => import('./pages/HelpPage').then(m => ({ default: m.HelpPage })));
 const ForCouplesPage = lazy(() => import('./pages/ForCouplesPage').then(m => ({ default: m.ForCouplesPage })));
 const CompatibilityPage = lazy(() =>
@@ -352,7 +353,7 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
   const arcanaDetailNum = parseArcanaRouteNumber(route);
 
   return (
-    <div data-clarity-mask={route === '/karmic-tail' ? 'true' : undefined}
+    <div data-clarity-mask={route === '/karmic-tail' || route === LOVE_LINE_PATH ? 'true' : undefined}
       style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <a href="#main-content" className="skip-link">
         Skip to main content
@@ -415,6 +416,7 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
             )}
 
             {route === '/vs-costar/' && <CostarComparisonPage />}
+            {route === LOVE_LINE_PATH && <LoveLineCalculatorPage />}
 
             {route === '/karmic-tail' && (
               <KarmicTailPage

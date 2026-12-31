@@ -6,9 +6,11 @@ export type HomeLanguage = keyof typeof homePaths;
 export type LocalLanguage = 'es' | 'de';
 export type HomePath = typeof homePaths[HomeLanguage];
 
+export const LOVE_LINE_PATH = '/destiny-matrix-love-line-calculator';
+
 const englishPages = [
   '/', '/2027-forecast/', '/compatibility', '/vs-costar/', '/help/', '/for-couples/',
-  '/karmic-tail', '/child-matrix', '/arcana',
+  LOVE_LINE_PATH, '/karmic-tail', '/child-matrix', '/arcana',
   '/sample-report', '/methodology', '/legal',
 ] as const;
 export type StaticAppRoute = typeof englishPages[number];

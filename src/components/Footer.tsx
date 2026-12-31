@@ -2,6 +2,7 @@ import { getCheckoutConfig, SKU_CATALOG } from '../lib/checkout';
 import { BrandMark, type AppRoute } from './Header';
 import { useFunnel } from './useFunnel';
 import { FooterLanguages } from './LanguageLinks';
+import { LOVE_LINE_PATH } from '../lib/routes';
 
 export interface FooterProps {
   onNavigate: (path: AppRoute | `${AppRoute}#${string}`) => void;
@@ -71,6 +72,11 @@ export function Footer({ onNavigate, isHome = false }: FooterProps) {
               <li>
                 <a href="/2027-forecast/" onClick={(e) => go(e, '/2027-forecast/')}>
                   2027 Personal Year Card
+                </a>
+              </li>
+              <li>
+                <a href={LOVE_LINE_PATH} onClick={(e) => go(e, LOVE_LINE_PATH)}>
+                  Personal Love Line Calculator
                 </a>
               </li>
               <li>

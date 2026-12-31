@@ -16,6 +16,7 @@ const primaryTypes = new Map([
   ['/fr/', 'WebPage'], ['/ja/', 'WebPage'], ['/pt/', 'WebPage'],
   ['/2027-forecast/', 'SoftwareApplication'], ['/compatibility', 'WebApplication'],
   ['/vs-costar/', 'Article'], ['/for-couples/', 'WebPage'], ['/help/', 'WebPage'],
+  ['/destiny-matrix-love-line-calculator', 'SoftwareApplication'],
   ['/karmic-tail', 'SoftwareApplication'], ['/child-matrix', 'WebApplication'],
   ['/arcana', 'CollectionPage'], ['/sample-report', 'CreativeWork'],
   ['/methodology', 'TechArticle'], ['/legal', 'WebPage'],
@@ -121,6 +122,18 @@ function checkPage(path, doc) {
   assert.equal(primary.length, 1, `Expected one ${primaryTypes.get(path)}`);
   assert.equal(primary[0].mainEntityOfPage ?? primary[0].url, canonical, 'Missing self-referencing JSON-LD');
   if (path === '/vs-costar/') checkComparison(doc, schemas, heading, primary[0]);
+  const loveLine = '/destiny-matrix-love-line-calculator';
+  if (path === '/') {
+    assert.ok(doc.querySelector(`main a[href="${loveLine}"]`), 'Missing personal chart love line link');
+    assert.ok(doc.querySelector(`footer a[href="${loveLine}"]`), 'Missing footer love line link');
+  }
+  if (path === loveLine) {
+    assert.equal(doc.documentElement.lang, 'en');
+    assert.match(heading, /love line/i);
+    assert.match(title, /Destiny Matrix Love Line Calculator/i);
+    assert.ok(doc.querySelector('main input'), 'Missing prerendered love line date input');
+    assert.ok(!doc.querySelector('link[rel="alternate"][hreflang]'), 'Unexpected love line translations');
+  }
   for (const link of doc.querySelectorAll('a[href]')) {
     const target = new URL(link.getAttribute('href'), canonical);
     if (target.origin === origin && target.pathname !== '/api/pay/account' && target.pathname !== '/widgets/daily-arcana') {
@@ -153,6 +166,10 @@ for (const link of links) {
 const redirect = await fetchLocal('/vs-costar', 308, 'text/html');
 assert.equal(redirect.headers.get('location'), '/vs-costar/', 'Wrong comparison redirect');
 await redirect.body?.cancel();
+const loveLinePath = '/destiny-matrix-love-line-calculator';
+const loveLineRedirect = await fetchLocal(`${loveLinePath}/`, 308, 'text/html');
+assert.equal(loveLineRedirect.headers.get('location'), loveLinePath, 'Wrong love line redirect');
+await loveLineRedirect.body?.cancel();
 // Keep the real Pages Functions router in the test, not a static preview with a mock 404.
 const plan = await fetchLocal('/api/pay/plan', 200, 'application/json');
 assert.match(plan.headers.get('content-type') ?? '', /^application\/json\b/);
