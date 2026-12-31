@@ -2299,6 +2299,17 @@ section[id] {
   gap: clamp(2.25rem, 4.5vw, 4.5rem);
 }
 
+/* Reserve the diagram's viewBox during SSR parsing, before its paths arrive. */
+.ap-compare-page .ap-hf-root > div:first-child > svg {
+  aspect-ratio: 560 / 372;
+}
+
+/* The sample mounts dozens of individually filtered dial labels and nodes in
+   one frame. Keep the vector artwork, without per-node blur/shadow surfaces. */
+@media screen {
+  .ap-compare-page #pair-preview .ap-orrery-frame svg [filter] { filter: none; }
+}
+
 .ap-fusion-viz-slot,
 .ap-fusion-deck-slot {
   transition: transform 640ms cubic-bezier(0.22, 1, 0.36, 1), opacity 580ms ease;

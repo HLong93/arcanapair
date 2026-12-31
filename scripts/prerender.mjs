@@ -6,7 +6,7 @@ import { text } from 'node:stream/consumers';
 import assert from 'node:assert/strict';
 import { PassThrough } from 'node:stream';
 import { renderToPipeableStream } from 'react-dom/server';
-import { pageFor } from '../node_modules/.cache/ap-render/entry-server.js';
+import { pageFor, resolveBuildVersion } from '../node_modules/.cache/ap-render/entry-server.js';
 import { buildDailyWidget } from './build-daily-widget.mjs';
 
 // Start writing only once lazy pages have resolved. With the shell alone React
@@ -20,14 +20,9 @@ function render(app) {
   return text(output);
 }
 
-const VERSION_PATTERN = /^ver_[a-zA-Z0-9_.-]{1,76}$/;
 function resolveSiteVersionId() {
-  const explicit = process.env.SHIPSITE_VERSION_ID?.trim();
-  if (explicit && VERSION_PATTERN.test(explicit)) return explicit;
-  const sha = process.env.GITHUB_SHA || process.env.CF_PAGES_COMMIT_SHA;
-  if (sha && /^[0-9a-f]{7,40}$/i.test(sha.trim())) {
-    return `ver_ap_${sha.trim().slice(0, 12).toLowerCase()}`;
-  }
+  const version = resolveBuildVersion(process.env);
+  if (version) return version;
   try {
     const gitSha = execSync('git rev-parse --short=12 HEAD', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
     if (/^[0-9a-f]{7,12}$/i.test(gitSha)) return `ver_ap_${gitSha.toLowerCase()}`;
@@ -122,6 +117,14 @@ for (const { path, entry } of entries) {
   replaceOnce(/<script id="ap-base-jsonld"[\s\S]*?<\/script>/g,
     '<script id="ap-route-jsonld" type="application/ld+json">' + schemas + '</script>');
   replaceOnce(/<div id="root"><\/div>/g, '<div id="root">' + body + '</div>');
+  if (path === '/compatibility') {
+    // Use calibrated fallbacks on cold visits rather than reflowing the hero after paint.
+    replaceOnce(/&display=swap"/g, '&display=optional"');
+    // Discover the calculator during HTML parsing, before the entry module runs.
+    const chunks = (await readdir('dist/assets')).filter(name => /^CompatibilityPage-[\w-]+\.js$/.test(name));
+    assert.equal(chunks.length, 1, 'Expected a single compatibility route chunk');
+    replaceOnce(/<\/head>/g, `  <link rel="modulepreload" crossorigin href="/assets/${chunks[0]}">\n  </head>`);
+  }
   // HLO-548: German /de/ pages must never trigger external Google Fonts requests.
   if (meta.lang === 'de') {
     html = html.replace(/\s*<link\b[^>]*fonts\.(?:googleapis|gstatic)\.com[^>]*>\s*/gi, '\n    ');
