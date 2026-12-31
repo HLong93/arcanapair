@@ -19,7 +19,7 @@ import {
 import { synthesizePairDossier } from '../lib/synthesis';
 import { listSavedCharts } from '../lib/vault';
 import { getArcana } from '../data/arcana';
-import { COMPATIBILITY_DATA, SAMPLE_PERSONAS } from '../data/compatibility';
+import { COMPATIBILITY_DATA } from '../data/compatibility';
 import { playPlateReveal, playSwitchDetent } from '../lib/atelierAudio';
 import { SAMPLE_PAIR, sameDate, SmartDateBar, type DateFields } from '../components/DateInstrument';
 import { SamplePairButton } from '../components/SamplePairButton';
@@ -118,59 +118,38 @@ export function CompatibilityPage({
   const readingReady = parsedA.valid && parsedB.valid;
   const includesExample = (!initialDateA && matchesDate(dateA, DEFAULT_A)) || (!initialDateB && matchesDate(dateB, DEFAULT_B));
 
-  const fallbackA = useMemo(
-    () =>
-      computeSoloMatrix({
-        year: SAMPLE_PERSONAS.partnerA.year,
-        month: SAMPLE_PERSONAS.partnerA.month,
-        day: SAMPLE_PERSONAS.partnerA.day,
-        label: SAMPLE_PERSONAS.partnerA.name,
-      }),
-    []
-  );
-  const fallbackB = useMemo(
-    () =>
-      computeSoloMatrix({
-        year: SAMPLE_PERSONAS.partnerB.year,
-        month: SAMPLE_PERSONAS.partnerB.month,
-        day: SAMPLE_PERSONAS.partnerB.day,
-        label: SAMPLE_PERSONAS.partnerB.name,
-      }),
-    []
-  );
-
   const chartA = useMemo(() => {
-    if (!parsedA.valid) return fallbackA;
+    if (!readingReady) return null;
     return computeSoloMatrix({
       year: parsedA.year,
       month: parsedA.month,
       day: parsedA.day,
       label: parsedA.label || 'Partner A',
     });
-  }, [parsedA, fallbackA]);
+  }, [parsedA, readingReady]);
 
   const chartB = useMemo(() => {
-    if (!parsedB.valid) return fallbackB;
+    if (!readingReady) return null;
     return computeSoloMatrix({
       year: parsedB.year,
       month: parsedB.month,
       day: parsedB.day,
       label: parsedB.label || 'Partner B',
     });
-  }, [parsedB, fallbackB]);
+  }, [parsedB, readingReady]);
 
   const compatChart = useMemo(
-    () => computeCompatibilityFromCharts(chartA, chartB),
+    () => chartA && chartB && computeCompatibilityFromCharts(chartA, chartB),
     [chartA, chartB]
   );
 
   const pairDossier = useMemo(
-    () => synthesizePairDossier(chartA, chartB, compatChart, targetYear),
+    () => chartA && chartB && compatChart && synthesizePairDossier(chartA, chartB, compatChart, targetYear),
     [chartA, chartB, compatChart, targetYear]
   );
 
-  const unionEntry = COMPATIBILITY_DATA[compatChart.nodes.E.value];
-  const sharedCore = getArcana(compatChart.nodes.E.value);
+  const unionEntry = compatChart && COMPATIBILITY_DATA[compatChart.nodes.E.value];
+  const sharedCore = compatChart && getArcana(compatChart.nodes.E.value);
   const confirmedA = !sameDate(dateA, DEFAULT_A);
   const confirmedB = !sameDate(dateB, DEFAULT_B);
   // Reset the instance only for a new pair, not a name change or a rerender.
@@ -216,7 +195,7 @@ export function CompatibilityPage({
             }} />
           </div>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
+          {chartA && chartB && compatChart && <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
             <button
               type="button"
               className="ap-btn ap-btn-wax"
@@ -228,7 +207,6 @@ export function CompatibilityPage({
             <button
               type="button"
               className="ap-btn ap-btn-brass"
-              disabled={!readingReady}
               onClick={(event) =>
                 onOpenPoster(
                   compatChart,
@@ -245,8 +223,8 @@ export function CompatibilityPage({
               <Download size={15} strokeWidth={1.8} />
               Export 9:16 Share Card / SVG
             </button>
-            <PrintButton disabled={!readingReady} />
-          </div>
+            <PrintButton />
+          </div>}
         </header>
 
         {/* Side-by-Side Partner A & Partner B Casting Cards */}
@@ -254,11 +232,11 @@ export function CompatibilityPage({
           <div className="ap-v3-folio-card ap-route-panel">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
               <strong className="font-display" style={{ fontSize: '1.32rem', color: '#E58558', minWidth: 0, overflowWrap: 'anywhere' }}>
-                Partner A — {chartA.label}
+                Partner A{dateA.name.trim() && ` — ${dateA.name.trim()}`}
               </strong>
-              <span className="ap-vertex-chip" style={{ flexShrink: 0 }}>
+              {chartA && <span className="ap-vertex-chip" style={{ flexShrink: 0 }}>
                 Core <strong>{getArcana(chartA.nodes.E.value).roman}</strong>
-              </span>
+              </span>}
             </div>
             <SmartDateBar
               idPrefix="compat-a"
@@ -291,11 +269,11 @@ export function CompatibilityPage({
           <div className="ap-v3-folio-card ap-route-panel">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
               <strong className="font-display" style={{ fontSize: '1.32rem', color: '#6AC2A8', minWidth: 0, overflowWrap: 'anywhere' }}>
-                Partner B — {chartB.label}
+                Partner B{dateB.name.trim() && ` — ${dateB.name.trim()}`}
               </strong>
-              <span className="ap-vertex-chip is-locked" style={{ flexShrink: 0 }}>
+              {chartB && <span className="ap-vertex-chip is-locked" style={{ flexShrink: 0 }}>
                 Core <strong>{getArcana(chartB.nodes.E.value).roman}</strong>
-              </span>
+              </span>}
             </div>
             <SmartDateBar
               idPrefix="compat-b"
@@ -337,7 +315,7 @@ export function CompatibilityPage({
           </div>
         </section>
 
-        {/* Live Harmonic Fusion Viz + Shared Union Summary */}
+        {chartA && chartB && compatChart && pairDossier && unionEntry && sharedCore && <>
         <section id="pair-preview" tabIndex={-1} className={`ap-v3-folio-card${readingReady ? '' : ' no-print'}`}
           aria-label={demo ? 'Fictional couple compatibility matrix and reading' : 'Harmonic Pair Fusion geometry'}>
           <div className="ap-fusion-grid is-in-view">
@@ -600,6 +578,7 @@ export function CompatibilityPage({
           onOpenSample={() => onNavigate('/sample-report')}
           onOpenRefundPolicy={() => onNavigate('/legal#refunds')}
         />
+        </>}
       </div>
     </div>
   );

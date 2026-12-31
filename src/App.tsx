@@ -363,8 +363,9 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
       <Header
         currentPath={route}
         onNavigate={navigate}
-        onQuickExport={() => handleOpenPoster(activeChart, activeEdition)}
-        onQuickInvite={() => setInviteChart(activeSoloChart)}
+        // Compatibility owns its pair and exposes actions only for two valid dates.
+        onQuickExport={route === '/compatibility' ? undefined : () => handleOpenPoster(activeChart, activeEdition)}
+        onQuickInvite={route === '/compatibility' ? undefined : () => setInviteChart(activeSoloChart)}
         onOpenVault={handleOpenVault}
         vaultCount={vaultCount}
       />
