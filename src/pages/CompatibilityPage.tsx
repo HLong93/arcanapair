@@ -44,7 +44,8 @@ export interface CompatibilityPageProps {
     chart: MatrixChart,
     edition?: PosterEdition,
     initialFormat?: ExportFormat,
-    partnerCores?: PartnerCorePair
+    partnerCores?: PartnerCorePair,
+    trigger?: HTMLElement | null
   ) => void;
   onOpenCheckout: OpenEdition;
   onOpenVault: () => void;
@@ -227,11 +228,17 @@ export function CompatibilityPage({
               type="button"
               className="ap-btn ap-btn-brass"
               disabled={!readingReady}
-              onClick={() =>
-                onOpenPoster(compatChart, 'midnight', 'poster', {
-                  a: chartA.nodes.E.value,
-                  b: chartB.nodes.E.value,
-                })
+              onClick={(event) =>
+                onOpenPoster(
+                  compatChart,
+                  'midnight',
+                  'poster',
+                  {
+                    a: chartA.nodes.E.value,
+                    b: chartB.nodes.E.value,
+                  },
+                  event.currentTarget
+                )
               }
             >
               <Download size={15} strokeWidth={1.8} />
@@ -425,11 +432,17 @@ export function CompatibilityPage({
                   type="button"
                   className="ap-btn ap-btn-wax no-print"
                   disabled={!readingReady}
-                  onClick={() =>
-                    onOpenPoster(compatChart, 'midnight', 'poster', {
-                      a: chartA.nodes.E.value,
-                      b: chartB.nodes.E.value,
-                    })
+                  onClick={(event) =>
+                    onOpenPoster(
+                      compatChart,
+                      'midnight',
+                      'poster',
+                      {
+                        a: chartA.nodes.E.value,
+                        b: chartB.nodes.E.value,
+                      },
+                      event.currentTarget
+                    )
                   }
                 >
                   <Download size={15} strokeWidth={1.8} />

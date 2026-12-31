@@ -206,17 +206,23 @@ describe('9:16 Share Card Privacy Defaults & Renderers (HLO-621)', () => {
   });
 
   it('builds privacy-safe Vector SVG fallbacks for both Couples Matrix and 2027 Forecast without Canvas', () => {
-    const compatSvg = buildStandaloneMatrixSvg(compat, 'obsidian');
-    expect(compatSvg).toContain('<svg ');
-    expect(compatSvg).toContain('Couples Matrix');
-    expect(compatSvg).not.toContain('Claire');
-    expect(compatSvg).not.toContain('Julian');
-    expect(compatSvg).not.toContain('1993');
-    expect(compatSvg).not.toContain('1991');
+    for (const theme of ['obsidian', 'parchment'] as const) {
+      const compatSvg = buildStandaloneMatrixSvg(compat, theme);
+      expect(compatSvg).toContain('<svg ');
+      expect(compatSvg).toContain(`data-theme="${theme}"`);
+      expect(compatSvg).toContain(theme === 'obsidian' ? '#060B0A' : '#FAF6EC');
+      expect(compatSvg).toContain('Couples Matrix');
+      expect(compatSvg).not.toContain('Claire');
+      expect(compatSvg).not.toContain('Julian');
+      expect(compatSvg).not.toContain('1993');
+      expect(compatSvg).not.toContain('1991');
+    }
 
     for (const theme of ['obsidian', 'parchment'] as const) {
       const forecastSvg = buildForecastShareSvg(forecast, theme);
       expect(forecastSvg).toContain('viewBox="0 0 1080 1920"');
+      expect(forecastSvg).toContain(`data-theme="${theme}"`);
+      expect(forecastSvg).toContain(theme === 'obsidian' ? '#060C0A' : '#F8F3E8');
       expect(forecastSvg).toContain(forecast.card.title);
       expect(forecastSvg).toContain(forecast.months[0].title);
       expect(forecastSvg).toContain(forecast.months[6].title);

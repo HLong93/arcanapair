@@ -296,7 +296,7 @@ export function buildStandaloneMatrixSvg(
   const ancestralSummary = `Pat. ${chart.ancestralTriads.paternalSpiritual.join('-')} / ${chart.ancestralTriads.paternalMaterial.join('-')} | Mat. ${chart.ancestralTriads.maternalSpiritual.join('-')} / ${chart.ancestralTriads.maternalMaterial.join('-')}`;
 
   return `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SVG_W} ${SVG_H}" width="${SVG_W}" height="${SVG_H}" role="img" aria-label="${escapeXml(`ArcanaPair Matrix Vector Plate for ${subjectTitle}`)}">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SVG_W} ${SVG_H}" width="${SVG_W}" height="${SVG_H}" role="img" data-theme="${theme}" aria-label="${escapeXml(`ArcanaPair Matrix Vector Plate for ${subjectTitle}`)}">
   <title>${escapeXml(`ArcanaPair — ${subjectTitle}`)}</title>
   <defs>
     <linearGradient id="ap-svg-bg" x1="0%" y1="0%" x2="25%" y2="100%">
@@ -542,7 +542,7 @@ export function buildForecastShareSvg(
     .join('');
 
   return `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${escapeXml(`ArcanaPair 2027 Personal Year Card — ${card.roman} ${card.title}`)}">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" data-theme="${theme}" aria-label="${escapeXml(`ArcanaPair 2027 Personal Year Card — ${card.roman} ${card.title}`)}">
   <title>${escapeXml(`ArcanaPair 2027 Personal Year — ${card.roman} ${card.title}`)}</title>
   <defs>
     <linearGradient id="ap-fc-bg" x1="0%" y1="0%" x2="25%" y2="100%">

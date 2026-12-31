@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -35,6 +35,7 @@ import { getArcana } from '../data/arcana';
 import { describeKarmicTail } from '../data/karmicTails';
 import { SITE_ORIGIN } from '../lib/seo';
 import { finishToolJob, track, trackEvent } from '../lib/analytics';
+import { trapModalTab } from '../lib/modalFocus';
 import '../styles/share-export.css';
 
 export type ExportFormat = 'poster' | 'foil-card' | 'karmic-card' | 'vector-svg';
@@ -47,6 +48,7 @@ export interface PosterExportProps {
   onClose: () => void;
   initialEdition?: PosterEdition;
   initialFormat?: ExportFormat;
+  returnFocusTo?: HTMLElement | null;
 }
 
 const MATRIX_FORMAT_OPTIONS: ReadonlyArray<{
@@ -145,6 +147,10 @@ function buildSoloShareSummary(chart: MatrixChart): string {
   ].join('\n');
 }
 
+function isValidRenderedPngDataUrl(url: string): boolean {
+  return Boolean(url && url.startsWith('data:image/png;base64,') && url.length >= 120);
+}
+
 export function PosterExport({
   chart,
   forecast,
@@ -153,9 +159,13 @@ export function PosterExport({
   onClose,
   initialEdition = 'midnight',
   initialFormat = 'poster',
+  returnFocusTo = null,
 }: PosterExportProps) {
   const isForecast = Boolean(forecast);
   const isCompat = !isForecast && chart?.kind === 'compatibility';
+  const resolvedInitialFormat: ExportFormat =
+    isForecast && initialFormat !== 'vector-svg' ? 'poster' : initialFormat;
+  const isVisible = open && Boolean(chart || forecast);
 
   // Privacy-first defaults: names and birth dates are ALWAYS excluded unless explicitly opted in.
   const [includeName, setIncludeName] = useState(false);
@@ -165,16 +175,31 @@ export function PosterExport({
   const [svgTheme, setSvgTheme] = useState<SvgExportTheme>(
     initialEdition === 'linen' ? 'parchment' : 'obsidian'
   );
-  const [format, setFormat] = useState<ExportFormat>(
-    isForecast && initialFormat !== 'vector-svg' ? 'poster' : initialFormat
-  );
+  const [format, setFormat] = useState<ExportFormat>(resolvedInitialFormat);
   const [dataUrl, setDataUrl] = useState<string>('');
-  const [rendering, setRendering] = useState(false);
+  const [rendering, setRendering] = useState<boolean>(
+    isVisible && resolvedInitialFormat !== 'vector-svg'
+  );
   const [renderAttempt, setRenderAttempt] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'manual'>('idle');
   const [downloadNote, setDownloadNote] = useState<string | null>(null);
+
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const returnFocusToRef = useRef<HTMLElement | null>(returnFocusTo);
+  returnFocusToRef.current = returnFocusTo;
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const closingRef = useRef(false);
+
+  const requestClose = useCallback(() => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    onCloseRef.current();
+  }, []);
 
   useEffect(() => {
     if (open) {
@@ -183,15 +208,110 @@ export function PosterExport({
       setIncludeDate(false);
       setEdition(initialEdition);
       setSvgTheme(initialEdition === 'linen' ? 'parchment' : 'obsidian');
-      setFormat(isForecast && initialFormat !== 'vector-svg' ? 'poster' : initialFormat);
+      setFormat(resolvedInitialFormat);
       setDataUrl('');
       setError(null);
       setCopyStatus('idle');
       setDownloadNote(null);
       setRenderAttempt(0);
-      window.setTimeout(() => closeBtnRef.current?.focus(), 0);
+      setRendering(Boolean(chart || forecast) && resolvedInitialFormat !== 'vector-svg');
+      closingRef.current = false;
     }
-  }, [chart, forecast, isForecast, initialEdition, initialFormat, open]);
+  }, [chart, forecast, resolvedInitialFormat, initialEdition, open]);
+
+  // Native modal top-layer boundary: inert background, bidirectional Tab trap, and focus restoration on close.
+  useLayoutEffect(() => {
+    if (!isVisible) return;
+    closingRef.current = false;
+
+    const dialog = dialogRef.current;
+    const doc = dialog?.ownerDocument ?? document;
+    const active = doc.activeElement instanceof HTMLElement ? doc.activeElement : null;
+    const explicitOpener = returnFocusToRef.current;
+    const opener =
+      explicitOpener && explicitOpener.isConnected
+        ? explicitOpener
+        : active && active !== doc.body && !dialog?.contains(active)
+          ? active
+          : null;
+    previousFocusRef.current = opener;
+
+    const fallbackInertNodes: Array<{
+      el: HTMLElement;
+      hadInert: boolean;
+      prevAriaHidden: string | null;
+    }> = [];
+
+    const prevOverflow = doc.body.style.overflow;
+    doc.body.style.overflow = 'hidden';
+
+    if (dialog) {
+      if (typeof dialog.showModal === 'function') {
+        if (!dialog.open) {
+          dialog.showModal();
+        }
+      } else {
+        dialog.setAttribute('open', '');
+        let current: HTMLElement | null = dialog;
+        while (current && current.parentElement && current !== doc.body) {
+          const parent: HTMLElement = current.parentElement;
+          for (const child of Array.from(parent.children)) {
+            if (child === current || !(child instanceof HTMLElement)) continue;
+            const hadInert = child.hasAttribute('inert');
+            const prevAriaHidden = child.getAttribute('aria-hidden');
+            if (!hadInert) child.setAttribute('inert', '');
+            child.setAttribute('aria-hidden', 'true');
+            fallbackInertNodes.push({ el: child, hadInert, prevAriaHidden });
+          }
+          current = parent;
+        }
+      }
+    }
+
+    if (closeBtnRef.current) {
+      closeBtnRef.current.focus({ preventScroll: true });
+    } else {
+      panelRef.current?.focus({ preventScroll: true });
+    }
+
+    const handleDocKeyDown = (event: globalThis.KeyboardEvent) => {
+      const dlg = dialogRef.current;
+      if (!dlg) return;
+      if (event.key === 'Escape') {
+        if (!event.defaultPrevented) {
+          event.preventDefault();
+          requestClose();
+        }
+        return;
+      }
+      if (event.key === 'Tab' && !event.defaultPrevented) {
+        trapModalTab(event, dlg);
+      }
+    };
+    doc.addEventListener('keydown', handleDocKeyDown, true);
+
+    return () => {
+      doc.removeEventListener('keydown', handleDocKeyDown, true);
+      doc.body.style.overflow = prevOverflow;
+      if (dialog) {
+        if (typeof dialog.close === 'function' && dialog.open) {
+          dialog.close();
+        } else {
+          dialog.removeAttribute('open');
+        }
+      }
+      for (const item of fallbackInertNodes) {
+        if (!item.hadInert) item.el.removeAttribute('inert');
+        if (item.prevAriaHidden === null) item.el.removeAttribute('aria-hidden');
+        else item.el.setAttribute('aria-hidden', item.prevAriaHidden);
+      }
+      const target = previousFocusRef.current;
+      previousFocusRef.current = null;
+      if (target && target.isConnected && !target.hasAttribute('disabled')) {
+        target.focus({ preventScroll: true });
+      }
+    };
+  }, [isVisible, requestClose]);
 
   const effectiveDisplayName = includeName ? displayName.trim() : '';
 
@@ -228,25 +348,17 @@ export function PosterExport({
 
   useEffect(() => {
     if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
 
     if (format === 'vector-svg') {
       setRendering(false);
       setError(null);
-      return () => {
-        window.removeEventListener('keydown', onKeyDown);
-      };
+      return;
     }
 
     if (!forecast && !chart) {
       setRendering(false);
       setError('No reading is ready to export yet.');
-      return () => {
-        window.removeEventListener('keydown', onKeyDown);
-      };
+      return;
     }
 
     let active = true;
@@ -286,7 +398,14 @@ export function PosterExport({
 
     task
       .then((url) => {
-        if (active) setDataUrl(url);
+        if (!active) return;
+        if (!isValidRenderedPngDataUrl(url)) {
+          setDataUrl('');
+          setError('Browser canvas returned an empty image.');
+          return;
+        }
+        setDataUrl(url);
+        setError(null);
       })
       .catch((err) => {
         if (active) {
@@ -304,7 +423,6 @@ export function PosterExport({
 
     return () => {
       active = false;
-      window.removeEventListener('keydown', onKeyDown);
     };
   }, [
     open,
@@ -317,10 +435,9 @@ export function PosterExport({
     edition,
     format,
     renderAttempt,
-    onClose,
   ]);
 
-  if (!open || (!chart && !forecast)) return null;
+  if (!isVisible) return null;
 
   const formatOptions = isForecast ? FORECAST_FORMAT_OPTIONS : MATRIX_FORMAT_OPTIONS;
   const isVector = format === 'vector-svg';
@@ -360,9 +477,74 @@ export function PosterExport({
       ? `Preview and download your couples compatibility card (${activeFormatMeta.dim}) locally for Pinterest, TikTok, or Stories.`
       : `Export 4 museum-grade formats (${activeFormatMeta.dim}) locally in your browser with zero watermark and zero server upload.`;
 
+  const svgThemeLabel = svgTheme === 'obsidian' ? 'Obsidian' : 'Parchment';
+  const showFallback = !isVector && (Boolean(error) || (!rendering && !previewSrc));
+  const fallbackMessage =
+    error ?? 'Browser canvas returned an empty image in this session.';
+
+  const handleRetryPng = () => {
+    // Keep keyboard focus inside the modal while the retry button unmounts during re-render.
+    panelRef.current?.focus({ preventScroll: true });
+    setError(null);
+    setDataUrl('');
+    setDownloadNote(null);
+    setRendering(true);
+    setRenderAttempt((n) => n + 1);
+  };
+
+  const handleSelectFormat = (nextFormat: ExportFormat) => {
+    setDownloadNote(null);
+    if (nextFormat === 'vector-svg') {
+      setFormat('vector-svg');
+      setError(null);
+      return;
+    }
+    if (nextFormat === format) {
+      if (rendering) return;
+      if (!error && isValidRenderedPngDataUrl(dataUrl)) {
+        return;
+      }
+      setError(null);
+      setDataUrl('');
+      setRendering(true);
+      setRenderAttempt((n) => n + 1);
+      return;
+    }
+    setFormat(nextFormat);
+    setError(null);
+    setDataUrl('');
+    setRendering(true);
+  };
+
+  const handleSelectEdition = (nextEdition: PosterEdition) => {
+    setDownloadNote(null);
+    setSvgTheme(nextEdition === 'linen' ? 'parchment' : 'obsidian');
+    if (nextEdition === edition) {
+      if (rendering) return;
+      if (!error && isValidRenderedPngDataUrl(dataUrl)) {
+        return;
+      }
+      setError(null);
+      setDataUrl('');
+      setRendering(true);
+      setRenderAttempt((n) => n + 1);
+      return;
+    }
+    setEdition(nextEdition);
+    setError(null);
+    setRendering(true);
+  };
+
+  const handleSelectSvgTheme = (nextTheme: SvgExportTheme) => {
+    setDownloadNote(null);
+    setSvgTheme(nextTheme);
+  };
+
   const handleDownloadSvgFallback = () => {
+    setDownloadNote(null);
     try {
-      const themeChoice: SvgExportTheme = edition === 'linen' ? 'parchment' : svgTheme;
+      const themeChoice: SvgExportTheme = svgTheme;
+      const themeLabel = themeChoice === 'obsidian' ? 'Obsidian' : 'Parchment';
       if (forecast) {
         downloadForecastShareSvg(forecast, themeChoice, {
           displayName: effectiveDisplayName,
@@ -392,7 +574,7 @@ export function PosterExport({
           includeDate,
         });
       }
-      setDownloadNote('Vector SVG saved to your device.');
+      setDownloadNote(`Vector SVG (${themeLabel}) saved to your device.`);
     } catch (err) {
       setError(
         err instanceof Error && err.message
@@ -483,19 +665,35 @@ export function PosterExport({
   };
 
   return (
-    <div
+    <dialog
+      ref={dialogRef}
       className="ap-backdrop is-centered no-print ap-export-backdrop"
-      role="presentation"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="poster-export-title"
+      data-export-kind={isForecast ? 'forecast-2027' : chart?.kind ?? 'matrix'}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') {
+          if (!event.defaultPrevented) {
+            event.preventDefault();
+            requestClose();
+          }
+          return;
+        }
+        trapModalTab(event, dialogRef.current);
+      }}
+      onCancel={(event) => {
+        event.preventDefault();
+        requestClose();
+      }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) requestClose();
       }}
     >
       <div
+        ref={panelRef}
+        tabIndex={-1}
         className="ap-modal ap-modal-wide ap-poster-studio ap-export-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="poster-export-title"
-        data-export-kind={isForecast ? 'forecast-2027' : chart?.kind ?? 'matrix'}
       >
         <div className="ap-export-head">
           <div>
@@ -508,7 +706,7 @@ export function PosterExport({
             ref={closeBtnRef}
             type="button"
             className="ap-export-close"
-            onClick={onClose}
+            onClick={requestClose}
             aria-label="Close share card studio"
           >
             <X size={18} strokeWidth={1.6} />
@@ -519,7 +717,7 @@ export function PosterExport({
           {/* Framed Live Local Preview Column */}
           <div className="ap-export-preview-col">
             <div className="ap-export-preview-frame" aria-live="polite">
-              {error ? (
+              {showFallback ? (
                 <div className="ap-export-fallback" role="alert" data-export-fallback="true">
                   <div className="ap-export-fallback-head">
                     <AlertTriangle size={18} strokeWidth={1.8} aria-hidden="true" />
@@ -528,7 +726,7 @@ export function PosterExport({
                         PNG preview could not render on this device
                       </p>
                       <p className="ap-export-fallback-detail">
-                        {error} You can retry rendering, download a crisp scalable SVG without Canvas, or copy the privacy-safe text summary.
+                        {fallbackMessage} You can retry rendering, download a crisp scalable SVG without Canvas, or copy the privacy-safe text summary.
                       </p>
                     </div>
                   </div>
@@ -536,10 +734,7 @@ export function PosterExport({
                     <button
                       type="button"
                       className="ap-export-action-btn is-secondary"
-                      onClick={() => {
-                        setError(null);
-                        setRenderAttempt((n) => n + 1);
-                      }}
+                      onClick={handleRetryPng}
                     >
                       <RefreshCw size={15} strokeWidth={1.8} aria-hidden="true" />
                       Retry PNG render
@@ -550,7 +745,7 @@ export function PosterExport({
                       onClick={handleDownloadSvgFallback}
                     >
                       <FileCode2 size={15} strokeWidth={1.8} aria-hidden="true" />
-                      Download Vector SVG
+                      {`Download Vector SVG (${svgThemeLabel})`}
                     </button>
                     <button
                       type="button"
@@ -583,7 +778,9 @@ export function PosterExport({
               ) : previewSrc ? (
                 <img
                   src={previewSrc}
-                  alt={`Local preview of ${activeFormatMeta.label} (${activeFormatMeta.dim}) for ArcanaPair`}
+                  alt={`Local preview of ${activeFormatMeta.label} (${activeFormatMeta.dim}${isVector ? `, ${svgThemeLabel}` : ''}) for ArcanaPair`}
+                  data-export-format={format}
+                  data-export-theme={isVector ? svgTheme : edition}
                   className={rendering ? 'ap-export-preview-img is-rendering' : 'ap-export-preview-img'}
                   style={{
                     maxWidth: previewMaxWidth,
@@ -591,8 +788,8 @@ export function PosterExport({
                   }}
                 />
               ) : (
-                <span style={{ fontSize: '0.9rem', color: '#B8B0A2' }}>
-                  {rendering ? 'Engraving 9:16 share card locally...' : 'Preview unavailable'}
+                <span role="status" style={{ fontSize: '0.9rem', color: '#B8B0A2' }}>
+                  Engraving {activeFormatMeta.label} locally...
                 </span>
               )}
             </div>
@@ -630,11 +827,7 @@ export function PosterExport({
                     type="button"
                     role="radio"
                     aria-checked={active}
-                    onClick={() => {
-                      setFormat(tab.id);
-                      setError(null);
-                      setDownloadNote(null);
-                    }}
+                    onClick={() => handleSelectFormat(tab.id)}
                     className={active ? 'ap-export-format-btn is-active' : 'ap-export-format-btn'}
                   >
                     <span>{tab.label}</span>
@@ -664,7 +857,7 @@ export function PosterExport({
                         type="button"
                         role="radio"
                         aria-checked={selected}
-                        onClick={() => setSvgTheme(item.id)}
+                        onClick={() => handleSelectSvgTheme(item.id)}
                         className={selected ? 'ap-export-edition-btn is-selected' : 'ap-export-edition-btn'}
                       >
                         <span
@@ -704,7 +897,7 @@ export function PosterExport({
                         type="button"
                         role="radio"
                         aria-checked={selected}
-                        onClick={() => setEdition(item.id)}
+                        onClick={() => handleSelectEdition(item.id)}
                         className={selected ? 'ap-export-edition-btn is-selected' : 'ap-export-edition-btn'}
                       >
                         <span
@@ -832,13 +1025,13 @@ export function PosterExport({
               >
                 <Download size={16} strokeWidth={1.75} aria-hidden="true" />
                 {isVector
-                  ? `Download Vector SVG (${svgTheme === 'obsidian' ? 'Obsidian' : 'Parchment'})`
+                  ? `Download Vector SVG (${svgThemeLabel})`
                   : `Download ${activeFormatMeta.label} (${activeFormatMeta.dim})`}
               </button>
               <button
                 type="button"
                 className="ap-export-action-btn is-secondary"
-                onClick={onClose}
+                onClick={requestClose}
               >
                 Close
               </button>
@@ -846,6 +1039,6 @@ export function PosterExport({
           </div>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

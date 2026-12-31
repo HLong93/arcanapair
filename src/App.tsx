@@ -158,11 +158,13 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
         edition: PosterEdition;
         initialFormat?: ExportInitialFormat;
         partnerCores?: PartnerCorePair;
+        returnFocusTo?: HTMLElement | null;
       }
     | {
         kind: 'forecast';
         reading: Forecast;
         edition: PosterEdition;
+        returnFocusTo?: HTMLElement | null;
       }
     | null
   >(null);
@@ -243,25 +245,38 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
       chart: MatrixChart,
       edition?: PosterEdition,
       initialFormat?: ExportInitialFormat,
-      partnerCores?: PartnerCorePair
+      partnerCores?: PartnerCorePair,
+      trigger?: HTMLElement | null
     ) => {
+      const returnFocusTo =
+        trigger ??
+        (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null);
       setPosterTarget({
         kind: 'matrix',
         chart,
         edition: edition ?? activeEdition,
         initialFormat,
         partnerCores,
+        returnFocusTo,
       });
     },
     [activeEdition]
   );
 
   const handleOpenForecastPoster = useCallback(
-    (reading: Forecast, edition?: PosterEdition) => {
+    (reading: Forecast, edition?: PosterEdition, trigger?: HTMLElement | null) => {
+      const returnFocusTo =
+        trigger ??
+        (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null);
       setPosterTarget({
         kind: 'forecast',
         reading,
         edition: edition ?? activeEdition,
+        returnFocusTo,
       });
     },
     [activeEdition]
@@ -484,6 +499,7 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
             open={Boolean(posterTarget)}
             initialEdition={posterTarget.edition}
             initialFormat={posterTarget.kind === 'matrix' ? posterTarget.initialFormat : 'poster'}
+            returnFocusTo={posterTarget.returnFocusTo ?? null}
             onClose={() => setPosterTarget(null)}
           />
         )}

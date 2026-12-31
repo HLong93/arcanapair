@@ -19,7 +19,11 @@ const LazyPosterExport = lazy(() =>
 export interface ForecastPageProps {
   onNavigate?: (path: AppRoute | `${AppRoute}#${string}`) => void;
   onOpenCheckout?: OpenEdition;
-  onOpenForecastPoster?: (reading: Forecast, edition?: PosterEdition) => void;
+  onOpenForecastPoster?: (
+    reading: Forecast,
+    edition?: PosterEdition,
+    trigger?: HTMLElement | null
+  ) => void;
 }
 
 const EXAMPLE = calculateForecast(7, 14)!;
@@ -70,7 +74,7 @@ function ShareCard({
   onOpenShareCard,
 }: {
   reading: Forecast;
-  onOpenShareCard: () => void;
+  onOpenShareCard: (trigger: HTMLButtonElement) => void;
 }) {
   const [status, setStatus] = useState<'idle' | 'copying' | 'copied' | 'manual'>('idle');
   const text = forecastSummary(reading);
@@ -87,7 +91,11 @@ function ShareCard({
   return (
     <div className="forecast-share no-print">
       <div className="forecast-share-actions">
-        <button type="button" className="ap-btn ap-btn-gold" onClick={onOpenShareCard}>
+        <button
+          type="button"
+          className="ap-btn ap-btn-gold"
+          onClick={(event) => onOpenShareCard(event.currentTarget)}
+        >
           <Download size={17} aria-hidden="true" />
           Export 9:16 Share Card
         </button>
@@ -203,6 +211,7 @@ export default function ForecastPage({
   const [submittedDate, setSubmittedDate] = useState<{ month: number; day: number } | null>(null);
   const [error, setError] = useState<'month' | 'day' | null>(null);
   const [localExportOpen, setLocalExportOpen] = useState(false);
+  const localExportTriggerRef = useRef<HTMLElement | null>(null);
   const billing = useBilling();
   const month = useRef<HTMLInputElement>(null);
   const day = useRef<HTMLInputElement>(null);
@@ -342,10 +351,11 @@ export default function ForecastPage({
                 <ShareCard
                   key={`${reading.card.number}-${submittedDate?.month ?? ''}-${submittedDate?.day ?? ''}`}
                   reading={reading}
-                  onOpenShareCard={() => {
+                  onOpenShareCard={(trigger) => {
                     if (onOpenForecastPoster) {
-                      onOpenForecastPoster(reading, 'midnight');
+                      onOpenForecastPoster(reading, 'midnight', trigger);
                     } else {
+                      localExportTriggerRef.current = trigger;
                       setLocalExportOpen(true);
                     }
                   }}
@@ -419,6 +429,7 @@ export default function ForecastPage({
             open={localExportOpen}
             initialEdition="midnight"
             initialFormat="poster"
+            returnFocusTo={localExportTriggerRef.current}
             onClose={() => setLocalExportOpen(false)}
           />
         </Suspense>

@@ -10,6 +10,29 @@
   padding: clamp(0.65rem, 2vw, 1.25rem);
   background: rgba(4, 8, 7, 0.86);
   backdrop-filter: blur(8px);
+  box-sizing: border-box;
+}
+
+dialog.ap-backdrop.ap-export-backdrop {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  color: inherit;
+}
+
+dialog.ap-backdrop.ap-export-backdrop:not([open]) {
+  display: none;
+}
+
+dialog.ap-backdrop.ap-export-backdrop::backdrop {
+  background: transparent;
+}
+
+.ap-modal.ap-export-dialog:focus {
+  outline: none;
 }
 
 .ap-modal.ap-export-dialog {
