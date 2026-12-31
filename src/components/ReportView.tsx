@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Check, Download } from 'lucide-react';
+import { useMemo, useState, type MouseEvent } from 'react';
+import { ArrowUp, Check, Download } from 'lucide-react';
 import { PrintButton } from './Print';
 import type { MatrixChart, NodeId } from '../types/matrix';
 import { ALL_NODE_IDS, computePersonalYear } from '../lib/matrix';
@@ -12,6 +12,15 @@ import { OctagramSvg } from './OctagramSvg';
 import { ArcanaSigil } from './ArcanaSigils';
 import { WaxSealSvg } from './WaxSealSvg';
 
+export interface ReportSampleNavigation {
+  directoryId: string;
+  sharedReadingId: string;
+  partnerAChecklistId: string;
+  partnerBChecklistId: string;
+  appendixId: string;
+  onReturnToDirectory?: (event: MouseEvent<HTMLAnchorElement>) => void;
+}
+
 export interface ReportViewProps {
   soloChartA: MatrixChart;
   soloChartB?: MatrixChart | null;
@@ -21,6 +30,33 @@ export interface ReportViewProps {
   onSelectNode?: (chart: MatrixChart, nodeId: NodeId) => void;
   onOpenPoster?: (chart: MatrixChart) => void;
   supportEmail?: string;
+  sampleNavigation?: ReportSampleNavigation;
+}
+
+interface SoloChecklistNavigation {
+  id: string;
+  directoryId: string;
+  personLabel: string;
+  onReturnToDirectory?: (event: MouseEvent<HTMLAnchorElement>) => void;
+}
+
+function SampleBackToDirectoryLink({
+  directoryId,
+  onReturnToDirectory,
+}: {
+  directoryId: string;
+  onReturnToDirectory?: (event: MouseEvent<HTMLAnchorElement>) => void;
+}) {
+  return (
+    <a
+      href={`#${directoryId}`}
+      className="no-print ap-sample-back-link"
+      onClick={onReturnToDirectory}
+    >
+      <ArrowUp size={13} strokeWidth={1.85} aria-hidden="true" />
+      <span>Back to Explore this sample</span>
+    </a>
+  );
 }
 
 /**
@@ -169,10 +205,12 @@ function SoloMonographChapters({
   chart,
   headingPrefix,
   onSelectNode,
+  checklistNavigation,
 }: {
   chart: MatrixChart;
   headingPrefix?: string;
   onSelectNode?: (chart: MatrixChart, nodeId: NodeId) => void;
+  checklistNavigation?: SoloChecklistNavigation;
 }) {
   const dossier = useMemo(
     () => synthesizePersonalDossier(chart, { targetYear: 2026 }),
@@ -685,17 +723,49 @@ function SoloMonographChapters({
       </div>
 
       {/* Interactive & Printable 21-Day Self-Reflection Checklist */}
-      <div className="ap-monograph-section print-break-before">
+      <div
+        className="ap-monograph-section print-break-before"
+        data-sample-checklist-owner={checklistNavigation ? chart.label : undefined}
+      >
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.6rem' }}>
           <div>
-            <h3 style={{ color: 'var(--etch-ink)' }}>21-Day Self-Reflection Checklist</h3>
+            {checklistNavigation && (
+              <span
+                id={`${checklistNavigation.id}-owner`}
+                className="no-print ap-sample-person-badge"
+              >
+                {checklistNavigation.personLabel}
+              </span>
+            )}
+            <h3
+              id={checklistNavigation?.id}
+              tabIndex={checklistNavigation ? -1 : undefined}
+              aria-describedby={checklistNavigation ? `${checklistNavigation.id}-owner` : undefined}
+              className={checklistNavigation ? 'ap-sample-target-heading' : undefined}
+              data-sample-person={checklistNavigation ? chart.label : undefined}
+              style={{ color: 'var(--etch-ink)' }}
+            >
+              21-Day Self-Reflection Checklist
+            </h3>
             <p style={{ fontSize: '0.86rem', marginTop: '0.18rem' }}>
               Check off each day locally on screen, or print for a calm pen-and-paper journal.
             </p>
           </div>
-          <span className="ap-tag tabular no-print">
-            {checkedDays.length} / 21 completed
-          </span>
+          {checklistNavigation ? (
+            <div className="no-print ap-sample-checklist-controls">
+              <SampleBackToDirectoryLink
+                directoryId={checklistNavigation.directoryId}
+                onReturnToDirectory={checklistNavigation.onReturnToDirectory}
+              />
+              <span className="ap-tag tabular">
+                {checkedDays.length} / 21 completed
+              </span>
+            </div>
+          ) : (
+            <span className="ap-tag tabular no-print">
+              {checkedDays.length} / 21 completed
+            </span>
+          )}
         </div>
 
         <div className="ap-checklist-grid">
@@ -750,6 +820,7 @@ export function ReportView({
   onSelectNode,
   onOpenPoster,
   supportEmail = 'hello@arcanapair.com',
+  sampleNavigation,
 }: ReportViewProps) {
   const compatEntry = compatibilityChart
     ? COMPATIBILITY_DATA[compatibilityChart.nodes.E.value]
@@ -839,17 +910,38 @@ export function ReportView({
         <section className="ap-monograph-section">
           <div className="ap-split-2" style={{ alignItems: 'center' }}>
             <div className="ap-reading-block">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem', marginBottom: '0.85rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem', marginBottom: sampleNavigation ? '0.55rem' : '0.85rem' }}>
                 <div className="ap-sigil-cartouche" aria-hidden="true">
                   <ArcanaSigil number={compatibilityChart.nodes.E.value} size={42} tone="copper" decorative />
                 </div>
-                <div>
+                <div style={{ minWidth: 0, flex: 1 }}>
                   <span className="ap-tag ap-tag-copper">Merged-vertices compatibility</span>
-                  <h2 style={{ marginTop: '0.32rem', color: 'var(--etch-ink)' }}>
+                  <h2
+                    id={sampleNavigation?.sharedReadingId}
+                    tabIndex={sampleNavigation ? -1 : undefined}
+                    aria-describedby={sampleNavigation ? `${sampleNavigation.sharedReadingId}-context` : undefined}
+                    className={sampleNavigation ? 'ap-sample-target-heading' : undefined}
+                    data-sample-section={sampleNavigation ? 'shared-reading' : undefined}
+                    style={{ marginTop: '0.32rem', color: 'var(--etch-ink)' }}
+                  >
                     {compatEntry.unionTitle}
                   </h2>
                 </div>
               </div>
+              {sampleNavigation && (
+                <div className="no-print ap-sample-target-meta">
+                  <span
+                    id={`${sampleNavigation.sharedReadingId}-context`}
+                    className="ap-sample-target-context"
+                  >
+                    Sample shared reading ({soloChartA.label}{soloChartB ? ` & ${soloChartB.label}` : ''})
+                  </span>
+                  <SampleBackToDirectoryLink
+                    directoryId={sampleNavigation.directoryId}
+                    onReturnToDirectory={sampleNavigation.onReturnToDirectory}
+                  />
+                </div>
+              )}
 
               <p>
                 <strong style={{ color: 'var(--etch-ink)' }}>
@@ -950,6 +1042,16 @@ export function ReportView({
           chart={soloChartA}
           headingPrefix={soloChartB ? 'Partner A' : undefined}
           onSelectNode={onSelectNode}
+          checklistNavigation={
+            sampleNavigation
+              ? {
+                  id: sampleNavigation.partnerAChecklistId,
+                  directoryId: sampleNavigation.directoryId,
+                  personLabel: `${soloChartA.label} (Partner A sample)`,
+                  onReturnToDirectory: sampleNavigation.onReturnToDirectory,
+                }
+              : undefined
+          }
         />
       </div>
 
@@ -960,13 +1062,50 @@ export function ReportView({
             chart={soloChartB}
             headingPrefix="Partner B"
             onSelectNode={onSelectNode}
+            checklistNavigation={
+              sampleNavigation
+                ? {
+                    id: sampleNavigation.partnerBChecklistId,
+                    directoryId: sampleNavigation.directoryId,
+                    personLabel: `${soloChartB.label} (Partner B sample)`,
+                    onReturnToDirectory: sampleNavigation.onReturnToDirectory,
+                  }
+                : undefined
+            }
           />
         </div>
       )}
 
       {/* Complete Rule v1.1 39-Node Calculation Appendix */}
       <section className="ap-monograph-section print-break-before">
-        <h2 style={{ color: 'var(--etch-ink)' }}>Rule v1.1 39-node calculation appendix</h2>
+        {sampleNavigation ? (
+          <div className="ap-sample-appendix-head">
+            <div>
+              <span
+                id={`${sampleNavigation.appendixId}-context`}
+                className="no-print ap-sample-person-badge"
+              >
+                Sample calculation proof ({appendixChart.label})
+              </span>
+              <h2
+                id={sampleNavigation.appendixId}
+                tabIndex={-1}
+                aria-describedby={`${sampleNavigation.appendixId}-context`}
+                className="ap-sample-target-heading"
+                data-sample-section="calculation-appendix"
+                style={{ color: 'var(--etch-ink)' }}
+              >
+                Rule v1.1 39-node calculation appendix
+              </h2>
+            </div>
+            <SampleBackToDirectoryLink
+              directoryId={sampleNavigation.directoryId}
+              onReturnToDirectory={sampleNavigation.onReturnToDirectory}
+            />
+          </div>
+        ) : (
+          <h2 style={{ color: 'var(--etch-ink)' }}>Rule v1.1 39-node calculation appendix</h2>
+        )}
         <p style={{ marginTop: '0.35rem', maxWidth: '72ch' }}>
           Every Arcana value shown in this monograph is deterministically derived from the matrix vertices below
           ({appendixChart.label}). Heart nodes use HW / HN while ancestral inner nodes use F1–I2 anchored to lineage center S.
