@@ -29,6 +29,7 @@ import { MonographDossierPreview } from '../components/MonographDossierPreview';
 import { HarmonicFusionViz, type HarmonicLens } from '../components/HarmonicFusionViz';
 import { CoupleConversationDeck } from '../components/CoupleConversationDeck';
 import { WaxSealSvg } from '../components/WaxSealSvg';
+import { EmailSummaryCard } from '../components/EmailSummaryCard';
 import { PrintButton } from '../components/Print';
 import type { AppRoute } from '../components/Header';
 import type { PartnerCorePair, PosterEdition } from '../lib/posterCanvas';
@@ -546,6 +547,28 @@ export function CompatibilityPage({
             onOpenInvite={() => onOpenInvite(chartA)}
           />
         </section>
+
+        {/* Compliant First-Party Compatibility Email Summary Capture (Zero birth dates or names) */}
+        <EmailSummaryCard
+          mode="pair"
+          coreArcana={compatChart.nodes.E.value}
+          coreRoman={sharedCore.roman}
+          coreTitle={sharedCore.title}
+          karmicTailKey={compatChart.karmicTail.key}
+          sharedCenter={compatChart.nodes.E.value}
+          sharedUnionTitle={unionEntry.unionTitle}
+          talentsTriad={[
+            compatChart.nodes.B.value,
+            compatChart.nodes.B1.value,
+            compatChart.nodes.B2.value,
+          ]}
+          moneyLoveBridge={[
+            compatChart.nodes.L.value,
+            compatChart.nodes.M.value,
+            compatChart.nodes.K.value,
+          ]}
+          summaryNote={unionEntry.gift.slice(0, 220)}
+        />
 
         {/* Archival Collector Monograph Preview & Edition Value Anchor */}
         <MonographDossierPreview
