@@ -28,6 +28,7 @@
     />
     <meta name="twitter:image" content="https://arcanapair.com/og-cover.svg" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" as="script" href="/clarity-consent.js?v=20270101cls1" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -61,9 +62,9 @@
     <!-- Start the counter independently of React. The app rechecks consent on changes. -->
     <script defer src="/count-visit.js"></script>
   <template id="analytics-google-tag"><script async src="https://www.googletagmanager.com/gtag/js?id=G-9GNRRRY8ST"></script></template>
-  <script defer src="/clarity-consent.js?v=20261230i18n6" data-ga4="G-9GNRRRY8ST" data-clarity="https://www.clarity.ms/tag/zzomlifmmb"></script>
   </head>
   <body style="margin:0;background-color:#060B0A;color:#F5F0E6;">
+    <script src="/clarity-consent.js?v=20270101cls1" data-ga4="G-9GNRRRY8ST" data-clarity="https://www.clarity.ms/tag/zzomlifmmb"></script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

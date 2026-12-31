@@ -92,7 +92,11 @@
     window.dispatchEvent(new Event('arcanapair:analytics-choice'));
     panel.replaceChildren();
     panel.style.padding = '0';
-    document.body.append(panel);
+    if (document.readyState === 'loading') {
+      addEventListener('DOMContentLoaded', () => document.body.append(panel), { once: true });
+    } else {
+      document.body.append(panel);
+    }
     if (!allow) clearAnalyticsCookies();
     if (allow && !blocked() && !active && !window.clarity) {
       active = true;

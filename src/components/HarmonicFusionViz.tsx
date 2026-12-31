@@ -451,10 +451,10 @@ export function HarmonicFusionViz({
                 return (
                   <g key={`a-${seg.idx}`}>
                     <line
-                      x1={x1}
-                      y1={y1}
-                      x2={x2}
-                      y2={y2}
+                      x1={x1.toFixed(2)}
+                      y1={y1.toFixed(2)}
+                      x2={x2.toFixed(2)}
+                      y2={y2.toFixed(2)}
                       stroke="#D99B62"
                       strokeWidth="0.7"
                       opacity="0.52"
@@ -542,10 +542,10 @@ export function HarmonicFusionViz({
                 return (
                   <g key={`b-${seg.idx}`}>
                     <line
-                      x1={x1}
-                      y1={y1}
-                      x2={x2}
-                      y2={y2}
+                      x1={x1.toFixed(2)}
+                      y1={y1.toFixed(2)}
+                      x2={x2.toFixed(2)}
+                      y2={y2.toFixed(2)}
                       stroke="#84C5B4"
                       strokeWidth="0.7"
                       opacity="0.52"

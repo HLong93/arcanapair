@@ -1,5 +1,24 @@
 /* ArcanaPair V3 — Celestial Orrery & Gold-Foil Atelier */
 
+/* Calibrated fallback metrics prevent font-swap line-wrapping & nav CLS */
+@font-face {
+  font-family: 'Cormorant Garamond Fallback';
+  src: local('Times New Roman'), local('Georgia');
+  size-adjust: 100.5%;
+  ascent-override: 93%;
+  descent-override: 28%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Source Sans 3 Fallback';
+  src: local('Arial'), local('Segoe UI'), local('Roboto');
+  size-adjust: 93%;
+  ascent-override: 102%;
+  descent-override: 29%;
+  line-gap-override: 0%;
+}
+
 :root {
   /* === Deep Botanical Velvet-Obsidian Gallery World === */
   --void: #040807;
@@ -77,10 +96,10 @@
   --rule-strong: var(--etch-rule-strong);
 
   /* === Typography === */
-  --font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-display: 'Cormorant Garamond', 'Cormorant Garamond Fallback', Georgia, 'Times New Roman', serif;
   --font-serif: var(--font-display);
-  --font-lapidary: 'Cinzel', 'Cormorant Garamond', Georgia, serif;
-  --font-sans: 'Source Sans 3', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-lapidary: 'Cinzel', 'Cormorant Garamond', 'Cormorant Garamond Fallback', Georgia, serif;
+  --font-sans: 'Source Sans 3', 'Source Sans 3 Fallback', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 
   /* === Geometry & Atmospheric Shadows === */
   --radius-plate: 3px;
@@ -132,6 +151,7 @@ html {
 
 body {
   margin: 0;
+  display: flow-root;
   min-height: 100vh;
   background-color: var(--obsidian);
   color: var(--ivory);

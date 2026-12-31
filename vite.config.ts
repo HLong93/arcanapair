@@ -41,9 +41,24 @@ export default defineConfig({
   appType: 'mpa',
   plugins: [react(), {
     name: 'arcanapair-pages-routes',
-    transformIndexHtml(html) {
-      if (!SITE_VERSION_ID || html.includes('data-shipsite-version-id=')) return html;
-      return html.replace(/<html\b/, `<html data-shipsite-version-id="${SITE_VERSION_ID}"`);
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        let out = html;
+        if (SITE_VERSION_ID && !out.includes('data-shipsite-version-id=')) {
+          out = out.replace(/<html\b/, `<html data-shipsite-version-id="${SITE_VERSION_ID}"`);
+        }
+        // Prioritize critical entry stylesheet ahead of JS module/modulepreload tags.
+        const sheets = out.match(/^[ \t]*<link rel="stylesheet" crossorigin href="\/assets\/[^"]+\.css">\r?\n?/gm);
+        if (sheets && sheets.length > 0 && /<script type="module" crossorigin /.test(out)) {
+          for (const tag of sheets) out = out.replace(tag, '');
+          out = out.replace(
+            /([ \t]*<script type="module" crossorigin )/,
+            sheets.join('') + '$1'
+          );
+        }
+        return out;
+      },
     },
     configureServer(server) { server.middlewares.use(pagesRoutes(true)); },
     configurePreviewServer(server) { server.middlewares.use(pagesRoutes(false)); },
@@ -70,12 +85,36 @@ export default defineConfig({
             return 'vendor-icons';
           }
 
+          if (normalized.includes('/src/components/ArcanaFoilCard')) {
+            return 'chunk-foil-cards';
+          }
+
           if (
             normalized.includes('/src/components/ArcanaCardArt') ||
-            normalized.includes('/src/components/ArcanaFoilCard') ||
             normalized.includes('/src/components/ArcanaSigils')
           ) {
             return 'chunk-arcana-art';
+          }
+
+          if (
+            normalized.includes('/src/lib/analytics') ||
+            normalized.includes('/src/lib/routes') ||
+            normalized.includes('/src/lib/invite') ||
+            normalized.includes('/src/lib/vault') ||
+            normalized.includes('/src/lib/checkout') ||
+            normalized.includes('/src/lib/localePreference') ||
+            normalized.includes('/src/lib/matrix') ||
+            normalized.includes('/src/lib/text') ||
+            normalized.includes('/src/lib/atelierAudio') ||
+            normalized.includes('/src/billing') ||
+            normalized.includes('/src/components/Print') ||
+            normalized.includes('/src/components/Header') ||
+            normalized.includes('/src/components/Footer') ||
+            normalized.includes('/src/components/LanguageLinks') ||
+            normalized.includes('/src/components/CheckoutDialog') ||
+            normalized.includes('/src/i18n/landings')
+          ) {
+            return 'chunk-core';
           }
 
           if (normalized.includes('/src/data/arcana')) {
