@@ -1,5 +1,32 @@
 /* ArcanaPair V3 — Celestial Orrery & Gold-Foil Atelier */
 
+@font-face {
+  font-family: 'Cormorant Garamond Fallback';
+  src: local('Georgia'), local('Times New Roman');
+  size-adjust: 92%;
+  ascent-override: 98%;
+  descent-override: 28%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Cinzel Fallback';
+  src: local('Georgia'), local('Times New Roman');
+  size-adjust: 108%;
+  ascent-override: 94%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Source Sans 3 Fallback';
+  src: local('Arial'), local('Helvetica Neue'), local('Roboto');
+  size-adjust: 96%;
+  ascent-override: 97%;
+  descent-override: 27%;
+  line-gap-override: 0%;
+}
+
 :root {
   /* === Deep Botanical Velvet-Obsidian Gallery World === */
   --void: #040807;
@@ -77,10 +104,10 @@
   --rule-strong: var(--etch-rule-strong);
 
   /* === Typography === */
-  --font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-display: 'Cormorant Garamond', 'Cormorant Garamond Fallback', Georgia, 'Times New Roman', serif;
   --font-serif: var(--font-display);
-  --font-lapidary: 'Cinzel', 'Cormorant Garamond', Georgia, serif;
-  --font-sans: 'Source Sans 3', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-lapidary: 'Cinzel', 'Cinzel Fallback', 'Cormorant Garamond', Georgia, serif;
+  --font-sans: 'Source Sans 3', 'Source Sans 3 Fallback', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 
   /* === Geometry & Atmospheric Shadows === */
   --radius-plate: 3px;
@@ -139,14 +166,7 @@ body {
   position: relative;
 }
 
-/* The header is fixed. The first choice sits below it, before the scrollable app. */
-html[lang='en'] body > aside.ap-analytics-choice:first-child {
-  margin-top: calc(var(--header-height) + 12px) !important;
-}
-body:has(> aside.ap-analytics-choice:first-child) .ap-page-stage {
-  padding-top: 1.5rem;
-}
-body:has([role='dialog'][aria-modal='true']:not([hidden]):not([aria-hidden='true'])) > aside.ap-analytics-choice {
+body.ap-modal-open > aside.ap-analytics-choice {
   visibility: hidden;
 }
 @media print {
@@ -1020,6 +1040,10 @@ textarea {
   inset: 0;
   z-index: 0;
   pointer-events: none;
+  background:
+    radial-gradient(ellipse 68% 42% at 50% 34%, rgba(217, 179, 114, 0.14) 0%, rgba(20, 40, 33, 0.34) 42%, transparent 74%),
+    radial-gradient(ellipse 92% 60% at 50% 10%, rgba(16, 34, 28, 0.56) 0%, transparent 72%),
+    linear-gradient(180deg, #050a08 0%, #091310 46%, #050a09 100%);
 }
 
 .ap-hero-placard {
@@ -1503,6 +1527,7 @@ textarea {
 .ap-hero-card-halo {
   position: relative;
   width: min(286px, 100%);
+  aspect-ratio: 260 / 360;
   display: flex;
   justify-content: center;
 }
@@ -3171,6 +3196,37 @@ button.ap-eq-pill:hover {
 }
 
 @media (max-width: 768px) {
+  .ap-header,
+  .ap-header.is-scrolled {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(5, 10, 9, 0.96);
+  }
+
+  .ap-hero-meta-pill,
+  .ap-casting-cue,
+  .ap-zone-pill,
+  .ap-command-dock,
+  .ap-dock-popover,
+  .ap-orrery-proof-pill {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .ap-command-dock {
+    background: rgba(8, 15, 13, 0.96);
+  }
+
+  .ap-hero-card-col {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 490px;
+  }
+
+  .ap-dock-shell {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 150px;
+  }
+
   .ap-split-2,
   .ap-editions-pair-grid,
   .ap-footer-grid,
@@ -5204,9 +5260,8 @@ button.ap-eq-pill:hover {
   border-radius:12px; max-width:min(1120px, 96vw); line-height:1.5;
 }
 .ap-paid-access, .ap-folio-actions { display:flex; gap:.8rem; align-items:center; flex-wrap:wrap; }
-.ap-paid-access { justify-content:center; }
-/* Keep the report entry reachable under the fixed header after consent is dismissed. */
-body:not(:has(> aside[aria-label='Optional analytics']:first-child)) .ap-paid-access {
+.ap-paid-access {
+  justify-content: center;
   margin-top: calc(var(--header-height) + 1rem);
 }
 .ap-paid-access a { color:var(--gold-bright); }
@@ -5397,4 +5452,80 @@ body:not(:has(> aside[aria-label='Optional analytics']:first-child)) .ap-paid-ac
   .ap-email-summary-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* Lightweight obsidian-gold bookplate facade matching ArcanaFoilCard (0 CLS upgrade) */
+.ap-hero-facade-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(296px, 100%);
+}
+
+.ap-hero-facade-scene {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 260 / 360;
+  border-radius: 13px;
+  overflow: hidden;
+  cursor: pointer;
+  transform: rotateZ(4deg);
+  box-shadow:
+    0 30px 64px -16px rgba(0, 0, 0, 0.78),
+    0 12px 26px -8px rgba(0, 0, 0, 0.54),
+    0 0 0 1px rgba(226, 194, 130, 0.24),
+    inset 0 1px 0 rgba(255, 245, 214, 0.22);
+}
+
+.ap-hero-facade-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Skip layout and paint for off-screen homepage sections until scrolled near. */
+.ap-mirror-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 340px;
+}
+
+#act-spread {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 620px;
+}
+
+#act-fusion {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 760px;
+}
+
+#act-horizon {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 920px;
+}
+
+#act-personal-year {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 480px;
+}
+
+#act-editions {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 880px;
+}
+
+.ap-proof-strip {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 260px;
+}
+
+.ap-email-summary-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 340px;
+}
+
+.ap-footer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 520px;
 }

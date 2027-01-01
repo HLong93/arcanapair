@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react';
 import { localePreference, rememberHint, setLocaleStorage, subscribeLocalePreference } from '../lib/localePreference';
 import { homePaths, type HomeLanguage } from '../lib/routes';
+import '../styles/language-links.css';
 
 const labels = {
   en: {

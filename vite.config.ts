@@ -51,6 +51,7 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: false,
+    manifest: true,
     target: 'es2022',
     cssCodeSplit: true,
     rollupOptions: {
@@ -72,7 +73,6 @@ export default defineConfig({
 
           if (
             normalized.includes('/src/components/ArcanaCardArt') ||
-            normalized.includes('/src/components/ArcanaFoilCard') ||
             normalized.includes('/src/components/ArcanaSigils')
           ) {
             return 'chunk-arcana-art';
@@ -96,21 +96,6 @@ export default defineConfig({
             normalized.includes('/src/data/workbook')
           ) {
             return 'chunk-data-guides';
-          }
-
-          if (
-            normalized.includes('/src/components/PosterExport') ||
-            normalized.includes('/src/lib/posterCanvas') ||
-            normalized.includes('/src/lib/svgExport')
-          ) {
-            return 'chunk-export-studio';
-          }
-
-          if (
-            normalized.includes('/src/components/ReportView') ||
-            normalized.includes('/src/components/OctagramSvg')
-          ) {
-            return 'chunk-monograph-print';
           }
 
           return undefined;

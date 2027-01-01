@@ -33,12 +33,10 @@ import {
   reduce22,
   validateBirthDate,
 } from '../lib/matrix';
-import { synthesizePersonalDossier } from '../lib/synthesis';
 import { listSavedCharts, saveChartRecord } from '../lib/vault';
 import type { ParseInviteResult } from '../lib/invite';
 import { finishChartTask, finishToolJob, startChartTask, trackEvent } from '../lib/analytics';
 import { isReportUnlocked } from '../lib/checkout';
-import { PrintButton } from '../components/Print';
 import {
   playDialTick,
   playOrbitMerge,
@@ -46,20 +44,15 @@ import {
   playSealBreak,
   playSwitchDetent,
 } from '../lib/atelierAudio';
-import { getArcana } from '../data/arcana';
-import { describeKarmicTail } from '../data/karmicTails';
-import {
-  COMPATIBILITY_DATA,
-  describeBalanceBridge,
-  SAMPLE_PERSONAS,
-} from '../data/compatibility';
+import { getArcanaMeta } from '../data/arcanaMeta';
+import { SAMPLE_PERSONAS } from '../data/samplePersonas';
 import { CelestialCanvas } from '../components/CelestialCanvas';
 import {
   OrreryAstrolabe,
   type OrreryVariant,
   type OrreryZone,
 } from '../components/OrreryAstrolabe';
-import { ArcanaFoilCard } from '../components/ArcanaFoilCard';
+import { HomeHeroCard } from '../components/HomeHeroCard';
 import { ChapterRail } from '../components/ChapterRail';
 import {
   CommandDock,
@@ -67,28 +60,39 @@ import {
   type DateFields,
 } from '../components/CommandDock';
 import { MobileCastingBar } from '../components/MobileCastingBar';
-import { SAMPLE_PAIR, sameDate, SmartDateBar, clampInt } from '../components/DateInstrument';
+import { SAMPLE_PAIR, sameDate, clampInt } from '../lib/dateFields';
+import { SmartDateBar } from '../components/SmartDateBar';
 import { SamplePairButton } from '../components/SamplePairButton';
 import { WaxSealSvg } from '../components/WaxSealSvg';
-import { EmailSummaryCard } from '../components/EmailSummaryCard';
 import type { AppRoute } from '../components/Header';
 import { LanguageBar } from '../components/LanguageBar';
 import type { PartnerCorePair, PosterEdition } from '../lib/posterCanvas';
 import type { ExportFormat } from '../components/PosterExport';
 import type { HarmonicLens } from '../components/HarmonicFusionViz';
+import type { SpreadKey } from '../components/HomeSpreadSection';
 
-// Lazy-loaded below-fold acts, modals, and unlocked monograph to keep entry JS <= 220 kB
+// Lazy-loaded below-fold acts, modals, demo reading, and unlocked monograph.
+// Keeps initial `/` entry strictly free of chunk-data-arcana, chunk-arcana-art, chunk-data-karmic, and chunk-data-compat.
+const HomeDemoReading = lazy(() =>
+  import('../components/HomeDemoReading').then((m) => ({ default: m.HomeDemoReading }))
+);
+const HomeMirrorSection = lazy(() =>
+  import('../components/HomeMirrorSection').then((m) => ({ default: m.HomeMirrorSection }))
+);
+const HomeSpreadSection = lazy(() =>
+  import('../components/HomeSpreadSection').then((m) => ({ default: m.HomeSpreadSection }))
+);
+const HomeFusionSection = lazy(() =>
+  import('../components/HomeFusionSection').then((m) => ({ default: m.HomeFusionSection }))
+);
+const HomeEmailSummarySection = lazy(() =>
+  import('../components/HomeEmailSummarySection').then((m) => ({ default: m.HomeEmailSummarySection }))
+);
 const GuidedReadingTour = lazy(() =>
   import('../components/GuidedReadingTour').then((m) => ({ default: m.GuidedReadingTour }))
 );
 const ArcanaVaultModal = lazy(() =>
   import('../components/ArcanaVaultModal').then((m) => ({ default: m.ArcanaVaultModal }))
-);
-const HarmonicFusionViz = lazy(() =>
-  import('../components/HarmonicFusionViz').then((m) => ({ default: m.HarmonicFusionViz }))
-);
-const CoupleConversationDeck = lazy(() =>
-  import('../components/CoupleConversationDeck').then((m) => ({ default: m.CoupleConversationDeck }))
 );
 const CelestialHorizonArc = lazy(() =>
   import('../components/CelestialHorizonArc').then((m) => ({ default: m.CelestialHorizonArc }))
@@ -125,8 +129,6 @@ function focusBirthDate() {
   input?.focus({ preventScroll: true });
   input?.scrollIntoView({ block: 'center' });
 }
-
-type SpreadKey = 'karmic' | 'talents' | 'bridge';
 
 export interface ExternalVaultLoad {
   nonce: number;
@@ -175,11 +177,6 @@ function parseFields(fields: DateFields) {
   return { valid: true as const, year, month, day, label: fields.name.trim() || undefined };
 }
 
-function firstSentence(prose: string): string {
-  const match = prose.match(/^[^.!?]+[.!?]/);
-  return match ? match[0].trim() : prose;
-}
-
 function buildInvitePartnerAChart(invite: InvitePayload, template: MatrixChart): MatrixChart {
   const { A, B, C, D } = invite.vertices;
   const E = reduce22(A + B + C + D);
@@ -212,16 +209,18 @@ function findChartNodeByArcana(chart: MatrixChart, arcanaNum: ArcanaNumber): Nod
 }
 
 /**
- * IntersectionObserver boundary (rootMargin: '400px') mounting below-fold lazy chunks
+ * IntersectionObserver boundary mounting below-fold lazy chunks only when scrolled near,
  * with a fixed-height obsidian placeholder skeleton so CLS === 0.
  */
 function LazyActBoundary({
   minHeight,
   label,
+  rootMargin = '160px 0px',
   children,
 }: {
   minHeight: number;
   label: string;
+  rootMargin?: string;
   children: ReactNode;
 }) {
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -243,11 +242,11 @@ function LazyActBoundary({
           observer.disconnect();
         }
       },
-      { rootMargin: '400px 0px' }
+      { rootMargin }
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [mounted]);
+  }, [mounted, rootMargin]);
 
   return (
     <div ref={hostRef} style={{ minHeight: mounted ? undefined : `${minHeight}px` }}>
@@ -290,26 +289,26 @@ export function HomePage({
   const activeInvite: InvitePayload | null =
     inviteState.status === 'valid' ? inviteState.payload : null;
 
-  const [draft] = useState(() => activeInvite ? null : loadFolio());
-  const [persistDraft, setPersistDraft] = useState(!!draft);
-  const [view, setView] = useState<FolioDraft['view']>(draft?.view ?? 'personal');
-  const [mode, setMode] = useState<'solo' | 'pair'>(draft?.dateB || draft?.view === 'couples' ? 'pair' : 'solo');
-  const [dateA, setDateA] = useState<DateFields>(draft?.dateA ?? DEFAULT_SOLO);
-  const [dateB, setDateB] = useState<DateFields>(draft?.dateB ?? DEFAULT_PARTNER_B);
-  const [confirmedB, setConfirmedB] = useState(!!draft?.confirmedB);
+  const [draft, setDraft] = useState<FolioDraft | null>(null);
+  const [persistDraft, setPersistDraft] = useState(false);
+  const [view, setView] = useState<FolioDraft['view']>('personal');
+  const [mode, setMode] = useState<'solo' | 'pair'>('solo');
+  const [dateA, setDateA] = useState<DateFields>(DEFAULT_SOLO);
+  const [dateB, setDateB] = useState<DateFields>(DEFAULT_PARTNER_B);
+  const [confirmedB, setConfirmedB] = useState(false);
   const [inviteDate, setInviteDate] = useState<DateFields>({
     name: '',
     day: '22',
     month: '11',
     year: '1991',
   });
-  const [hasEditedA, setHasEditedA] = useState(!!draft?.confirmedA);
+  const [hasEditedA, setHasEditedA] = useState(false);
   const [soloBridgeDismissed, setSoloBridgeDismissed] = useState(false);
   const [editingPlacardName, setEditingPlacardName] = useState(false);
   const [justSavedToast, setJustSavedToast] = useState<string | null>(null);
   const [activePresetId, setActivePresetId] = useState<ArchivePreset['id'] | null>(null);
   // A cleared/retyped example is still an example until explicitly confirmed.
-  const editingSamplePair = useRef(hasUnconfirmedSample(draft));
+  const editingSamplePair = useRef(false);
   const [hasSubmittedInvite, setHasSubmittedInvite] = useState(false);
   const [pairPlateTab, setPairPlateTab] = useState<'pair' | 'A' | 'B'>('pair');
   const [activeZone, setActiveZone] = useState<OrreryZone>('all');
@@ -318,7 +317,7 @@ export function HomePage({
   const [pairLens, setPairLens] = useState<HarmonicLens>('shared');
   const [activeCycleIdx, setActiveCycleIdx] = useState(3);
   const [selectedMeridianIdx, setSelectedMeridianIdx] = useState(3);
-  const [showUnlockedReport, setShowUnlockedReport] = useState(!!draft);
+  const [showUnlockedReport, setShowUnlockedReport] = useState(false);
   const [tourActive, setTourActive] = useState(false);
   const [tourStopIndex, setTourStopIndex] = useState(0);
   const [vaultOpen, setVaultOpen] = useState(false);
@@ -344,6 +343,23 @@ export function HomePage({
       if (burstTimerRef.current !== null) window.clearTimeout(burstTimerRef.current);
       if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
     };
+  }, []);
+
+  // Hydrate saved folio draft strictly after mount to match SSR HTML during hydrateRoot.
+  useEffect(() => {
+    if (activeInvite || (typeof window !== 'undefined' && window.location.hash.includes('invite='))) return;
+    const loaded = loadFolio();
+    if (!loaded) return;
+    setDraft(loaded);
+    setPersistDraft(true);
+    setView(loaded.view);
+    setMode(loaded.dateB || loaded.view === 'couples' ? 'pair' : 'solo');
+    setDateA(loaded.dateA);
+    if (loaded.dateB) setDateB(loaded.dateB);
+    setConfirmedB(Boolean(loaded.confirmedB));
+    setHasEditedA(Boolean(loaded.confirmedA));
+    editingSamplePair.current = hasUnconfirmedSample(loaded);
+    setShowUnlockedReport(true);
   }, []);
 
   // Load chart(s) from Saved Charts Vault drawer
@@ -467,6 +483,7 @@ export function HomePage({
   );
 
   const sampleFusion = useMemo(() => {
+    if (!fusionInView && mode !== 'pair') return null;
     const a = computeSoloMatrix({
       year: SAMPLE_PERSONAS.partnerA.year,
       month: SAMPLE_PERSONAS.partnerA.month,
@@ -480,7 +497,7 @@ export function HomePage({
       label: SAMPLE_PERSONAS.partnerB.name,
     });
     return { a, b, compat: computeCompatibilityFromCharts(a, b) };
-  }, []);
+  }, [fusionInView, mode]);
 
   const soloChartA = useMemo(() => {
     if (!parsedA.valid) return fallbackChart;
@@ -560,15 +577,6 @@ export function HomePage({
   const personalYear = useMemo(
     () => computePersonalYear(displayedChart, selectedForecastYear, activeBirthDate),
     [displayedChart, selectedForecastYear, activeBirthDate]
-  );
-
-  const personalDossier = useMemo(
-    () =>
-      synthesizePersonalDossier(displayedChart, {
-        birthDate: activeBirthDate,
-        targetYear: DOSSIER_START_YEAR,
-      }),
-    [displayedChart, activeBirthDate]
   );
 
   const defaultPosterEdition: PosterEdition = orreryVariant === 'linen' ? 'linen' : 'midnight';
@@ -853,225 +861,20 @@ export function HomePage({
     document.getElementById('calculator-top')?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const coreEntry = getArcana(displayedChart.nodes.E.value);
-  const yearEntry = getArcana(personalYear.personalYearArcana);
-  const karmicEntry = describeKarmicTail(
-    displayedChart.karmicTail.inner,
-    displayedChart.karmicTail.middle,
-    displayedChart.karmicTail.outer
-  );
-  const bridgeNote = describeBalanceBridge(
-    displayedChart.nodes.L.value,
-    displayedChart.nodes.K.value,
-    displayedChart.nodes.M.value
-  );
-  const compatUnion =
-    displayedChart.kind === 'compatibility'
-      ? COMPATIBILITY_DATA[displayedChart.nodes.E.value]
-      : null;
-
-  const heroCardSpec = useMemo(() => {
-    if (activeZone === 'ancestral') {
-      const sArc = getArcana(displayedChart.nodes.S.value);
-      return {
-        nodeId: 'S' as NodeId,
-        arcanaNumber: displayedChart.nodes.S.value,
-        subtitle: `${sArc.title} — Lineage S`,
-        essence: firstSentence(sArc.essence),
-        backSummary: displayedChart.ancestralTriads.alternateAncestralNote.explanation,
-        backPractice: sArc.weeklyMicroPractice,
-        backPrompt: sArc.reflectionPrompt,
-      };
-    }
-    if (activeZone === 'karmic') {
-      return {
-        nodeId: 'D1' as NodeId,
-        arcanaNumber: displayedChart.karmicTail.middle,
-        subtitle: karmicEntry.title,
-        essence: firstSentence(karmicEntry.corePattern),
-        backSummary: karmicEntry.corePattern,
-        backPractice: karmicEntry.weeklyStep,
-        backPrompt: karmicEntry.reflectionQuestion,
-      };
-    }
-    if (activeZone === 'love_money') {
-      const mArcana = getArcana(displayedChart.nodes.M.value);
-      return {
-        nodeId: 'M' as NodeId,
-        arcanaNumber: displayedChart.nodes.M.value,
-        subtitle: `${mArcana.title} — Bridge`,
-        essence: firstSentence(bridgeNote.tensionNote),
-        backSummary: bridgeNote.tensionNote,
-        backPractice: bridgeNote.integrationCue,
-        backPrompt: mArcana.reflectionPrompt,
-      };
-    }
-    if (activeZone === 'talents') {
-      const bArcana = getArcana(displayedChart.nodes.B.value);
-      return {
-        nodeId: 'B' as NodeId,
-        arcanaNumber: displayedChart.nodes.B.value,
-        subtitle: undefined,
-        essence: firstSentence(bArcana.essence),
-        backSummary: bArcana.upright,
-        backPractice: bArcana.weeklyMicroPractice,
-        backPrompt: bArcana.reflectionPrompt,
-      };
-    }
-    if (activeZone === 'purposes') {
-      const pArcana = getArcana(displayedChart.nodes.personalPurpose.value);
-      return {
-        nodeId: 'personalPurpose' as NodeId,
-        arcanaNumber: displayedChart.nodes.personalPurpose.value,
-        subtitle: `${pArcana.title} — Purpose`,
-        essence: firstSentence(pArcana.purposeTheme),
-        backSummary: pArcana.purposeTheme,
-        backPractice: pArcana.firstAction,
-        backPrompt: pArcana.reflectionPrompt,
-      };
-    }
-    if (compatUnion) {
-      return {
-        nodeId: 'E' as NodeId,
-        arcanaNumber: displayedChart.nodes.E.value,
-        subtitle: compatUnion.unionTitle,
-        essence: firstSentence(compatUnion.whyYouMet),
-        backSummary: compatUnion.whyYouMet,
-        backPractice: compatUnion.tenMinuteRitual,
-        backPrompt: compatUnion.reflectionQuestion,
-      };
-    }
-    return {
-      nodeId: 'E' as NodeId,
-      arcanaNumber: displayedChart.nodes.E.value,
-      subtitle: undefined,
-      essence: firstSentence(coreEntry.essence),
-      backSummary: coreEntry.essence,
-      backPractice: coreEntry.weeklyMicroPractice,
-      backPrompt: coreEntry.reflectionPrompt,
-    };
-  }, [activeZone, displayedChart, karmicEntry, bridgeNote, compatUnion, coreEntry]);
-
-  // Act II — 3-Card Fanned Spread Data
-  const spreadData = useMemo(() => {
-    if (activeSpread === 'talents') {
-      const [b, b1, b2] = displayedChart.talents;
-      const aB = getArcana(b);
-      const aB1 = getArcana(b1);
-      const aB2 = getArcana(b2);
-      return {
-        heading: 'Your Talents Triad',
-        numbers: `${b} – ${b1} – ${b2}`,
-        prose: `Three upper-axis strengths tracing ${aB.keyword.toLowerCase()} through ${aB1.keyword.toLowerCase()} into ${aB2.keyword.toLowerCase()}. Flip any card to read its grounded daily craft.`,
-        inspectNodeId: 'B' as NodeId,
-        zone: 'talents' as OrreryZone,
-        cards: [
-          {
-            nodeId: 'B' as NodeId,
-            arcana: b,
-            subtitle: aB.title,
-            backSummary: aB.upright,
-            backPractice: aB.weeklyMicroPractice,
-            backPrompt: aB.reflectionPrompt,
-          },
-          {
-            nodeId: 'B1' as NodeId,
-            arcana: b1,
-            subtitle: aB1.title,
-            backSummary: aB1.essence,
-            backPractice: aB1.weeklyMicroPractice,
-            backPrompt: aB1.reflectionPrompt,
-          },
-          {
-            nodeId: 'B2' as NodeId,
-            arcana: b2,
-            subtitle: aB2.title,
-            backSummary: aB2.purposeTheme,
-            backPractice: aB2.weeklyMicroPractice,
-            backPrompt: aB2.reflectionPrompt,
-          },
-        ],
-      };
-    }
-    if (activeSpread === 'bridge') {
-      const l = displayedChart.nodes.L.value;
-      const m = displayedChart.nodes.M.value;
-      const k = displayedChart.nodes.K.value;
-      const aL = getArcana(l);
-      const aM = getArcana(m);
-      const aK = getArcana(k);
-      return {
-        heading: 'Love & Money Bridge',
-        numbers: `${l} – ${m} – ${k}`,
-        prose: `${bridgeNote.tensionNote} Flip the hinge card to inspect how ${aM.title} translates reciprocity into steady livelihood.`,
-        inspectNodeId: 'M' as NodeId,
-        zone: 'love_money' as OrreryZone,
-        cards: [
-          {
-            nodeId: 'L' as NodeId,
-            arcana: l,
-            subtitle: aL.title,
-            backSummary: aL.partnerNeeds,
-            backPractice: aL.weeklyMicroPractice,
-            backPrompt: aL.reflectionPrompt,
-          },
-          {
-            nodeId: 'M' as NodeId,
-            arcana: m,
-            subtitle: aM.title,
-            backSummary: bridgeNote.integrationCue,
-            backPractice: aM.weeklyMicroPractice,
-            backPrompt: aM.reflectionPrompt,
-          },
-          {
-            nodeId: 'K' as NodeId,
-            arcana: k,
-            subtitle: aK.title,
-            backSummary: aK.moneyUnlocker,
-            backPractice: aK.weeklyMicroPractice,
-            backPrompt: aK.reflectionPrompt,
-          },
-        ],
-      };
-    }
-    const { inner, middle, outer } = displayedChart.karmicTail;
-    const aInner = getArcana(inner);
-    const aMiddle = getArcana(middle);
-    const aOuter = getArcana(outer);
-    return {
-      heading: 'Your Karmic Tail Triad',
-      numbers: `${inner} – ${middle} – ${outer}`,
-      prose: `${karmicEntry.title}: ${karmicEntry.corePattern}`,
-      inspectNodeId: 'D1' as NodeId,
-      zone: 'karmic' as OrreryZone,
-      cards: [
-        {
-          nodeId: 'D2' as NodeId,
-          arcana: inner,
-          subtitle: aInner.title,
-          backSummary: aInner.shadowSabotage,
-          backPractice: aInner.weeklyMicroPractice,
-          backPrompt: aInner.reflectionPrompt,
-        },
-        {
-          nodeId: 'D1' as NodeId,
-          arcana: middle,
-          subtitle: aMiddle.title,
-          backSummary: karmicEntry.growthInvitation,
-          backPractice: karmicEntry.weeklyStep,
-          backPrompt: karmicEntry.reflectionQuestion,
-        },
-        {
-          nodeId: 'D' as NodeId,
-          arcana: outer,
-          subtitle: aOuter.title,
-          backSummary: karmicEntry.relationalEcho,
-          backPractice: aOuter.weeklyMicroPractice,
-          backPrompt: aOuter.reflectionPrompt,
-        },
-      ],
-    };
-  }, [activeSpread, displayedChart, karmicEntry, bridgeNote]);
+  const coreEntry = getArcanaMeta(displayedChart.nodes.E.value);
+  const yearEntry = getArcanaMeta(personalYear.personalYearArcana);
+  const heroInspectNodeId: NodeId =
+    activeZone === 'ancestral'
+      ? 'S'
+      : activeZone === 'karmic'
+        ? 'D1'
+        : activeZone === 'love_money'
+          ? 'M'
+          : activeZone === 'talents'
+            ? 'B'
+            : activeZone === 'purposes'
+              ? 'personalPurpose'
+              : 'E';
 
   // Act III — Active Pair Fusion Charts
   const isLivePairFusion = Boolean(
@@ -1097,10 +900,19 @@ export function HomePage({
         labelB: soloChartB.label,
       };
     }
+    if (sampleFusion) {
+      return {
+        partnerA: sampleFusion.a,
+        partnerB: sampleFusion.b,
+        compat: sampleFusion.compat,
+        labelA: SAMPLE_PERSONAS.partnerA.name,
+        labelB: SAMPLE_PERSONAS.partnerB.name,
+      };
+    }
     return {
-      partnerA: sampleFusion.a,
-      partnerB: sampleFusion.b,
-      compat: sampleFusion.compat,
+      partnerA: fallbackChart,
+      partnerB: fallbackChart,
+      compat: fallbackChart,
       labelA: SAMPLE_PERSONAS.partnerA.name,
       labelB: SAMPLE_PERSONAS.partnerB.name,
     };
@@ -1113,40 +925,11 @@ export function HomePage({
     soloChartA,
     soloChartB,
     sampleFusion,
+    fallbackChart,
   ]);
 
-  const synastryFocusCopy = useMemo(() => {
-    if (pairLens === 'A') {
-      const arc = getArcana(fusionData.partnerA.nodes.E.value);
-      return {
-        heading: `${fusionData.labelA} — Core ${arc.roman} (${arc.title})`,
-        summary: firstSentence(arc.partnerNeeds),
-        cue: arc.weeklyMicroPractice,
-        accent: '#E58558',
-      };
-    }
-    if (pairLens === 'B') {
-      const arc = getArcana(fusionData.partnerB.nodes.E.value);
-      return {
-        heading: `${fusionData.labelB} — Core ${arc.roman} (${arc.title})`,
-        summary: firstSentence(arc.partnerNeeds),
-        cue: arc.weeklyMicroPractice,
-        accent: '#6AC2A8',
-      };
-    }
-    const union = COMPATIBILITY_DATA[fusionData.compat.nodes.E.value];
-    const arc = getArcana(fusionData.compat.nodes.E.value);
-    return {
-      heading: `Shared Union ${arc.roman} — ${union.unionTitle}`,
-      summary: firstSentence(union.whyYouMet),
-      cue: union.conflictRepairScript,
-      accent: '#F2D9A2',
-    };
-  }, [pairLens, fusionData]);
-
   const isAwaitingUnseal = Boolean(activeInvite && !compatChartFromInvite);
-  const demo = !activeInvite && mode === 'pair' && pairPlateTab === 'pair' && activePresetId === 'pair'
-    ? COMPATIBILITY_DATA[displayedChart.nodes.E.value] : null;
+  const isDemoMode = Boolean(!activeInvite && mode === 'pair' && pairPlateTab === 'pair' && activePresetId === 'pair');
   const readingReady = activeInvite ? Boolean(compatChartFromInvite) : parsedA.valid && (mode !== 'pair' || parsedB.valid);
   const hasReportAccess = isPersonalUnlocked || isCouplesUnlocked || isFamilyUnlocked;
   const printingReport = hasReportAccess && showUnlockedReport && canPrint;
@@ -1289,18 +1072,15 @@ export function HomePage({
 
       {!printingReport && (
         <article className="ap-print-only ap-print-reading">
-          <strong>ArcanaPair / {compatUnion ? 'Compatibility' : 'Destiny Matrix'} / Rule v1.1</strong>
+          <strong>ArcanaPair / {displayedChart.kind === 'compatibility' ? 'Compatibility' : 'Destiny Matrix'} / Rule v1.1</strong>
           {!readingReady ? <p>Complete the dates in the calculator before printing.</p> : (
             <>
               {/* A chart without a name can have its ISO birth date as its label. */}
-              <h2>{compatUnion ? 'Our shared reading' : 'My reading'}</h2>
+              <h2>{displayedChart.kind === 'compatibility' ? 'Our shared reading' : 'My reading'}</h2>
               {includesExample && <p>Includes example data</p>}
               <p>Center {coreEntry.roman} — {coreEntry.title} / Karmic Tail {displayedChart.karmicTail.key}</p>
-              <h3>{compatUnion ? compatUnion.unionTitle : personalDossier.maskVsCore.headline}</h3>
-              <p>{compatUnion ? compatUnion.gift : personalDossier.maskVsCore.body}</p>
-              <h3>For this week</h3>
-              <p>{compatUnion ? compatUnion.tenMinuteRitual : personalDossier.weeklyMicroPractice}</p>
-              <blockquote>{compatUnion ? compatUnion.conflictRepairScript : personalDossier.maskVsCore.prompt}</blockquote>
+              <h3>{coreEntry.keyword}</h3>
+              <p>{coreEntry.essence}</p>
               <h3>Notes for next time</h3>
               <hr /><hr /><hr />
               <small>For reflection only. Your chart is a conversation starter, not a prediction.</small>
@@ -1525,7 +1305,7 @@ export function HomePage({
 
         {/* Two-Artifact Open Celestial Stage */}
         <div id="pair-preview" className="ap-hero-stage" tabIndex={-1} role="region"
-          aria-label={demo ? 'Fictional couple compatibility matrix and reading' : 'Live matrix'}>
+          aria-label={isDemoMode ? 'Fictional couple compatibility matrix and reading' : 'Live matrix'}>
           <div className="ap-hero-orrery-col">
             <div className="ap-orrery-frame">
               <OrreryAstrolabe
@@ -1608,74 +1388,23 @@ export function HomePage({
                   Dismiss invitation
                 </button>
               </form>
-            ) : demo ? (
-              <div className="ap-demo-reading">
-                <div className="ap-demo-reading-head">
-                  <WaxSealSvg size={48} variant="crimson" monogram={coreEntry.roman} />
-                  <div className="ap-demo-reading-title">
-                    <div className="ap-demo-badge-row">
-                      <span className="ap-demo-specimen-tag">Fictional specimen</span>
-                      <span className="ap-demo-center-chip tabular">
-                        Center {coreEntry.roman} — {coreEntry.title}
-                      </span>
-                    </div>
-                    <h2>{demo.unionTitle}</h2>
-                    <span className="ap-demo-pair-names">{SAMPLE_PAIR.label}</span>
+            ) : isDemoMode ? (
+              <Suspense
+                fallback={
+                  <div className="ap-lazy-skeleton" style={{ minHeight: '360px', width: '100%', maxWidth: '440px' }} aria-busy="true">
+                    <span>Opening sample pair specimen...</span>
                   </div>
-                </div>
-
-                <div className="ap-demo-ledger">
-                  <div className="ap-demo-ledger-row">
-                    <span className="ap-demo-row-label">Shared center {coreEntry.roman}</span>
-                    <p>{demo.gift}</p>
-                  </div>
-                  <div className="ap-demo-ledger-row is-friction">
-                    <span className="ap-demo-row-label">Where they clash</span>
-                    <p>{demo.friction}</p>
-                  </div>
-                </div>
-
-                <blockquote className="ap-demo-cue">
-                  <span className="ap-demo-cue-label">Table question</span>
-                  <p>{demo.communicationCue}</p>
-                </blockquote>
-
-                <div className="ap-demo-actions">
-                  <button
-                    type="button"
-                    className="ap-hairline-link"
-                    onClick={() =>
-                      document.getElementById('act-fusion')?.scrollIntoView({ block: 'start' })
-                    }
-                  >
-                    Explore their pair reading <ArrowUpRight size={15} />
-                  </button>
-                  <button
-                    type="button"
-                    className="ap-demo-math-btn"
-                    onClick={() => onInspectNode(displayedChart, 'E')}
-                  >
-                    Inspect Center {coreEntry.roman} math
-                  </button>
-                </div>
-              </div>
+                }
+              >
+                <HomeDemoReading chart={displayedChart} onInspectNode={onInspectNode} />
+              </Suspense>
             ) : (
               <>
-                <div className="ap-hero-card-halo">
-                  <ArcanaFoilCard
-                    arcanaNumber={heroCardSpec.arcanaNumber}
-                    finish="obsidian-gold"
-                    size="hero"
-                    initialTiltDeg={4}
-                    subtitle={heroCardSpec.subtitle}
-                    backSummary={heroCardSpec.backSummary}
-                    backPractice={heroCardSpec.backPractice}
-                    backPrompt={heroCardSpec.backPrompt}
-                    onInspectMath={() => onInspectNode(displayedChart, heroCardSpec.nodeId)}
-                  />
-                </div>
-
-                <p className="ap-hero-essence">{heroCardSpec.essence}</p>
+                <HomeHeroCard
+                  chart={displayedChart}
+                  activeZone={activeZone}
+                  onInspectNode={onInspectNode}
+                />
 
                 <div className="ap-zone-pill-row no-print" role="group" aria-label="Highlight key matrix zones">
                   <button
@@ -1728,7 +1457,7 @@ export function HomePage({
                     type="button"
                     className="ap-hairline-link"
                     style={{ fontSize: '0.82rem' }}
-                    onClick={() => onInspectNode(displayedChart, heroCardSpec.nodeId)}
+                    onClick={() => onInspectNode(displayedChart, heroInspectNodeId)}
                   >
                     <Compass size={13} strokeWidth={1.7} />
                     Inspect math
@@ -1860,61 +1589,14 @@ export function HomePage({
           ================================================================ */}
       <section className="ap-mirror-section" aria-labelledby="mirror-insight-heading">
         <div className="ap-editorial-shell">
-          <div className="ap-mirror-callout">
-            <div className="ap-mirror-grid">
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
-                <span className="ap-act-eyebrow" style={{ marginBottom: 0 }}>
-                  Live cross-synthesis — Outer Mask A ({getArcana(displayedChart.nodes.A.value).roman}) vs. Private Center E ({coreEntry.roman})
-                </span>
-                <h2 id="mirror-insight-heading" style={{ fontSize: 'clamp(1.55rem, 2.4vw, 2.1rem)', color: 'var(--ivory)' }}>
-                  Why Others Misread You: {personalDossier.maskVsCore.headline}
-                </h2>
-                <p style={{ fontSize: '0.96rem', color: 'var(--ivory-muted)', lineHeight: 1.66 }}>
-                  {personalDossier.maskVsCore.body}
-                </p>
-                <p style={{ fontSize: '0.88rem', fontStyle: 'italic', color: 'var(--gold-bright)' }}>
-                  Mirror question: {personalDossier.maskVsCore.prompt}
-                </p>
-                {!printingReport && <div><PrintButton disabled={!readingReady} /></div>}
-              </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-                {personalDossier.repeatingArcana.length > 0 && (
-                  <div className="ap-v3-inlay">
-                    <strong style={{ fontSize: '0.82rem', color: 'var(--gold-bright)', display: 'block', marginBottom: '0.45rem' }}>
-                      Repeating Arcana Signatures Detected
-                    </strong>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
-                      {personalDossier.repeatingArcana.slice(0, 4).map((rep) => {
-                        const arc = getArcana(rep.arcana);
-                        return (
-                          <button
-                            key={rep.arcana}
-                            type="button"
-                            className={rep.tier === 'dominant-signature' ? 'ap-repeat-pill is-dominant' : 'ap-repeat-pill'}
-                            onClick={() => onNavigate(`/arcana/${rep.arcana}`)}
-                          >
-                            <span className="tabular">{arc.roman} {arc.title}</span>
-                            <strong className="tabular">{rep.count}x</strong>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                <div className="ap-v3-inlay is-emerald">
-                  <strong style={{ fontSize: '0.82rem', color: 'var(--emerald-glow)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                    <Sparkles size={13} strokeWidth={1.8} />
-                    Try This in the Next 7 Days
-                  </strong>
-                  <p style={{ fontSize: '0.89rem', color: 'var(--ivory)', marginTop: '0.26rem', lineHeight: 1.56 }}>
-                    {personalDossier.weeklyMicroPractice}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
+          <LazyActBoundary minHeight={260} rootMargin="0px" label="Synthesizing Outer Mask vs. Private Center...">
+            <HomeMirrorSection
+              displayedChart={displayedChart}
+              printingReport={printingReport}
+              readingReady={readingReady}
+              onNavigate={onNavigate}
+            />
+          </LazyActBoundary>
         </div>
       </section>
 
@@ -1930,125 +1612,17 @@ export function HomePage({
         aria-labelledby="spread-act-heading"
       >
         <div className="ap-editorial-shell">
-          <div className="ap-spread-grid">
-            <div className="ap-spread-editorial">
-              <div>
-                <span className="ap-act-eyebrow">Your collectible Arcana spread</span>
-                <h2 id="spread-act-heading" className="ap-spread-title">
-                  {spreadData.heading}
-                  <span className="ap-spread-numbers">— {spreadData.numbers}</span>
-                </h2>
-              </div>
-
-              <div className="ap-spread-tabs no-print" role="tablist" aria-label="Select Arcana spread triad">
-                {(
-                  [
-                    { id: 'karmic', label: 'Karmic Tail' },
-                    { id: 'talents', label: 'Talents Triad' },
-                    { id: 'bridge', label: 'Love & Money Bridge' },
-                  ] as const
-                ).map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={activeSpread === tab.id}
-                    className={activeSpread === tab.id ? 'ap-spread-tab is-active' : 'ap-spread-tab'}
-                    onClick={() => {
-                      playSwitchDetent();
-                      setActiveSpread(tab.id);
-                    }}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-
-              <p className="ap-spread-prose">{spreadData.prose}</p>
-
-              <div
-                style={{ display: 'flex', flexWrap: 'wrap', gap: '0.85rem 1.35rem', alignItems: 'center' }}
-                className="no-print"
-              >
-                <button
-                  type="button"
-                  className="ap-hairline-link"
-                  onClick={() => onInspectNode(displayedChart, spreadData.inspectNodeId)}
-                >
-                  Inspect arithmetic proof
-                  <ArrowUpRight size={15} strokeWidth={1.7} />
-                </button>
-
-                <button
-                  type="button"
-                  className="ap-hairline-link"
-                  style={{ color: 'var(--ivory-muted)', borderBottomColor: 'rgba(217, 179, 114, 0.3)' }}
-                  onClick={() => onNavigate('/karmic-tail')}
-                >
-                  Browse all 26 Karmic Tails
-                </button>
-
-                <button
-                  type="button"
-                  className="ap-hairline-link"
-                  onClick={() => {
-                    playSwitchDetent();
-                    setVaultOpen(true);
-                  }}
-                >
-                  <Grid2x2 size={14} strokeWidth={1.7} />
-                  Open 22 Arcana Vault
-                </button>
-              </div>
-            </div>
-
-            <div
-              className={spreadInView ? 'ap-fanned-trio is-in-view' : 'ap-fanned-trio'}
-              aria-label="Interactive three-card gold-foil spread"
-            >
-              <div className="ap-fan-slot is-left">
-                <ArcanaFoilCard
-                  arcanaNumber={spreadData.cards[0].arcana}
-                  finish="copper-espresso"
-                  size="spread"
-                  initialTiltDeg={-7}
-                  subtitle={spreadData.cards[0].subtitle}
-                  backSummary={spreadData.cards[0].backSummary}
-                  backPractice={spreadData.cards[0].backPractice}
-                  backPrompt={spreadData.cards[0].backPrompt}
-                  onInspectMath={() => onInspectNode(displayedChart, spreadData.cards[0].nodeId)}
-                />
-              </div>
-
-              <div className="ap-fan-slot is-center">
-                <ArcanaFoilCard
-                  arcanaNumber={spreadData.cards[1].arcana}
-                  finish="ivory-gold"
-                  size="spread"
-                  initialTiltDeg={0}
-                  subtitle={spreadData.cards[1].subtitle}
-                  backSummary={spreadData.cards[1].backSummary}
-                  backPractice={spreadData.cards[1].backPractice}
-                  backPrompt={spreadData.cards[1].backPrompt}
-                  onInspectMath={() => onInspectNode(displayedChart, spreadData.cards[1].nodeId)}
-                />
-              </div>
-
-              <div className="ap-fan-slot is-right">
-                <ArcanaFoilCard
-                  arcanaNumber={spreadData.cards[2].arcana}
-                  finish="emerald-gold"
-                  size="spread"
-                  initialTiltDeg={7}
-                  subtitle={spreadData.cards[2].subtitle}
-                  backSummary={spreadData.cards[2].backSummary}
-                  backPractice={spreadData.cards[2].backPractice}
-                  backPrompt={spreadData.cards[2].backPrompt}
-                  onInspectMath={() => onInspectNode(displayedChart, spreadData.cards[2].nodeId)}
-                />
-              </div>
-            </div>
-          </div>
+          <LazyActBoundary minHeight={440} label="Arranging 3-card collectible spread...">
+            <HomeSpreadSection
+              displayedChart={displayedChart}
+              activeSpread={activeSpread}
+              onChangeSpread={setActiveSpread}
+              spreadInView={spreadInView}
+              onInspectNode={onInspectNode}
+              onNavigate={onNavigate}
+              onOpenVault={() => setVaultOpen(true)}
+            />
+          </LazyActBoundary>
         </div>
       </section>
 
@@ -2109,73 +1683,16 @@ export function HomePage({
             </div>
           </div>
 
-          <LazyActBoundary minHeight={480} label="Loading Harmonic Pair Fusion & Conversation Deck...">
-            <div className={fusionInView ? 'ap-fusion-grid is-in-view' : 'ap-fusion-grid'}>
-              <div className="ap-fusion-viz-slot">
-                <HarmonicFusionViz
-                  partnerAChart={fusionData.partnerA}
-                  partnerBChart={fusionData.partnerB}
-                  compatChart={fusionData.compat}
-                  activeLens={pairLens}
-                  onSelectPartner={(lens) => {
-                    playSwitchDetent();
-                    setPairLens(lens);
-                  }}
-                  onInspectCenter={() => onInspectNode(fusionData.compat, 'E')}
-                />
-              </div>
-
-              <div className="ap-fusion-deck-slot">
-                <CoupleConversationDeck
-                  compatChart={fusionData.compat}
-                  partnerAChart={fusionData.partnerA}
-                  partnerBChart={fusionData.partnerB}
-                  partnerALabel={fusionData.labelA}
-                  partnerBLabel={fusionData.labelB}
-                  onOpenInvite={() => onOpenInvite(soloChartA)}
-                />
-              </div>
-            </div>
+          <LazyActBoundary minHeight={580} label="Loading Harmonic Pair Fusion & Conversation Deck...">
+            <HomeFusionSection
+              fusionData={fusionData}
+              pairLens={pairLens}
+              onChangePairLens={setPairLens}
+              fusionInView={fusionInView}
+              onInspectNode={onInspectNode}
+              onOpenInvite={() => onOpenInvite(soloChartA)}
+            />
           </LazyActBoundary>
-
-          <div className="ap-synastry-lens-card" aria-live="polite">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.26rem', maxWidth: '64ch' }}>
-              <strong
-                className="font-display"
-                style={{ fontSize: '1.26rem', color: synastryFocusCopy.accent, fontWeight: 500 }}
-              >
-                {synastryFocusCopy.heading}
-              </strong>
-              <p style={{ fontSize: '0.92rem', color: 'var(--ivory)' }}>{synastryFocusCopy.summary}</p>
-              <p style={{ fontSize: '0.84rem', color: 'var(--ivory-muted)', fontStyle: 'italic' }}>
-                {synastryFocusCopy.cue}
-              </p>
-            </div>
-
-            <div className="ap-synastry-lens-pills no-print" role="tablist" aria-label="Synastry lens perspective">
-              {(
-                [
-                  { id: 'A', label: fusionData.labelA.split(' ')[0] || 'Partner A' },
-                  { id: 'shared', label: 'Shared Union' },
-                  { id: 'B', label: fusionData.labelB.split(' ')[0] || 'Partner B' },
-                ] as const
-              ).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={pairLens === opt.id}
-                  className={pairLens === opt.id ? 'ap-pair-lens-btn is-active' : 'ap-pair-lens-btn'}
-                  onClick={() => {
-                    playSwitchDetent();
-                    setPairLens(opt.id);
-                  }}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
       </section>
 
@@ -2299,44 +1816,14 @@ export function HomePage({
               })}
             </div>
           </aside>
-          <div style={{ marginTop: '2.2rem' }}>
-            {sampleNotice}
-            <EmailSummaryCard
-              mode={displayedChart.kind === 'compatibility' ? 'pair' : 'solo'}
-              coreArcana={displayedChart.nodes.E.value}
-              coreRoman={coreEntry.roman}
-              coreTitle={coreEntry.title}
-              karmicTailKey={displayedChart.karmicTail.key}
-              karmicTailTitle={
-                describeKarmicTail(
-                  displayedChart.karmicTail.inner,
-                  displayedChart.karmicTail.middle,
-                  displayedChart.karmicTail.outer,
-                ).title
-              }
-              sharedCenter={
-                displayedChart.kind === 'compatibility' ? displayedChart.nodes.E.value : undefined
-              }
-              sharedUnionTitle={
-                displayedChart.kind === 'compatibility'
-                  ? COMPATIBILITY_DATA[displayedChart.nodes.E.value].unionTitle
-                  : undefined
-              }
-              talentsTriad={[
-                displayedChart.nodes.B.value,
-                displayedChart.nodes.B1.value,
-                displayedChart.nodes.B2.value,
-              ]}
-              moneyLoveBridge={[
-                displayedChart.nodes.L.value,
-                displayedChart.nodes.M.value,
-                displayedChart.nodes.K.value,
-              ]}
-              forecastYear={selectedForecastYear}
+          <LazyActBoundary minHeight={340} label="Preparing archetype email digest...">
+            <HomeEmailSummarySection
+              displayedChart={displayedChart}
+              selectedForecastYear={selectedForecastYear}
               personalYearArcana={personalYear.personalYearArcana}
-              summaryNote={firstSentence(personalDossier.maskVsCore.headline)}
+              sampleNotice={sampleNotice}
             />
-          </div>
+          </LazyActBoundary>
         </div>
       </section>
 
@@ -2353,7 +1840,8 @@ export function HomePage({
             soloChartA={soloChartA}
             compatLabel={(activeCompatChart ?? fusionData.compat).label}
             pairResult={compatChartManual && hasEditedA && confirmedB && !activeInvite ? pairInstance : null}
-            dossier={personalDossier}
+            birthDate={activeBirthDate}
+            targetYear={DOSSIER_START_YEAR}
             isPersonalUnlocked={isPersonalUnlocked}
             isCouplesUnlocked={isCouplesUnlocked}
             isFamilyUnlocked={isFamilyUnlocked}

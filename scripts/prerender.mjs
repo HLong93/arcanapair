@@ -36,6 +36,41 @@ function resolveSiteVersionId() {
 }
 const siteVersionId = resolveSiteVersionId();
 const template = await readFile('dist/index.html', 'utf8');
+const viteManifest = JSON.parse(await readFile('dist/.vite/manifest.json', 'utf8'));
+
+function resolveRouteEntryCss(routePath) {
+  let entryKey;
+  if (routePath === '/es/' || routePath === '/de/') entryKey = 'src/pages/LocalizedHome.tsx';
+  else if (routePath === '/fr/' || routePath === '/ja/' || routePath === '/pt/') entryKey = 'src/pages/LocalizedLanding.tsx';
+  else if (routePath === '/2027-forecast/') entryKey = 'src/pages/ForecastPage.tsx';
+  else if (routePath === '/help/') entryKey = 'src/pages/HelpPage.tsx';
+  else if (routePath === '/for-couples/') entryKey = 'src/pages/ForCouplesPage.tsx';
+  else if (routePath === '/compatibility') entryKey = 'src/pages/CompatibilityPage.tsx';
+  else if (routePath === '/vs-costar/') entryKey = 'src/pages/CostarComparisonPage.tsx';
+  else if (routePath === '/karmic-tail') entryKey = 'src/pages/KarmicTailPage.tsx';
+  else if (routePath === '/destiny-matrix-money-line-calculator/') entryKey = 'src/pages/MoneyLinePage.tsx';
+  else if (routePath === '/child-matrix') entryKey = 'src/pages/ChildMatrixPage.tsx';
+  else if (routePath === '/arcana') entryKey = 'src/pages/ArcanaLibraryPage.tsx';
+  else if (/^\/arcana\/\d+$/.test(routePath)) entryKey = 'src/pages/ArcanaDetailPage.tsx';
+  else if (routePath === '/sample-report') entryKey = 'src/pages/SampleReportPage.tsx';
+  else if (routePath === '/methodology') entryKey = 'src/pages/MethodologyPage.tsx';
+  else if (routePath === '/legal') entryKey = 'src/pages/LegalPage.tsx';
+  else return [];
+
+  const seen = new Set();
+  const css = new Set();
+  function walk(key) {
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    const mod = viteManifest[key];
+    if (!mod) return;
+    for (const file of mod.css ?? []) css.add('/' + file);
+    for (const imp of mod.imports ?? []) walk(imp);
+  }
+  walk(entryKey);
+  return [...css].filter(href => !template.includes(`href="${href}"`));
+}
+
 const escape = value => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
   .replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
@@ -129,9 +164,17 @@ for (const { path, entry } of entries) {
   replaceOnce(/<script id="ap-base-jsonld"[\s\S]*?<\/script>/g,
     '<script id="ap-route-jsonld" type="application/ld+json">' + schemas + '</script>');
   replaceOnce(/<div id="root"><\/div>/g, '<div id="root">' + body + '</div>');
+  // Inject route-scoped stylesheets for prerendered sub-routes so no-JS readers & initial paint have zero FOUC.
+  const routeCssLinks = resolveRouteEntryCss(path)
+    .map(href => `<link rel="stylesheet" crossorigin href="${href}">`)
+    .join('\n    ');
+  if (routeCssLinks) {
+    replaceOnce(/<\/head>/g, `    ${routeCssLinks}\n  </head>`);
+  }
   // HLO-548: German /de/ pages must never trigger external Google Fonts requests.
   if (meta.lang === 'de') {
     html = html.replace(/\s*<link\b[^>]*fonts\.(?:googleapis|gstatic)\.com[^>]*>\s*/gi, '\n    ');
+    html = html.replace(/\s*<noscript>\s*<\/noscript>\s*/gi, '\n    ');
     assert.doesNotMatch(html, /fonts\.googleapis\.com|fonts\.gstatic\.com/i, path + ' must not load external Google Fonts');
   }
   assert.equal((html.match(/<link rel="alternate"/g) ?? []).length, expected.length, path);

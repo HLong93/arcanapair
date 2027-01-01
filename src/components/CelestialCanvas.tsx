@@ -377,16 +377,27 @@ export function CelestialCanvas({
       (window.innerWidth < 768 ||
         Boolean(window.matchMedia?.('(pointer: coarse)')?.matches));
 
-    let glState = isMobileOrCoarse ? null : initWebGL2(glCanvas);
-    if (!glState) {
-      glCanvas.style.display = 'none';
-    } else {
-      glCanvas.style.display = 'block';
+    glCanvas.style.display = 'none';
+    if (isMobileOrCoarse) {
+      // Mobile uses pure CSS atmospheric gradients inside .ap-hero-canvas-layer (0ms JS, 0 GPU canvas raster).
+      overlayCanvas.style.display = 'none';
+      return;
     }
+    overlayCanvas.style.display = 'block';
+
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    let disposed = false;
+    let idleTimerId: number | undefined;
+    let idleCbId: number | undefined;
+    let glState: WebGLState | null = null;
 
     let ctx: CanvasRenderingContext2D | null = null;
     try {
-      ctx = overlayCanvas.getContext('2d', { alpha: Boolean(glState) });
+      ctx = overlayCanvas.getContext('2d', { alpha: true });
     } catch {
       ctx = null;
     }
@@ -444,7 +455,7 @@ export function CelestialCanvas({
       const rect = host.getBoundingClientRect();
       const width = Math.max(320, Math.round(rect.width || window.innerWidth || 1440));
       const height = Math.max(320, Math.round(rect.height || window.innerHeight || 900));
-      const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+      const dpr = isMobileOrCoarse ? 1 : Math.min(1.5, window.devicePixelRatio || 1);
 
       sizeRef.current = { width, height, dpr };
 
@@ -840,10 +851,11 @@ export function CelestialCanvas({
         window.cancelAnimationFrame(rafId);
         rafId = 0;
       }
-      if (!isInView) return;
+      if (!isInView || disposed) return;
       lastTime = typeof performance !== 'undefined' ? performance.now() : Date.now();
       drawFrame(lastTime, 16);
-      if (!reducedMotion && isInView && typeof window.requestAnimationFrame === 'function') {
+      // Mobile/coarse devices render a single crisp static atmospheric frame to protect main-thread TBT/LCP.
+      if (!isMobileOrCoarse && !reducedMotion && isInView && typeof window.requestAnimationFrame === 'function') {
         rafId = window.requestAnimationFrame(tick);
       }
     };
@@ -889,14 +901,37 @@ export function CelestialCanvas({
       startLoop();
     };
 
-    resize();
-    startLoop();
+    const scheduleBoot = () => {
+      const run = () => {
+        if (disposed) return;
+        if (!isMobileOrCoarse) {
+          glState = initWebGL2(glCanvas);
+          if (glState) {
+            glCanvas.style.display = 'block';
+            try {
+              ctx = overlayCanvas.getContext('2d', { alpha: true });
+            } catch {
+              ctx = null;
+            }
+          }
+        }
+        resize();
+        startLoop();
+      };
+      if (typeof win.requestIdleCallback === 'function') {
+        idleCbId = win.requestIdleCallback(run, { timeout: isMobileOrCoarse ? 500 : 450 });
+      } else {
+        idleTimerId = window.setTimeout(run, isMobileOrCoarse ? 120 : 250);
+      }
+    };
+
+    scheduleBoot();
 
     let resizeObserver: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined') {
       resizeObserver = new ResizeObserver(() => {
         resize();
-        if (reducedMotion) {
+        if (reducedMotion || isMobileOrCoarse) {
           drawFrame(typeof performance !== 'undefined' ? performance.now() : Date.now(), 0);
         }
       });
@@ -912,7 +947,7 @@ export function CelestialCanvas({
           const nextInView = entry.isIntersecting;
           if (nextInView === isInView) return;
           isInView = nextInView;
-          if (isInView) {
+          if (isInView && !isMobileOrCoarse) {
             startLoop();
           } else if (rafId) {
             window.cancelAnimationFrame(rafId);
@@ -926,7 +961,7 @@ export function CelestialCanvas({
 
     const onWindowResize = () => {
       resize();
-      if (reducedMotion) {
+      if (reducedMotion || isMobileOrCoarse) {
         drawFrame(typeof performance !== 'undefined' ? performance.now() : Date.now(), 0);
       }
     };
@@ -938,6 +973,9 @@ export function CelestialCanvas({
     motionQuery?.addEventListener?.('change', onMotionChange);
 
     return () => {
+      disposed = true;
+      if (idleCbId !== undefined) win.cancelIdleCallback?.(idleCbId);
+      if (idleTimerId !== undefined) window.clearTimeout(idleTimerId);
       if (rafId) window.cancelAnimationFrame(rafId);
       resizeObserver?.disconnect();
       intersectionObserver?.disconnect();

@@ -1,21 +1,80 @@
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
+import { StrictMode, startTransition } from 'react';
+import { createRoot, hydrateRoot } from 'react-dom/client';
 import './index.css';
-// The prerendered card spread must be styled before the lazy calculator loads.
-import './styles/forecast.css';
-import './styles/karmic-decoder.css';
-import './styles/money-line-calculator.css';
-import './styles/costar-comparison.css';
-import './styles/guides.css';
 import App from './App';
-import { initializeAnalytics } from './lib/analytics';
+import { initializeAnalytics, reportPageView } from './lib/analytics';
+import { homeLanguage, homePaths, localizedLanguage } from './lib/routes';
 import { installErrorTelemetry } from './lib/telemetry';
+
+// Upgrade non-blocking Google Fonts stylesheet after first paint (strict CSP safe, zero inline handlers).
+const upgradeFonts = () => {
+  const fontsLink = document.getElementById('ap-fonts-css');
+  if (fontsLink instanceof HTMLLinkElement && fontsLink.media !== 'all') {
+    fontsLink.media = 'all';
+  }
+};
+const win = window as Window & {
+  requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+};
+const scheduleFonts = () => {
+  if (typeof win.requestIdleCallback === 'function') {
+    win.requestIdleCallback(upgradeFonts, { timeout: 900 });
+  } else if (typeof window.requestAnimationFrame === 'function') {
+    window.requestAnimationFrame(() => window.setTimeout(upgradeFonts, 0));
+  } else {
+    upgradeFonts();
+  }
+};
+if (document.readyState === 'complete') {
+  scheduleFonts();
+} else {
+  window.addEventListener('load', scheduleFonts, { once: true });
+}
 
 initializeAnalytics();
 installErrorTelemetry();
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>
-);
+const rootEl = document.getElementById('root')!;
+const pathname = window.location.pathname;
+const lang = homeLanguage(pathname);
+const entry = localizedLanguage(pathname);
+
+if (rootEl.hasChildNodes() && pathname === '/') {
+  startTransition(() => {
+    hydrateRoot(
+      rootEl,
+      <StrictMode>
+        <App />
+      </StrictMode>
+    );
+  });
+} else if (rootEl.hasChildNodes() && (lang === 'es' || lang === 'de')) {
+  reportPageView(homePaths[lang]);
+  void import('./pages/LocalizedHome').then(({ LocalizedHome }) => {
+    startTransition(() => {
+      hydrateRoot(
+        rootEl,
+        <StrictMode>
+          <LocalizedHome lang={lang} />
+        </StrictMode>
+      );
+    });
+  });
+} else if (rootEl.hasChildNodes() && entry) {
+  void import('./pages/LocalizedLanding').then(({ LocalizedLanding }) => {
+    startTransition(() => {
+      hydrateRoot(
+        rootEl,
+        <StrictMode>
+          <LocalizedLanding language={entry} />
+        </StrictMode>
+      );
+    });
+  });
+} else {
+  createRoot(rootEl).render(
+    <StrictMode>
+      <App />
+    </StrictMode>
+  );
+}

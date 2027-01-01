@@ -6,6 +6,7 @@
   max-width: 640px;
   aspect-ratio: 1 / 1;
   margin: 0 auto;
+  contain: layout style;
   perspective: 1150px;
   --orrery-rx: 0deg;
   --orrery-ry: 0deg;
@@ -29,7 +30,8 @@
   width: 100%;
   height: 100%;
   display: block;
-  overflow: visible;
+  overflow: hidden;
+  contain: layout style paint;
 }
 
 /* Live rAF-driven metallic specular catchlight gliding smoothly across the brass bezel */
@@ -78,18 +80,16 @@
   transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.ap-orrery-node:focus-visible .ap-orrery-focus-ring {
-  opacity: 1;
-}
-
 .ap-orrery-ancestral-node {
   cursor: pointer;
   outline: none;
   transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.ap-orrery-ancestral-node:focus-visible .ap-orrery-focus-ring {
-  opacity: 1;
+.ap-orrery-node:focus-visible .ap-orrery-med-dome,
+.ap-orrery-ancestral-node:focus-visible .ap-orrery-med-dome {
+  stroke: #fce7b2;
+  stroke-width: 2.2px;
 }
 
 .ap-orrery-living .ap-gear-outer {
@@ -109,7 +109,7 @@
 
 .ap-orrery-living .ap-energy-flow {
   stroke-dasharray: 6 9;
-  animation: apEnergyFlow 2.1s linear infinite;
+  animation: apEnergyFlowOpacity 2.4s ease-in-out infinite;
 }
 
 .ap-orrery-living .ap-ember-pulse {
@@ -198,12 +198,13 @@
   }
 }
 
-@keyframes apEnergyFlow {
-  from {
-    stroke-dashoffset: 30;
+@keyframes apEnergyFlowOpacity {
+  0%,
+  100% {
+    opacity: 0.55;
   }
-  to {
-    stroke-dashoffset: 0;
+  50% {
+    opacity: 0.96;
   }
 }
 
@@ -283,6 +284,33 @@
   100% {
     transform: scale(1.04);
     opacity: 0;
+  }
+}
+
+.ap-orrery-roman {
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: #1e1205;
+  opacity: 0.96;
+  font-family: Cinzel, 'Cormorant Garamond', Georgia, serif;
+  font-weight: 700;
+  font-size: 13.2px;
+}
+
+.ap-orrery-num {
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-family: Cinzel, 'Cormorant Garamond', Georgia, serif;
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings: 'lnum' 1, 'tnum' 1;
+}
+
+@media (hover: none), (pointer: coarse), (max-width: 768px) {
+  .ap-orrery-tilt-body {
+    transform: none;
+    transform-style: flat;
+    will-change: auto;
   }
 }
 

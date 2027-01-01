@@ -20,6 +20,7 @@ export interface ArcanaFoilCardProps {
   backPrompt?: string;
   size?: FoilCardSize;
   initialTiltDeg?: number;
+  initialFlipped?: boolean;
   onInspectMath?: () => void;
   className?: string;
 }
@@ -163,10 +164,11 @@ export function ArcanaFoilCard({
   backPrompt,
   size = 'hero',
   initialTiltDeg = 0,
+  initialFlipped = false,
   onInspectMath,
   className,
 }: ArcanaFoilCardProps) {
-  const [isFlipped, setIsFlipped] = useState(false);
+  const [isFlipped, setIsFlipped] = useState(initialFlipped);
   const [glintNonce, setGlintNonce] = useState(0);
 
   const sceneRef = useRef<HTMLDivElement | null>(null);
@@ -449,7 +451,7 @@ export function ArcanaFoilCard({
         <div className="ap-foil-tilt">
           <div className="ap-foil-flipper">
             {/* FRONT FACE: Full Gilded Fine-Art Bookplate + Live Metallic Foil Shader */}
-            <div className="ap-foil-face ap-foil-face-front ap-foil-card-shell">
+            <div className="ap-foil-face ap-foil-face-front ap-foil-card-shell" aria-hidden="true">
               <ArcanaCardArt
                 number={arcanaNumber}
                 finish={finish}
@@ -473,7 +475,11 @@ export function ArcanaFoilCard({
             </div>
 
             {/* BACK FACE: Matching Foil-Trimmed Bookplate Reading Folio */}
-            <div className="ap-foil-face ap-foil-face-back ap-foil-card-shell">
+            <div
+              className="ap-foil-face ap-foil-face-back ap-foil-card-shell"
+              aria-hidden={!isFlipped}
+              inert={!isFlipped}
+            >
               <div className={`ap-foil-back-plate ap-foil-back-${finish}`}>
                 <div className="ap-foil-back-frame">
                   <div className="ap-foil-back-head">
@@ -508,7 +514,8 @@ export function ArcanaFoilCard({
                     <button
                       type="button"
                       className="ap-foil-action-btn"
-                      aria-label="Flip card back to engraving"
+                      aria-label={isCompact ? 'Flip to front engraving' : 'Flip back to front engraving'}
+                      tabIndex={isFlipped ? 0 : -1}
                       onClick={handleFlipBackClick}
                     >
                       {isCompact ? 'Flip' : 'Flip back'}
@@ -517,7 +524,8 @@ export function ArcanaFoilCard({
                       <button
                         type="button"
                         className="ap-foil-action-btn"
-                        aria-label="Inspect Rule v1.1 math"
+                        aria-label={isCompact ? 'Rule math derivation' : 'Rule v1.1 math derivation'}
+                        tabIndex={isFlipped ? 0 : -1}
                         onClick={handleInspectClick}
                       >
                         {isCompact ? 'Rule math' : 'Rule v1.1 math'}

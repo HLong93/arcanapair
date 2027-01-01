@@ -1,4 +1,4 @@
-import { lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   ArcanaNumber,
   BirthDateInput,
@@ -10,10 +10,7 @@ import type {
 import { computeSoloMatrix, parseBirthDateIso } from './lib/matrix';
 import { parseInviteHash, type ParseInviteResult } from './lib/invite';
 import { reportPageView, trackEvent } from './lib/analytics';
-import { applyRouteSeo } from './lib/seo';
-import { FORECAST_PATH } from './data/forecast';
-import { homeLanguage, resolveRoute } from './lib/routes';
-import { LocalizedHome } from './pages/LocalizedHome';
+import { FORECAST_PATH, homeLanguage, localizedLanguage, resolveRoute } from './lib/routes';
 import { LocaleHint } from './components/LanguageLinks';
 import { listSavedCharts } from './lib/vault';
 import { Header, type AppRoute } from './components/Header';
@@ -23,13 +20,17 @@ import { PrintButton, PrintFooter } from './components/Print';
 import type {FolioDraft, OpenEdition} from './lib/folio';
 import {useBilling} from './billing';
 import { HomePage, type ExternalVaultLoad } from './pages/HomePage';
-import { localizedLanguage } from './i18n/landings';
-import { LocalizedLanding } from './pages/LocalizedLanding';
 import type { PartnerCorePair, PosterEdition } from './lib/posterCanvas';
 import type { Forecast } from './lib/forecast';
-import type { DateFields } from './components/DateInstrument';
+import type { DateFields } from './lib/dateFields';
 
-// Lazy-loaded non-home routes for <= 220 kB entry JS
+// Lazy-loaded localized landing pages & non-home routes (keeps / entry free of i18n, seo, arcana-art & data chunks)
+const LocalizedHome = lazy(() =>
+  import('./pages/LocalizedHome').then((m) => ({ default: m.LocalizedHome }))
+);
+const LocalizedLanding = lazy(() =>
+  import('./pages/LocalizedLanding').then((m) => ({ default: m.LocalizedLanding }))
+);
 const ForecastPage = lazy(() => import('./pages/ForecastPage'));
 const HelpPage = lazy(() => import('./pages/HelpPage').then(m => ({ default: m.HelpPage })));
 const ForCouplesPage = lazy(() => import('./pages/ForCouplesPage').then(m => ({ default: m.ForCouplesPage })));
@@ -118,6 +119,7 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
   const [route, setRoute] = useState(() =>
     resolveRoute(typeof window !== 'undefined' ? window.location.pathname : initialPath)
   );
+  const initialRouteRef = useRef(route);
   useEffect(() => {
     const sync = () => setRoute(resolveRoute(window.location.pathname));
     window.addEventListener('popstate', sync);
@@ -125,33 +127,58 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
   }, []);
   useEffect(() => {
     if (!route) return;
-    applyRouteSeo(route);
     reportPageView(route);
+    // Prerendered static HTML already contains canonical, alternates, meta & JSON-LD
+    // for the initial route. Skip redundant <head> mutations and avoid pulling seo.ts
+    // (which imports arcana & i18n banks) during initial hydration.
+    const alreadyPrerendered =
+      route === initialRouteRef.current &&
+      typeof document !== 'undefined' &&
+      Boolean(document.getElementById('ap-route-jsonld'));
+    if (!alreadyPrerendered) {
+      let cancelled = false;
+      void import('./lib/seo').then((m) => {
+        if (!cancelled) m.applyRouteSeo(route);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
   }, [route]);
 
   // Direct misses are served by Pages' 404.html, never by the calculator.
   if (!route) return <main><h1>Page not found</h1><a href="/">ArcanaPair</a></main>;
   const lang = homeLanguage(route);
-  if (lang === 'es' || lang === 'de') return <LocalizedHome lang={lang} />;
+  if (lang === 'es' || lang === 'de') {
+    return (
+      <RouteContent>
+        <LocalizedHome lang={lang} />
+      </RouteContent>
+    );
+  }
   const entry = localizedLanguage(route);
   // Entry pages use ordinary links and never mount billing, vault or invite state.
-  if (entry) return <LocalizedLanding language={entry} />;
+  if (entry) {
+    return (
+      <RouteContent>
+        <LocalizedLanding language={entry} />
+      </RouteContent>
+    );
+  }
   return <Atelier route={route} setRoute={setRoute} />;
 }
 
 function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRoute) => void }) {
-  const [inviteState, setInviteState] = useState<ParseInviteResult>(() =>
-    typeof window !== 'undefined' ? parseInviteHash(window.location.hash) : { status: 'none' }
-  );
+  const [inviteState, setInviteState] = useState<ParseInviteResult>({ status: 'none' });
 
   const defaultChart = useMemo(
     () => computeSoloMatrix({ year: 1988, month: 7, day: 14, label: 'Preview plate' }),
     []
   );
 
-  const [activeChart, setActiveChart] = useState<MatrixChart>(defaultChart);
-  const [activeSoloChart, setActiveSoloChart] = useState<MatrixChart>(defaultChart);
-  const [activeEdition, setActiveEdition] = useState<PosterEdition>('midnight');
+  const activeChartRef = useRef<MatrixChart>(defaultChart);
+  const activeSoloChartRef = useRef<MatrixChart>(defaultChart);
+  const activeEditionRef = useRef<PosterEdition>('midnight');
   const [drawerTarget, setDrawerTarget] = useState<{ chart: MatrixChart; nodeId: NodeId } | null>(null);
   const [inviteChart, setInviteChart] = useState<MatrixChart | null>(null);
   const [posterTarget, setPosterTarget] = useState<
@@ -174,14 +201,26 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
   const billing = useBilling();
   const [checkoutTarget, setCheckoutTarget] = useState<{ sku: CheckoutSku; label: string; draft: FolioDraft } | null>(null);
   const [vaultOpen, setVaultOpen] = useState(false);
-  const [vaultCount, setVaultCount] = useState<number>(() => listSavedCharts().length);
+  const [vaultCount, setVaultCount] = useState<number>(0);
   const [vaultVersion, setVaultVersion] = useState(0);
   const [externalVaultLoad, setExternalVaultLoad] = useState<ExternalVaultLoad | null>(null);
   const [unlockVersion, setUnlockVersion] = useState(0);
   const [pairModeNonce, setPairModeNonce] = useState(0);
 
   useEffect(() => {
-    const syncInvite = () => setInviteState(parseInviteHash(window.location.hash));
+    const saved = listSavedCharts().length;
+    setVaultCount((prev) => (prev === saved ? prev : saved));
+    const syncInvite = () => {
+      const next = parseInviteHash(window.location.hash);
+      setInviteState((prev) => {
+        if (prev.status === next.status) {
+          if (next.status !== 'valid') return prev;
+          if (prev.status === 'valid' && prev.payload.token === next.payload.token) return prev;
+        }
+        return next;
+      });
+    };
+    syncInvite();
     window.addEventListener('popstate', syncInvite);
     window.addEventListener('hashchange', syncInvite);
     return () => {
@@ -189,6 +228,14 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
       window.removeEventListener('hashchange', syncInvite);
     };
   }, []);
+
+  const anyModalOpen = Boolean(drawerTarget || inviteChart || posterTarget || vaultOpen || checkoutTarget);
+  useEffect(() => {
+    document.body.classList.toggle('ap-modal-open', anyModalOpen);
+    return () => {
+      document.body.classList.remove('ap-modal-open');
+    };
+  }, [anyModalOpen]);
 
   useEffect(() => {
     if (route !== '/karmic-tail') return;
@@ -236,9 +283,9 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
 
   const handleActiveChartChange = useCallback(
     (displayed: MatrixChart, soloA: MatrixChart, edition: PosterEdition) => {
-      setActiveChart(displayed);
-      setActiveSoloChart(soloA);
-      setActiveEdition(edition);
+      activeChartRef.current = displayed;
+      activeSoloChartRef.current = soloA;
+      activeEditionRef.current = edition;
     },
     []
   );
@@ -259,13 +306,13 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
       setPosterTarget({
         kind: 'matrix',
         chart,
-        edition: edition ?? activeEdition,
+        edition: edition ?? activeEditionRef.current,
         initialFormat,
         partnerCores,
         returnFocusTo,
       });
     },
-    [activeEdition]
+    []
   );
 
   const handleOpenForecastPoster = useCallback(
@@ -278,11 +325,11 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
       setPosterTarget({
         kind: 'forecast',
         reading,
-        edition: edition ?? activeEdition,
+        edition: edition ?? activeEditionRef.current,
         returnFocusTo,
       });
     },
-    [activeEdition]
+    []
   );
 
   const handleVaultCountSync = useCallback((count: number) => {
@@ -347,10 +394,9 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
     }
   }, []);
 
-  const activeSoloBirthDate: BirthDateInput | null = useMemo(
-    () => parseBirthDateIso(activeSoloChart.birthDateSummary),
-    [activeSoloChart.birthDateSummary]
-  );
+  const activeSoloBirthDate: BirthDateInput | null = vaultOpen
+    ? parseBirthDateIso(activeSoloChartRef.current.birthDateSummary)
+    : null;
 
   const arcanaDetailNum = parseArcanaRouteNumber(route);
 
@@ -364,8 +410,8 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
       <Header
         currentPath={route}
         onNavigate={navigate}
-        onQuickExport={() => handleOpenPoster(activeChart, activeEdition)}
-        onQuickInvite={() => setInviteChart(activeSoloChart)}
+        onQuickExport={() => handleOpenPoster(activeChartRef.current, activeEditionRef.current)}
+        onQuickInvite={() => setInviteChart(activeSoloChartRef.current)}
         onOpenVault={handleOpenVault}
         vaultCount={vaultCount}
       />
@@ -519,7 +565,7 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
           <SavedChartsDrawer
             open={vaultOpen}
             onClose={handleCloseVault}
-            activeChart={activeSoloChart}
+            activeChart={activeSoloChartRef.current}
             activeBirthDate={activeSoloBirthDate}
             onLoadSolo={handleLoadSoloFromVault}
             onComparePair={handleComparePairFromVault}
