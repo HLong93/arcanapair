@@ -1,4 +1,5 @@
 import { ArrowUpRight } from 'lucide-react';
+import '../styles/home-demo-reading.css';
 import type { MatrixChart, NodeId } from '../types/matrix';
 import { COMPATIBILITY_DATA } from '../data/compatibility';
 import { getArcanaMeta } from '../data/arcanaMeta';

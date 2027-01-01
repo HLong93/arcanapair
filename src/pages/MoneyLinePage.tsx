@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import '../styles/money-line-calculator.css';
+import '../styles/karmic-child-pages.css';
 import {
   ArrowRight,
   ArrowUpRight,

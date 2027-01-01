@@ -1,0 +1,190 @@
+/* Archival Linen Monograph Sheet, Tables, Reading Blocks & 21-Day Checklist */
+.ap-monograph-sheet {
+  background: var(--linen);
+  color: var(--etch-ink);
+  border-radius: 6px;
+  border: 1px solid rgba(217, 179, 114, 0.52);
+  box-shadow:
+    0 32px 76px -14px rgba(0, 0, 0, 0.82),
+    0 0 0 1px rgba(217, 179, 114, 0.18);
+  padding: clamp(1.5rem, 3.8vw, 3.2rem);
+}
+
+.ap-monograph-sheet p {
+  color: var(--etch-muted);
+}
+
+.ap-monograph-sheet a {
+  color: var(--copper);
+}
+
+.ap-monograph-section {
+  padding-block: 1.65rem;
+  border-bottom: 1px solid var(--etch-rule);
+}
+
+.ap-monograph-section:last-child {
+  border-bottom: none;
+}
+
+.ap-split-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1.35rem, 3vw, 2.5rem);
+  align-items: start;
+}
+
+.ap-reading-block {
+  max-width: 68ch;
+  line-height: 1.65;
+}
+
+.ap-sigil-cartouche {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  border: 1px solid var(--etch-rule-strong);
+  background: var(--linen-elevated);
+  box-shadow: inset 0 0 0 3px var(--linen), inset 0 0 0 4px rgba(155, 119, 64, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ap-inlay {
+  padding: 0.9rem 1.05rem;
+  border-radius: 6px;
+  border: 1px solid var(--etch-rule-strong);
+  background: var(--linen-elevated);
+}
+
+.ap-inlay.is-copper {
+  border-left: 3px solid var(--copper);
+  background: rgba(168, 62, 30, 0.055);
+}
+
+.ap-inlay.is-sage {
+  border-left: 3px solid var(--emerald);
+  background: rgba(32, 74, 63, 0.06);
+}
+
+.ap-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.16rem 0.62rem;
+  border-radius: 999px;
+  border: 1px solid var(--etch-rule-strong);
+  background: var(--linen-elevated);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--etch-muted);
+}
+
+.ap-tag-copper {
+  border-color: rgba(168, 62, 30, 0.36);
+  background: rgba(168, 62, 30, 0.09);
+  color: var(--copper);
+}
+
+.ap-plate-wrap {
+  width: 100%;
+  margin-inline: auto;
+}
+
+.ap-plate-frame {
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid var(--etch-rule-strong);
+  background: var(--linen);
+}
+
+.ap-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.ap-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.91rem;
+}
+
+.ap-table th {
+  text-align: left;
+  padding: 0.56rem 0.7rem;
+  background: var(--linen-recessed);
+  border-bottom: 1.5px solid var(--etch-rule-strong);
+  color: var(--etch-ink);
+  font-weight: 600;
+}
+
+.ap-table td {
+  padding: 0.54rem 0.7rem;
+  border-bottom: 1px solid var(--etch-rule);
+  color: var(--etch-muted);
+  vertical-align: top;
+}
+
+.ap-table .num {
+  text-align: right;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.ap-checklist-grid {
+  margin-top: 0.9rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem 1.2rem;
+}
+
+.ap-check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: 8px;
+  border: 1px solid var(--etch-rule);
+  background: var(--linen-elevated);
+}
+
+.ap-check-row.is-done {
+  background: rgba(32, 74, 63, 0.08);
+  border-color: rgba(32, 74, 63, 0.36);
+}
+
+.ap-check-box {
+  appearance: none;
+  min-width: 28px;
+  min-height: 28px;
+  width: 28px;
+  height: 28px;
+  border-radius: 5px;
+  border: 1.5px solid var(--etch-rule-strong);
+  background: #ffffff;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+}
+
+.ap-check-box.is-done {
+  background: #204a3f;
+  border-color: #204a3f;
+}
+
+@media (max-width: 768px) {
+  .ap-split-2,
+  .ap-checklist-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ap-check-box {
+    min-width: 40px;
+    min-height: 40px;
+    width: 40px;
+    height: 40px;
+  }
+}

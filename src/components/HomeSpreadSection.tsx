@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import '../styles/home-below-fold.css';
 import { ArrowUpRight, Grid2x2 } from 'lucide-react';
 import type { MatrixChart, NodeId } from '../types/matrix';
 import { getArcana } from '../data/arcana';

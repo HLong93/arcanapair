@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import '../styles/forecast.css';
+import '../styles/monograph-sheet.css';
 import { ArrowRight, Check, ChevronDown, Copy, Download, LockKeyhole, RotateCcw } from 'lucide-react';
 import { useBilling } from '../billing';
 import { ArcanaCardArt } from '../components/ArcanaCardArt';

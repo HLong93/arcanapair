@@ -1,4 +1,5 @@
 import { Calendar, Compass, Sparkles } from 'lucide-react';
+import '../styles/home-vitrine.css';
 import type { NodeId, PersonalYearCycle } from '../types/matrix';
 import { getArcana } from '../data/arcana';
 import { getUniversalYearBackdrop } from '../data/ancestral';

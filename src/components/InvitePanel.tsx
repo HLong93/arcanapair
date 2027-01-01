@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import '../styles/invite-panel.css';
 import { Check, Copy, Lock, Share2, Shield, Stamp, Trash2, X } from 'lucide-react';
 import type { MatrixChart } from '../types/matrix';
 import {

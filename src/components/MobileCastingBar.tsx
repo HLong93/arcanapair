@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { playPlateReveal, playSwitchDetent } from '../lib/atelierAudio';
 import type { DateFields } from '../lib/dateFields';
@@ -21,7 +21,7 @@ export interface MobileCastingBarProps {
  * immediately beneath <Header /> above the Orrery so mobile visitors can
  * enter or paste their birth date without scrolling below the fold.
  */
-export function MobileCastingBar({
+function MobileCastingBarImpl({
   mode,
   onModeChange,
   dateA,
@@ -133,3 +133,5 @@ export function MobileCastingBar({
     </div>
   );
 }
+
+export const MobileCastingBar = memo(MobileCastingBarImpl);

@@ -1,4 +1,6 @@
 import { Fragment, useEffect, useRef } from 'react';
+import '../styles/formula-drawer.css';
+import '../styles/monograph-sheet.css';
 import { ArrowRight, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import type { MatrixChart, NodeId } from '../types/matrix';
 import { ALL_NODE_IDS } from '../lib/matrix';

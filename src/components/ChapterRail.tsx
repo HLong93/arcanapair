@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { playSwitchDetent } from '../lib/atelierAudio';
 import { useFunnel } from './useFunnel';
 
@@ -20,12 +20,14 @@ export interface ChapterRailProps {
   chapters?: readonly ChapterItem[];
 }
 
-export function ChapterRail({ chapters = HOME_CHAPTERS }: ChapterRailProps) {
+function ChapterRailImpl({ chapters = HOME_CHAPTERS }: ChapterRailProps) {
   const measure = useFunnel('page');
   const [activeId, setActiveId] = useState<string>(chapters[0]?.id ?? 'calculator-top');
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof IntersectionObserver === 'undefined') return;
+    // ChapterRail is hidden below 1280px; skip IntersectionObserver setup on mobile/tablet.
+    if (window.innerWidth < 1280) return;
 
     const elements = chapters
       .map((c) => document.getElementById(c.id))
@@ -89,3 +91,5 @@ export function ChapterRail({ chapters = HOME_CHAPTERS }: ChapterRailProps) {
     </nav>
   );
 }
+
+export const ChapterRail = memo(ChapterRailImpl);

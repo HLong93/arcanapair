@@ -7,7 +7,6 @@
   aspect-ratio: 1 / 1;
   margin: 0 auto;
   contain: layout style;
-  perspective: 1150px;
   --orrery-rx: 0deg;
   --orrery-ry: 0deg;
   --orrery-px: 0;
@@ -17,10 +16,17 @@
   --orrery-sheen-opacity: 0.42;
 }
 
+.ap-orrery-stage.is-tilting {
+  perspective: 1150px;
+}
+
 .ap-orrery-tilt-body {
   position: relative;
   width: 100%;
   height: 100%;
+}
+
+.ap-orrery-stage.is-tilting .ap-orrery-tilt-body {
   transform: rotateX(var(--orrery-rx, 0deg)) rotateY(var(--orrery-ry, 0deg));
   transform-style: preserve-3d;
   will-change: transform;
@@ -34,8 +40,9 @@
   contain: layout style paint;
 }
 
-/* Live rAF-driven metallic specular catchlight gliding smoothly across the brass bezel */
+/* Live rAF-driven metallic specular catchlight (only composited while desktop user actively tilts) */
 .ap-orrery-bezel-specular {
+  display: none;
   position: absolute;
   inset: 4.26%;
   border-radius: 50%;
@@ -50,6 +57,10 @@
   opacity: var(--orrery-sheen-opacity, 0.42);
   -webkit-mask-image: radial-gradient(circle, transparent 78%, #000 81%, #000 100%);
   mask-image: radial-gradient(circle, transparent 78%, #000 81%, #000 100%);
+}
+
+.ap-orrery-stage.is-tilting .ap-orrery-bezel-specular {
+  display: block;
 }
 
 .ap-orrery-stage[data-orrery-variant='linen'] .ap-orrery-bezel-specular {
@@ -154,8 +165,7 @@
   max-width: calc(100% - 1rem);
   padding: 0.36rem 0.86rem;
   border-radius: 999px;
-  background: rgba(7, 13, 11, 0.94);
-  backdrop-filter: blur(10px);
+  background: rgba(7, 13, 11, 0.96);
   border: 1px solid rgba(217, 179, 114, 0.54);
   box-shadow:
     0 14px 30px -6px rgba(0, 0, 0, 0.82),

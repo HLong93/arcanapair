@@ -1,4 +1,6 @@
 import { type FormEvent, useMemo, useState } from 'react';
+import '../styles/arcana-pages.css';
+import '../styles/karmic-child-pages.css';
 import { ArrowRight, ArrowUpRight, Compass, Search } from 'lucide-react';
 import type { ArcanaNumber, ArcanaQuadrant } from '../types/matrix';
 import { ARCANA_LIST, ARCANA_NUMBERING_NOTE, ARCANA_QUADRANTS } from '../data/arcana';

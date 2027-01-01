@@ -1,0 +1,210 @@
+/* Secondary SEO Route & Decoder Controls (Karmic Tail, Child Matrix, Compatibility, Money Line, Arcana) */
+
+.ap-vault-quickfill {
+  margin-top: 0.7rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.42rem;
+}
+
+.ap-quickfill-chip {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34rem;
+  min-height: 40px;
+  padding: 0.24rem 0.74rem;
+  border-radius: 999px;
+  border: 1px solid rgba(217, 179, 114, 0.34);
+  background: rgba(7, 13, 11, 0.86);
+  color: var(--gold-bright);
+  font-size: 0.82rem;
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+.ap-quickfill-chip:hover {
+  border-color: var(--gold-bright);
+  background: rgba(24, 38, 33, 0.94);
+}
+
+.ap-dossier-chapters-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.15rem;
+}
+
+.ap-dossier-card {
+  padding: clamp(1.25rem, 2.3vw, 1.75rem);
+}
+
+.ap-dossier-card.is-highlight {
+  grid-column: 1 / -1;
+  border-color: rgba(229, 133, 88, 0.44);
+}
+
+.ap-search-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  width: min(340px, 100%);
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(217, 179, 114, 0.36);
+  background: rgba(7, 13, 11, 0.9);
+}
+
+.ap-search-input {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--ivory);
+  font-size: 0.92rem;
+  width: 100%;
+  min-height: 40px;
+}
+
+.ap-search-input:focus {
+  outline: none;
+}
+
+.ap-filter-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.ap-filter-pill {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.36rem;
+  min-height: 40px;
+  padding: 0.28rem 0.88rem;
+  border-radius: 999px;
+  border: 1px solid rgba(217, 179, 114, 0.3);
+  background: rgba(9, 16, 14, 0.84);
+  color: var(--ivory-muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.ap-filter-pill.is-active {
+  border-color: var(--gold-bright);
+  background: rgba(217, 179, 114, 0.18);
+  color: var(--gold-bright);
+}
+
+.ap-tail-archive-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.ap-tail-archive-card {
+  border-radius: 12px;
+  border: 1px solid rgba(217, 179, 114, 0.22);
+  background: rgba(10, 18, 15, 0.84);
+  overflow: hidden;
+}
+
+.ap-tail-archive-card.is-mine {
+  border-color: rgba(106, 194, 168, 0.54);
+}
+
+.ap-tail-archive-card.is-open {
+  border-color: rgba(217, 179, 114, 0.46);
+}
+
+.ap-tail-archive-trigger {
+  width: 100%;
+  appearance: none;
+  border: none;
+  background: transparent;
+  min-height: 54px;
+  padding: 0.78rem 1.05rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+}
+
+.ap-tail-code-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.68rem;
+  border-radius: 999px;
+  border: 1px solid rgba(217, 179, 114, 0.42);
+  background: rgba(6, 11, 10, 0.9);
+  font-family: var(--font-lapidary);
+  font-size: 0.86rem;
+  color: var(--gold-bright);
+}
+
+.ap-tail-archive-body {
+  padding: 0.95rem 1.15rem 1.2rem;
+  border-top: 1px solid rgba(217, 179, 114, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+
+.ap-child-talents-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.ap-early-seasons-rail {
+  margin-top: 1rem;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.ap-season-chip {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.12rem;
+  min-height: 54px;
+  padding: 0.35rem 0.25rem;
+  border-radius: 10px;
+  border: 1px solid rgba(217, 179, 114, 0.26);
+  background: rgba(7, 13, 11, 0.86);
+  color: var(--ivory-muted);
+}
+
+.ap-season-chip.is-active {
+  border-color: var(--gold-bright);
+  background: rgba(217, 179, 114, 0.18);
+  color: var(--gold-bright);
+}
+
+@media (max-width: 1020px) {
+  .ap-dossier-chapters-grid,
+  .ap-child-talents-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ap-early-seasons-rail {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.ap-demo-specimen-tag {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 0.14rem 0.56rem;
+  border-radius: 999px;
+  border: 1px solid rgba(217, 179, 114, 0.38);
+  background: rgba(217, 179, 114, 0.1);
+  color: var(--gold-bright);
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+}

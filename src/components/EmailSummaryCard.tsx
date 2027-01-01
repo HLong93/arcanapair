@@ -1,6 +1,7 @@
 import { useId, useState, type FormEvent } from 'react';
 import { Check, Mail, ShieldCheck } from 'lucide-react';
 import { trackTelemetryEvent } from '../lib/telemetry';
+import '../styles/email-summary.css';
 
 export interface EmailSummaryCardProps {
   mode: 'solo' | 'pair';

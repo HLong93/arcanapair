@@ -1,4 +1,6 @@
 import type {OpenEdition} from '../lib/folio';
+import '../styles/karmic-child-pages.css';
+import '../styles/home-vitrine.css';
 import {useBilling} from '../billing';
 import { useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
