@@ -84,6 +84,11 @@ export function Footer({ onNavigate, isHome = false }: FooterProps) {
                 </a>
               </li>
               <li>
+                <a href="/destiny-matrix-money-line-calculator/" onClick={(e) => go(e, '/destiny-matrix-money-line-calculator/')}>
+                  Money Line Calculator
+                </a>
+              </li>
+              <li>
                 <a href="/child-matrix" onClick={(e) => go(e, '/child-matrix')}>
                   Child Matrix
                 </a>
