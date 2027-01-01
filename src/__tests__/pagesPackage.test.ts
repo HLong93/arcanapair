@@ -1,4 +1,33 @@
 import { describe, expect, it } from 'vitest';
+import { copyAllowlistEntries, shouldCopyPagesEntry } from '../../scripts/check-pages-package.mjs';
+
+interface NodeFs {
+  existsSync(path: string): boolean;
+  mkdirSync(path: string, options?: { recursive?: boolean }): void;
+  mkdtempSync(prefix: string): string;
+  readFileSync(path: string, encoding: 'utf8'): string;
+  rmSync(path: string, options?: { recursive?: boolean; force?: boolean; maxRetries?: number }): void;
+  writeFileSync(path: string, content: string, encoding?: 'utf8'): void;
+}
+
+interface NodeOs {
+  tmpdir(): string;
+}
+
+interface NodePath {
+  dirname(p: string): string;
+  join(...paths: string[]): string;
+}
+
+async function loadNodeModules(): Promise<{ fs: NodeFs; os: NodeOs; path: NodePath }> {
+  const mod = (name: string) => `node:${name}`;
+  const [fs, os, path] = await Promise.all([
+    import(/* @vite-ignore */ mod('fs')) as Promise<NodeFs>,
+    import(/* @vite-ignore */ mod('os')) as Promise<NodeOs>,
+    import(/* @vite-ignore */ mod('path')) as Promise<NodePath>,
+  ]);
+  return { fs, os, path };
+}
 
 const META_FILES = import.meta.glob<string>(
   [
@@ -132,5 +161,68 @@ describe('Pages production artifact self-containment gate', () => {
     };
     expect(pkg.scripts?.['pages:gate']).toBe('node scripts/check-pages-package.mjs');
     expect(META_FILES['../../scripts/check-pages-package.mjs']).toContain('wrangler');
+  });
+
+  it('filters only dotfiles relative to each source root, ignoring hidden parent directories', async () => {
+    const { path } = await loadNodeModules();
+    const repoRoot = path.join('workspace', '.paperclip', 'instances', 'default', 'arcanapair');
+    const functionsRoot = path.join(repoRoot, 'functions');
+
+    expect(shouldCopyPagesEntry(functionsRoot, functionsRoot)).toBe(true);
+    expect(shouldCopyPagesEntry(functionsRoot, path.join(functionsRoot, '_middleware.js'))).toBe(true);
+    expect(shouldCopyPagesEntry(functionsRoot, path.join(functionsRoot, 'api', 'order-events.mjs'))).toBe(true);
+    expect(shouldCopyPagesEntry(functionsRoot, path.join(functionsRoot, 'assets', 'index-a1b2.js'))).toBe(true);
+    expect(shouldCopyPagesEntry(functionsRoot, path.join(functionsRoot, 'api', 'soul-mirror.ts'))).toBe(true);
+
+    expect(shouldCopyPagesEntry(functionsRoot, path.join(functionsRoot, '.DS_Store'))).toBe(false);
+    expect(shouldCopyPagesEntry(functionsRoot, path.join(functionsRoot, '.env'))).toBe(false);
+    expect(shouldCopyPagesEntry(functionsRoot, path.join(functionsRoot, 'api', '.env.local'))).toBe(false);
+    expect(shouldCopyPagesEntry(functionsRoot, path.join(functionsRoot, '.cache', 'chunk.js'))).toBe(false);
+    expect(shouldCopyPagesEntry(functionsRoot, path.join(repoRoot, 'src', 'index.ts'))).toBe(false);
+
+    const worktreeRoot = path.join('repo', '.worktrees', 'fix-pages-gate', 'edge');
+    expect(shouldCopyPagesEntry(worktreeRoot, path.join(worktreeRoot, 'lib', 'matrix.ts'))).toBe(true);
+    expect(shouldCopyPagesEntry(worktreeRoot, path.join(worktreeRoot, '.hidden', 'ignored.ts'))).toBe(false);
+  });
+
+  it('copies allowlisted files from a repo under a hidden .paperclip parent while skipping hidden children', async () => {
+    const { fs, os, path } = await loadNodeModules();
+    const tempBase = fs.mkdtempSync(path.join(os.tmpdir(), 'ap-pages-filter-'));
+    try {
+      const fakeRepoRoot = path.join(tempBase, '.paperclip', 'instances', 'default', 'arcanapair');
+      const destDir = path.join(tempBase, 'out');
+      fs.mkdirSync(destDir, { recursive: true });
+
+      const files: Record<string, string> = {
+        'functions/api/soul-mirror.ts': 'export const ok = true;\n',
+        'functions/.DS_Store': 'skip-ds-store\n',
+        'edge/lib/matrix.ts': 'export const matrix = 22;\n',
+        'edge/.cache/ignored.ts': 'skip-cache\n',
+        'dist/index.html': '<!doctype html><title>ArcanaPair</title>\n',
+        'dist/.env': 'SECRET=skip\n',
+        'package.json': '{"name":"arcanapair"}\n',
+      };
+
+      for (const [relPath, content] of Object.entries(files)) {
+        const fullPath = path.join(fakeRepoRoot, ...relPath.split('/'));
+        fs.mkdirSync(path.dirname(fullPath), { recursive: true });
+        fs.writeFileSync(fullPath, content, 'utf8');
+      }
+
+      copyAllowlistEntries(['dist/', 'functions/', 'edge/', 'package.json'], fakeRepoRoot, destDir);
+
+      for (const relPath of ['functions/api/soul-mirror.ts', 'edge/lib/matrix.ts', 'dist/index.html', 'package.json']) {
+        const copiedPath = path.join(destDir, ...relPath.split('/'));
+        expect(fs.existsSync(copiedPath), `expected ${relPath} to be copied`).toBe(true);
+        expect(fs.readFileSync(copiedPath, 'utf8')).toBe(files[relPath]);
+      }
+
+      for (const relPath of ['functions/.DS_Store', 'edge/.cache/ignored.ts', 'dist/.env']) {
+        const skippedPath = path.join(destDir, ...relPath.split('/'));
+        expect(fs.existsSync(skippedPath), `expected ${relPath} to be skipped`).toBe(false);
+      }
+    } finally {
+      fs.rmSync(tempBase, { recursive: true, force: true, maxRetries: 3 });
+    }
   });
 });
