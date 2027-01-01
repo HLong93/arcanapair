@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Globe2, X } from 'lucide-react';
-import { landingLanguages, type LandingLanguage } from '../i18n/landings';
+import { landingLanguages, type LandingLanguage } from '../lib/routes';
 import '../styles/languages.css';
 
 const preference = 'arcanapair.languages.hidden';

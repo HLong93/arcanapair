@@ -40,7 +40,9 @@ const viteManifest = JSON.parse(await readFile('dist/.vite/manifest.json', 'utf8
 
 function resolveRouteEntryCss(routePath) {
   let entryKey;
-  if (routePath === '/2027-forecast/') entryKey = 'src/pages/ForecastPage.tsx';
+  if (routePath === '/es/' || routePath === '/de/') entryKey = 'src/pages/LocalizedHome.tsx';
+  else if (routePath === '/fr/' || routePath === '/ja/' || routePath === '/pt/') entryKey = 'src/pages/LocalizedLanding.tsx';
+  else if (routePath === '/2027-forecast/') entryKey = 'src/pages/ForecastPage.tsx';
   else if (routePath === '/help/') entryKey = 'src/pages/HelpPage.tsx';
   else if (routePath === '/for-couples/') entryKey = 'src/pages/ForCouplesPage.tsx';
   else if (routePath === '/compatibility') entryKey = 'src/pages/CompatibilityPage.tsx';

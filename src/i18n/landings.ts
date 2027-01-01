@@ -1,24 +1,17 @@
-import type { LocalLanguage } from '../lib/routes';
+import {
+  landingLanguages,
+  localizedLanguage,
+  type LandingLanguage,
+  type LocalLanguage,
+  type LocalizedLanguage,
+} from '../lib/routes';
 
-// Landing copy only. The calculator, sample and purchased reports remain in English.
-export const landingLanguages = [
-  { code: 'en', path: '/', label: 'English', menu: 'Languages', close: 'Hide languages' },
-  { code: 'es', path: '/es/', label: 'Español', menu: 'Idiomas', close: 'Ocultar idiomas' },
-  { code: 'de', path: '/de/', label: 'Deutsch', menu: 'Sprachen', close: 'Sprachen ausblenden' },
-  { code: 'fr', path: '/fr/', label: 'Français', menu: 'Langues', close: 'Masquer les langues' },
-  { code: 'ja', path: '/ja/', label: '日本語', menu: '言語を選ぶ', close: '言語選択を閉じる' },
-  { code: 'pt', path: '/pt/', label: 'Português', menu: 'Idiomas', close: 'Ocultar idiomas' },
-] as const;
-
-export type LandingLanguage = typeof landingLanguages[number];
-export type LocalizedLanguage = Extract<LandingLanguage, { code: 'fr' | 'ja' | 'pt' }>;
-
-export function localizedLanguage(path: string): LocalizedLanguage | undefined {
-  return landingLanguages.find((lang): lang is LocalizedLanguage =>
-    (lang.code === 'fr' || lang.code === 'ja' || lang.code === 'pt') &&
-    (path === lang.path || path + '/' === lang.path)
-  );
-}
+export {
+  landingLanguages,
+  localizedLanguage,
+  type LandingLanguage,
+  type LocalizedLanguage,
+};
 
 export const landingMeta = {
   fr: {

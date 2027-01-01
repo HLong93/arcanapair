@@ -22,7 +22,7 @@ import {
   parsePastedBirthDate,
   type ArchivePreset,
   type DateFields,
-} from './DateInstrument';
+} from '../lib/dateFields';
 
 export { ARCHIVE_PRESETS, MONTHS, type ArchivePreset, type DateFields };
 

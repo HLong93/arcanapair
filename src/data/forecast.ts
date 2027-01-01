@@ -1,4 +1,6 @@
-export const FORECAST_PATH = '/2027-forecast/';
+import { FORECAST_PATH } from '../lib/routes';
+
+export { FORECAST_PATH };
 
 export const FORECAST_FAQ = [
   {

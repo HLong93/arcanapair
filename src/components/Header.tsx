@@ -253,71 +253,73 @@ export function Header({
         </div>
       </div>
 
-      <nav
-        id="mobile-nav-panel"
-        className={menuOpen ? 'ap-mobile-nav is-open' : 'ap-mobile-nav'}
-        aria-label="Mobile navigation"
-      >
-        {[...PRIMARY_NAV_ITEMS, ...SECONDARY_MOBILE_ITEMS].map((item) => {
-          const active = isNavActive(item.path);
-          return (
-            <a
-              key={item.path}
-              href={item.path}
-              className={active ? 'ap-nav-link is-active' : 'ap-nav-link'}
-              aria-current={active ? 'page' : undefined}
-              onClick={(e) => handleLinkClick(e, item.path)}
-            >
-              {item.label}
-            </a>
-          );
-        })}
+      {menuOpen && (
+        <nav
+          id="mobile-nav-panel"
+          className="ap-mobile-nav is-open"
+          aria-label="Mobile navigation"
+        >
+          {[...PRIMARY_NAV_ITEMS, ...SECONDARY_MOBILE_ITEMS].map((item) => {
+            const active = isNavActive(item.path);
+            return (
+              <a
+                key={item.path}
+                href={item.path}
+                className={active ? 'ap-nav-link is-active' : 'ap-nav-link'}
+                aria-current={active ? 'page' : undefined}
+                onClick={(e) => handleLinkClick(e, item.path)}
+              >
+                {item.label}
+              </a>
+            );
+          })}
 
-        {(onQuickExport || onQuickInvite || onOpenVault) && (
-          <div className="ap-mobile-nav-actions">
-            {onOpenVault && (
-              <button
-                type="button"
-                className="ap-btn ap-btn-brass"
-                onClick={() => {
-                  setMenuOpen(false);
-                  onOpenVault();
-                }}
-              >
-                <Archive size={15} strokeWidth={1.7} />
-                Vault ({vaultCount})
-              </button>
-            )}
-            {onQuickInvite && (
-              <button
-                type="button"
-                className="ap-btn ap-btn-wax"
-                onClick={() => {
-                  setMenuOpen(false);
-                  onQuickInvite();
-                }}
-              >
-                <Stamp size={15} strokeWidth={1.7} />
-                Invite Partner
-              </button>
-            )}
-            {onQuickExport && (
-              <button
-                type="button"
-                className="ap-btn ap-btn-brass"
-                style={{ gridColumn: onOpenVault && onQuickInvite ? '1 / -1' : undefined }}
-                onClick={() => {
-                  setMenuOpen(false);
-                  onQuickExport();
-                }}
-              >
-                <Download size={15} strokeWidth={1.7} />
-                Export Atelier
-              </button>
-            )}
-          </div>
-        )}
-      </nav>
+          {(onQuickExport || onQuickInvite || onOpenVault) && (
+            <div className="ap-mobile-nav-actions">
+              {onOpenVault && (
+                <button
+                  type="button"
+                  className="ap-btn ap-btn-brass"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onOpenVault();
+                  }}
+                >
+                  <Archive size={15} strokeWidth={1.7} />
+                  Vault ({vaultCount})
+                </button>
+              )}
+              {onQuickInvite && (
+                <button
+                  type="button"
+                  className="ap-btn ap-btn-wax"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onQuickInvite();
+                  }}
+                >
+                  <Stamp size={15} strokeWidth={1.7} />
+                  Invite Partner
+                </button>
+              )}
+              {onQuickExport && (
+                <button
+                  type="button"
+                  className="ap-btn ap-btn-brass"
+                  style={{ gridColumn: onOpenVault && onQuickInvite ? '1 / -1' : undefined }}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onQuickExport();
+                  }}
+                >
+                  <Download size={15} strokeWidth={1.7} />
+                  Export Atelier
+                </button>
+              )}
+            </div>
+          )}
+        </nav>
+      )}
     </header>
   );
 }
