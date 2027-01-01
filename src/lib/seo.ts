@@ -4,6 +4,7 @@ import { comparisonFaq, comparisonHeadline } from '../data/costarComparison';
 import { couplesFaq, helpArticles } from '../data/faq';
 import { landingMeta, landings } from '../i18n/landings';
 import { homeLanguage, homePaths, resolveRoute, type HomeLanguage } from './routes';
+import { MONEY_LINE_FAQ, MONEY_LINE_PATH } from './moneyLine';
 
 export const SITE_ORIGIN = 'https://arcanapair.com';
 export const SITE_NAME = 'ArcanaPair';
@@ -350,6 +351,40 @@ function englishSeo(path: string): RouteSeoMeta {
           buildBreadcrumbs([
             { name: 'ArcanaPair', path: '/' },
             { name: 'Karmic Tail Calculator', path: '/karmic-tail' },
+          ]),
+        ],
+      };
+    }
+
+    case MONEY_LINE_PATH: {
+      const canonical = `${SITE_ORIGIN}${MONEY_LINE_PATH}`;
+      const title = 'Destiny Matrix Money Line Calculator — Free Rule v1.1 Math | ArcanaPair';
+      const description =
+        'Calculate your Destiny Matrix Money Line (C2, M, K) locally from your birth date with transparent Rule v1.1 digit reductions, 22 Arcana readings, and full-chart verification.';
+      return {
+        path: MONEY_LINE_PATH,
+        title,
+        description,
+        canonical,
+        ogTitle: 'Destiny Matrix Money Line Calculator | ArcanaPair',
+        ogDescription: description,
+        ogImage: DEFAULT_OG_IMAGE,
+        jsonLd: [
+          buildWebAppSchema({
+            name: 'ArcanaPair Destiny Matrix Money Line Calculator',
+            url: canonical,
+            description,
+            featureList: [
+              'Local Rule v1.1 calculation of Money Line nodes C2, M, and K',
+              'Transparent step-by-step digit-to-22 reduction formulas',
+              'Direct cross-check against the 39-node Destiny Matrix chart',
+              'Zero birth date upload and zero-PII triad summary copy',
+            ],
+          }),
+          buildFaqSchema(MONEY_LINE_FAQ),
+          buildBreadcrumbs([
+            { name: 'ArcanaPair', path: '/' },
+            { name: 'Money Line Calculator', path: MONEY_LINE_PATH },
           ]),
         ],
       };

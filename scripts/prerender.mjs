@@ -54,7 +54,7 @@ assert.equal(new Set(paths).size, paths.length, 'Duplicate sitemap URL');
 const homes = { en: '/', es: '/es/', de: '/de/', fr: '/fr/', ja: '/ja/', pt: '/pt/', 'x-default': '/' };
 for (const path of Object.values(homes)) assert.ok(paths.includes(path), 'Missing home ' + path);
 const pages = {};
-const interactive = new Set(['/', '/compatibility', '/karmic-tail', '/child-matrix', '/2027-forecast/']);
+const interactive = new Set(['/', '/compatibility', '/karmic-tail', '/destiny-matrix-money-line-calculator/', '/child-matrix', '/2027-forecast/']);
 for (const path of interactive) assert.ok(paths.includes(path), 'Missing page ' + path);
 await buildDailyWidget();
 const headers = await readFile('dist/_headers');
@@ -116,6 +116,13 @@ for (const { path, entry } of entries) {
     const faq = meta.jsonLd.find(item => item['@type'] === 'FAQPage');
     for (const question of faq.mainEntity) {
       assert.ok(body.includes(question.name) && body.includes(question.acceptedAnswer.text));
+    }
+  }
+  if (path === '/destiny-matrix-money-line-calculator/') {
+    assert.ok(meta.jsonLd.some(item => item['@type'] === 'WebApplication'));
+    const faq = meta.jsonLd.find(item => item['@type'] === 'FAQPage');
+    for (const question of faq.mainEntity) {
+      assert.ok(body.includes(escape(question.name)) && body.includes(escape(question.acceptedAnswer.text)));
     }
   }
   const schemas = JSON.stringify(meta.jsonLd.length === 1 ? meta.jsonLd[0] : meta.jsonLd).replaceAll('<', '\\u003c');

@@ -8,7 +8,7 @@ export type HomePath = typeof homePaths[HomeLanguage];
 
 const englishPages = [
   '/', '/2027-forecast/', '/compatibility', '/vs-costar/', '/help/', '/for-couples/',
-  '/karmic-tail', '/child-matrix', '/arcana',
+  '/karmic-tail', '/destiny-matrix-money-line-calculator/', '/child-matrix', '/arcana',
   '/sample-report', '/methodology', '/legal',
 ] as const;
 export type StaticAppRoute = typeof englishPages[number];

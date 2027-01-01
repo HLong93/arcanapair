@@ -9,6 +9,7 @@
 - [Couples compatibility](https://arcanapair.com/compatibility): Add corresponding corners of two charts and apply R to each sum. Reduce the sum of the four merged corners, not the sum of the individual centers. For merged corners 9, 16, 6 and 13, R(9 + 16 + 6 + 13) = R(44) = 8 (Justice). This is an archetype, not a percentage. Explore the conversation cards together.
 - [2027 Personal Year](https://arcanapair.com/2027-forecast/): Find the year card with R(A + B + R(2027)). Add all three terms before the final reduction.
 - [Karmic Tail decoder](https://arcanapair.com/karmic-tail): Calculate a three-number sequence or look it up among 26 solo patterns.
+- [Destiny Matrix Money Line calculator](https://arcanapair.com/destiny-matrix-money-line-calculator/): Calculate the three Money Line nodes (C2, M, K) locally from a birth date with step-by-step Rule v1.1 reduction formulas.
 - [Child Matrix](https://arcanapair.com/child-matrix): Explore talents and prompts for caregivers, not an assessment of a child's abilities.
 - [For couples](https://arcanapair.com/for-couples/): Turn a shared reading into a date-night or anniversary conversation.
 - [ArcanaPair vs Co-Star](https://arcanapair.com/vs-costar/): Compare date-based numerology in a browser with astrology in a mobile app.
