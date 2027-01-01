@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { playPlateReveal, playSwitchDetent } from '../lib/atelierAudio';
-import { SmartDateBar, type DateFields } from './DateInstrument';
+import type { DateFields } from '../lib/dateFields';
+import { SmartDateBar } from './SmartDateBar';
 
 export interface MobileCastingBarProps {
   mode: 'solo' | 'pair';

@@ -73,7 +73,6 @@ export default defineConfig({
 
           if (
             normalized.includes('/src/components/ArcanaCardArt') ||
-            normalized.includes('/src/components/ArcanaFoilCard') ||
             normalized.includes('/src/components/ArcanaSigils')
           ) {
             return 'chunk-arcana-art';

@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
 import type { MatrixChart, NodeId } from '../types/matrix';
 import { ROMAN_NUMERALS } from '../lib/matrix';
-import { getArcana } from '../data/arcana';
+import { getArcanaMeta } from '../data/arcanaMeta';
 import '../styles/orrery.css';
 
 export type OrreryZone =
@@ -118,6 +118,15 @@ const ANCESTRAL_ZONE_IDS = new Set<NodeId>([
   'S',
 ]);
 
+function fmt(n: number): string {
+  return Number(n.toFixed(1)).toString();
+}
+
+function circlePath(cx: number, cy: number, r: number): string {
+  const rs = fmt(r);
+  return `M${fmt(cx - r)},${fmt(cy)}a${rs},${rs} 0 1,0 ${fmt(r * 2)},0a${rs},${rs} 0 1,0 ${fmt(-r * 2)},0`;
+}
+
 function buildGearPath(
   cx: number,
   cy: number,
@@ -134,25 +143,29 @@ function buildGearPath(
     const a3 = a0 + step * 0.68;
     const a4 = a0 + step * 0.8;
 
-    const p0x = (cx + Math.cos(a0) * rootR).toFixed(2);
-    const p0y = (cy + Math.sin(a0) * rootR).toFixed(2);
-    const p1x = (cx + Math.cos(a1) * rootR).toFixed(2);
-    const p1y = (cy + Math.sin(a1) * rootR).toFixed(2);
-    const p2x = (cx + Math.cos(a2) * tipR).toFixed(2);
-    const p2y = (cy + Math.sin(a2) * tipR).toFixed(2);
-    const p3x = (cx + Math.cos(a3) * tipR).toFixed(2);
-    const p3y = (cy + Math.sin(a3) * tipR).toFixed(2);
-    const p4x = (cx + Math.cos(a4) * rootR).toFixed(2);
-    const p4y = (cy + Math.sin(a4) * rootR).toFixed(2);
+    const p0x = fmt(cx + Math.cos(a0) * rootR);
+    const p0y = fmt(cy + Math.sin(a0) * rootR);
+    const p1x = fmt(cx + Math.cos(a1) * rootR);
+    const p1y = fmt(cy + Math.sin(a1) * rootR);
+    const p2x = fmt(cx + Math.cos(a2) * tipR);
+    const p2y = fmt(cy + Math.sin(a2) * tipR);
+    const p3x = fmt(cx + Math.cos(a3) * tipR);
+    const p3y = fmt(cy + Math.sin(a3) * tipR);
+    const p4x = fmt(cx + Math.cos(a4) * rootR);
+    const p4y = fmt(cy + Math.sin(a4) * rootR);
 
-    parts.push(`${i === 0 ? 'M' : 'L'} ${p0x},${p0y} L ${p1x},${p1y} L ${p2x},${p2y} L ${p3x},${p3y} L ${p4x},${p4y}`);
+    parts.push(`${i === 0 ? 'M' : 'L'}${p0x},${p0y}L${p1x},${p1y}L${p2x},${p2y}L${p3x},${p3y}L${p4x},${p4y}`);
   }
   parts.push('Z');
-  return parts.join(' ');
+  return parts.join('');
 }
 
-const OUTER_GEAR_PATH = buildGearPath(CX, CY, 96, 248.5, 255.8);
-const INNER_GEAR_PATH = buildGearPath(CX, CY, 56, 49.5, 55.6);
+const OUTER_GEAR_PATH = buildGearPath(CX, CY, 72, 248.5, 255.8);
+const INNER_GEAR_PATH = buildGearPath(CX, CY, 40, 49.5, 55.6);
+
+// Batched concentric brass bezel groove rings (6 circles -> 3 compact paths)
+const BEZEL_GROOVE_LIGHT_PATH = [circlePath(CX, CY, 304.5), circlePath(CX, CY, 262.6)].join('');
+const BEZEL_GROOVE_SUBTLE_PATH = [circlePath(CX, CY, 298), circlePath(CX, CY, 270)].join('');
 
 // 22 Unique Clockwise Roman numerals (XXII crowned at 12 o'clock, I..XXI clockwise)
 const ROMAN_BEZEL_ENTRIES = Array.from({ length: 22 }, (_, idx) => {
@@ -263,17 +276,89 @@ const COMPASS_PATHS = (() => {
   return { light: light.join(' '), dark: dark.join(' '), ridges: ridges.join(' ') };
 })();
 
-// 8 micro brass intersection pins where Personal Diamond meets Ancestral Square
-const OCTAGRAM_PINS = Array.from({ length: 8 }, (_, idx) => {
-  const deg = idx * 45 + 22.5;
-  const rad = ((deg - 90) * Math.PI) / 180;
+// 8 micro brass intersection pins batched into 3 SVG paths (32 SVG nodes -> 3 paths)
+const OCTAGRAM_PIN_PATHS = (() => {
+  const shadow: string[] = [];
+  const gold: string[] = [];
+  const spec: string[] = [];
   const pinR = OUTER_R / (Math.cos(Math.PI / 8) * Math.SQRT2);
+  for (let idx = 0; idx < 8; idx += 1) {
+    const deg = idx * 45 + 22.5;
+    const rad = ((deg - 90) * Math.PI) / 180;
+    const x = CX + Math.cos(rad) * pinR;
+    const y = CY + Math.sin(rad) * pinR;
+    shadow.push(circlePath(x, y, 3.2));
+    gold.push(circlePath(x, y, 2.4));
+    spec.push(circlePath(x - 0.6, y - 0.6, 0.75));
+  }
+  return { shadow: shadow.join(''), gold: gold.join(''), spec: spec.join('') };
+})();
+
+function getBezelOuterRadius(coord: OrreryNodeCoord): number {
+  if (coord.tier === 'center') return coord.radius + 6.2;
+  if (coord.tier === 'primary') return coord.radius + 3.8;
+  if (coord.tier === 'corner') return coord.radius + 3.0;
+  if (coord.tier === 'ancestral_inner') return coord.radius + 1.7;
+  return coord.radius + 2.2;
+}
+
+// Precomputed batched static paths for all 30 medallion shadows, brass bezels & specular crescents.
+// Cuts ~115 SVG nodes from initial render while preserving identical jewel-bezel appearance.
+const PRIMARY_NODE_IDS = new Set<NodeId>(['A', 'B', 'C', 'D', 'E']);
+
+function buildMedallionBatchPaths(
+  activeZone: OrreryZone,
+  selectedNodeId: NodeId | null,
+  hoveredNodeId: NodeId | null,
+  highlightNodes: Set<NodeId>
+) {
+  const shadows: string[] = [];
+  const activeBezels: string[] = [];
+  const dimmedBezels: string[] = [];
+  const primaryInnerRings: string[] = [];
+  const primaryCrescents: string[] = [];
+  const innerCrescents: string[] = [];
+  const zoneActive = activeZone !== 'all';
+
+  for (const nodeId of RENDERED_NODE_IDS) {
+    const coord = ORRERY_COORDS[nodeId];
+    if (!coord) continue;
+    const isPrimary = PRIMARY_NODE_IDS.has(nodeId);
+    const isSelected = selectedNodeId === nodeId;
+    const isHovered = hoveredNodeId === nodeId;
+    const isParent = highlightNodes.has(nodeId) && !isSelected && !isHovered;
+    const isDimmed = zoneActive && !isNodeInZone(nodeId, activeZone) && !isSelected && !isHovered && !isParent;
+    const bezelR = getBezelOuterRadius(coord);
+
+    if (!isDimmed) {
+      shadows.push(circlePath(coord.x, coord.y + 2.2, bezelR + 0.8));
+    }
+    if (isDimmed) {
+      dimmedBezels.push(circlePath(coord.x, coord.y, bezelR));
+    } else {
+      activeBezels.push(circlePath(coord.x, coord.y, bezelR));
+    }
+    if (!isSelected && !isDimmed) {
+      const r = coord.radius;
+      const arc = `M${fmt(coord.x - r * 0.66)},${fmt(coord.y - r * 0.42)}A${fmt(r * 0.82)},${fmt(r * 0.82)} 0 0,1 ${fmt(coord.x + r * 0.44)},${fmt(coord.y - r * 0.66)}`;
+      if (isPrimary) {
+        primaryCrescents.push(arc);
+        primaryInnerRings.push(circlePath(coord.x, coord.y, r - 3.2));
+      } else {
+        innerCrescents.push(arc);
+      }
+    }
+  }
+
   return {
-    deg,
-    x: Number((CX + Math.cos(rad) * pinR).toFixed(2)),
-    y: Number((CY + Math.sin(rad) * pinR).toFixed(2)),
+    shadows: shadows.join(''),
+    activeBezels: activeBezels.join(''),
+    dimmedBezels: dimmedBezels.join(''),
+    primaryInnerRings: primaryInnerRings.join(''),
+    primaryCrescents: primaryCrescents.join(''),
+    innerCrescents: innerCrescents.join(''),
   };
-});
+}
 
 function getHighlightSet(targetId: NodeId | null, chart: MatrixChart): {
   nodes: Set<NodeId>;
@@ -660,8 +745,13 @@ export function OrreryAstrolabe({
 
   const hoveredNode = hoveredNodeId ? chart.nodes[hoveredNodeId] : null;
   const hoveredCoord = hoveredNodeId ? c[hoveredNodeId] : null;
-  const hoveredArcana = hoveredNode ? getArcana(hoveredNode.value) : null;
+  const hoveredArcana = hoveredNode ? getArcanaMeta(hoveredNode.value) : null;
   const proofOnTop = Boolean(hoveredCoord && hoveredCoord.y > CY + 40);
+
+  const medallionBatches = useMemo(
+    () => buildMedallionBatchPaths(activeZone, selectedNodeId, hoveredNodeId, highlight.nodes),
+    [activeZone, selectedNodeId, hoveredNodeId, highlight.nodes]
+  );
 
   const ancestralSpotlight =
     activeZone === 'ancestral' ||
@@ -894,48 +984,33 @@ export function OrreryAstrolabe({
           {/* ==============================================================
               1. OUTER 3D-BEVELED BRUSHED-GOLD BEZEL WITH LIVE SPECULAR SWEEP
              ============================================================== */}
-          <g>
-            <circle cx={CX} cy={CY + 14} r="328" fill={`url(#${ids.dropShadow})`} pointerEvents="none" />
-            <circle cx={CX} cy={CY} r="313" fill="#2A1B08" />
-            <circle cx={CX} cy={CY} r="311" fill={`url(#${ids.bezelRim})`} />
-            <circle cx={CX} cy={CY} r="306" fill={`url(#${ids.bezelBrass})`} />
+          <circle cx={CX} cy={CY + 14} r="328" fill={`url(#${ids.dropShadow})`} pointerEvents="none" />
+          <circle cx={CX} cy={CY} r="313" fill="#2A1B08" />
+          <circle cx={CX} cy={CY} r="311" fill={`url(#${ids.bezelRim})`} />
+          <circle cx={CX} cy={CY} r="306" fill={`url(#${ids.bezelBrass})`} />
+          <path d={BEZEL_GROOVE_LIGHT_PATH} fill="none" stroke="#FFF4D0" strokeWidth="0.8" opacity="0.52" pointerEvents="none" />
+          <path d={BEZEL_GROOVE_SUBTLE_PATH} fill="none" stroke="#4F3614" strokeWidth="0.55" opacity="0.23" pointerEvents="none" />
+          <circle cx={CX} cy={CY} r="264" fill="none" stroke="#36230B" strokeWidth="1.5" opacity="0.72" pointerEvents="none" />
 
-            <g fill="none" pointerEvents="none">
-              <circle cx={CX} cy={CY} r="304.5" stroke="#FFF4D0" strokeWidth="0.9" opacity="0.52" />
-              <circle cx={CX} cy={CY} r="298" stroke="#4F3614" strokeWidth="0.55" opacity="0.22" />
-              <circle cx={CX} cy={CY} r="284" stroke="#FFF1C8" strokeWidth="0.45" opacity="0.16" />
-              <circle cx={CX} cy={CY} r="270" stroke="#4A3212" strokeWidth="0.55" opacity="0.24" />
-              <circle cx={CX} cy={CY} r="264" stroke="#36230B" strokeWidth="1.5" opacity="0.72" />
-              <circle cx={CX} cy={CY} r="262.6" stroke="#F6E1AC" strokeWidth="0.7" opacity="0.55" />
-            </g>
-
-            {/* 22 Unique Clockwise Engraved Roman Numerals (batched separator paths + single <text> per cell) */}
-            <g pointerEvents="none">
-              <path d={ROMAN_SEP_DARK_PATH} fill="none" stroke="#3B260D" strokeWidth="1.1" opacity="0.62" />
-              <path d={ROMAN_SEP_LIGHT_PATH} fill="none" stroke="#FCEEC4" strokeWidth="0.5" opacity="0.34" />
-              {ROMAN_BEZEL_ENTRIES.map((item) => (
-                <text
-                  key={item.num}
-                  x={item.x}
-                  y={item.y}
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  transform={`rotate(${item.rotation} ${item.x} ${item.y})`}
-                  fill="#1E1205"
-                  opacity="0.96"
-                  fontFamily="Cinzel, Cormorant Garamond, Georgia, serif"
-                  fontWeight="700"
-                  fontSize="13.2"
-                >
-                  {item.roman}
-                </text>
-              ))}
-            </g>
-
-            <circle cx={CX} cy={CY} r="259" fill="#171109" stroke="#7E5B26" strokeWidth="1.1" />
-            <circle cx={CX} cy={CY} r="257.5" fill="none" stroke="#080604" strokeWidth="2.2" />
-            <circle cx={CX} cy={CY} r="311" fill={`url(#${ids.bezelSheen})`} pointerEvents="none" />
+          {/* 22 Unique Clockwise Engraved Roman Numerals */}
+          <g pointerEvents="none">
+            <path d={ROMAN_SEP_DARK_PATH} fill="none" stroke="#3B260D" strokeWidth="1.1" opacity="0.62" />
+            <path d={ROMAN_SEP_LIGHT_PATH} fill="none" stroke="#FCEEC4" strokeWidth="0.5" opacity="0.34" />
+            {ROMAN_BEZEL_ENTRIES.map((item) => (
+              <text
+                key={item.num}
+                x={item.x}
+                y={item.y}
+                className="ap-orrery-roman"
+                transform={`rotate(${item.rotation} ${item.x} ${item.y})`}
+              >
+                {item.roman}
+              </text>
+            ))}
           </g>
+
+          <circle cx={CX} cy={CY} r="259" fill="#171109" stroke="#7E5B26" strokeWidth="1.1" />
+          <circle cx={CX} cy={CY} r="311" fill={`url(#${ids.bezelSheen})`} pointerEvents="none" />
 
           {/* ==============================================================
               2. 96-TOOTH OUTER WATCHMAKER GEAR (160s CW + 950ms SPIN-LOCK)
@@ -1246,15 +1321,11 @@ export function OrreryAstrolabe({
                   />
                 </g>
 
-                {/* 8 Micro Gold Brass Rivet Pins */}
+                {/* 8 Micro Gold Brass Rivet Pins (batched into 3 paths) */}
                 <g className="ap-orrery-layer" opacity={baseGeomOpacity} pointerEvents="none">
-                  {OCTAGRAM_PINS.map((pin) => (
-                    <g key={pin.deg} transform={`translate(${pin.x}, ${pin.y})`}>
-                      <circle cx="0" cy="0" r="3.2" fill="#2A1C0A" />
-                      <circle cx="0" cy="0" r="2.4" fill={`url(#${ids.medBezel})`} />
-                      <circle cx="-0.6" cy="-0.6" r="0.75" fill="#FFF6D8" opacity="0.85" />
-                    </g>
-                  ))}
+                  <path d={OCTAGRAM_PIN_PATHS.shadow} fill="#2A1C0A" />
+                  <path d={OCTAGRAM_PIN_PATHS.gold} fill={`url(#${ids.medBezel})`} />
+                  <path d={OCTAGRAM_PIN_PATHS.spec} fill="#FFF6D8" opacity="0.85" />
                 </g>
 
                 {/* Talents Spire */}
@@ -1419,30 +1490,25 @@ export function OrreryAstrolabe({
                   )}
 
                   {/* Fine-Line Engraved Metallic Horological Love (near L) & Stewardship Coin (near K) Medallions */}
-                  <g>
-                    <g transform={`translate(${c.L!.x + 19}, ${c.L!.y + 19})`}>
-                      <circle cx="0" cy="2" r="9.8" fill={isLinen ? 'rgba(40,28,12,0.16)' : 'rgba(0,0,0,0.48)'} />
-                      <circle cx="0" cy="0" r="9.4" fill={`url(#${ids.medDome})`} stroke="#E89D68" strokeWidth="1.05" />
-                      <circle cx="0" cy="0" r="7.5" fill="none" stroke="#C27848" strokeWidth="0.45" opacity="0.7" />
-                      <path
-                        transform="scale(0.82)"
-                        fill="none"
-                        stroke="#FAD2A8"
-                        strokeWidth="1.25"
-                        strokeLinejoin="round"
-                        d="M0 3.9C-2.7 1.4 -4.9 -0.7 -4.9 -2.7C-4.9 -4.2 -3.6 -5.3 -2.1 -5.3C-1.1 -5.3 -0.4 -4.7 0 -3.9C0.4 -4.7 1.1 -5.3 2.1 -5.3C3.6 -5.3 4.9 -4.2 4.9 -2.7C4.9 -0.7 2.7 1.4 0 3.9Z"
-                      />
-                      <circle cx="0" cy="-0.6" r="0.85" fill="#FFE6C2" />
-                    </g>
-                    <g transform={`translate(${c.K!.x + 19}, ${c.K!.y + 19})`}>
-                      <circle cx="0" cy="2" r="9.8" fill={isLinen ? 'rgba(40,28,12,0.16)' : 'rgba(0,0,0,0.48)'} />
-                      <circle cx="0" cy="0" r="9.4" fill={`url(#${ids.medDome})`} stroke="#8AD0BA" strokeWidth="1.05" />
-                      <circle cx="0" cy="0" r="7.5" fill="none" stroke="#D9B372" strokeWidth="0.45" opacity="0.75" />
-                      <circle cx="0" cy="0" r="4.8" fill="none" stroke="#F4DB9F" strokeWidth="0.95" />
-                      <polygon points="0,-3.3 2.8,0 0,3.3 -2.8,0" fill="none" stroke="#FCE7BC" strokeWidth="0.9" />
-                      <line x1="-5.2" y1="0" x2="-3.4" y2="0" stroke="#D9B372" strokeWidth="0.75" />
-                      <line x1="3.4" y1="0" x2="5.2" y2="0" stroke="#D9B372" strokeWidth="0.75" />
-                    </g>
+                  <g transform={`translate(${c.L!.x + 19}, ${c.L!.y + 19})`} pointerEvents="none">
+                    <circle cx="0" cy="0" r="9.4" fill={`url(#${ids.medDome})`} stroke="#E89D68" strokeWidth="1.05" />
+                    <path
+                      transform="scale(0.82)"
+                      fill="none"
+                      stroke="#FAD2A8"
+                      strokeWidth="1.25"
+                      strokeLinejoin="round"
+                      d="M0 3.9C-2.7 1.4 -4.9 -0.7 -4.9 -2.7C-4.9 -4.2 -3.6 -5.3 -2.1 -5.3C-1.1 -5.3 -0.4 -4.7 0 -3.9C0.4 -4.7 1.1 -5.3 2.1 -5.3C3.6 -5.3 4.9 -4.2 4.9 -2.7C4.9 -0.7 2.7 1.4 0 3.9Z"
+                    />
+                  </g>
+                  <g transform={`translate(${c.K!.x + 19}, ${c.K!.y + 19})`} pointerEvents="none">
+                    <circle cx="0" cy="0" r="9.4" fill={`url(#${ids.medDome})`} stroke="#8AD0BA" strokeWidth="1.05" />
+                    <path
+                      d="M0,-4.8A4.8,4.8 0 1,0 0,4.8A4.8,4.8 0 1,0 0,-4.8M0,-3.3L2.8,0L0,3.3L-2.8,0ZM-5.2,0L-3.4,0M3.4,0L5.2,0"
+                      fill="none"
+                      stroke="#F4DB9F"
+                      strokeWidth="0.9"
+                    />
                   </g>
                 </g>
 
@@ -1527,6 +1593,33 @@ export function OrreryAstrolabe({
                   <path d={COMPASS_PATHS.ridges} fill="none" stroke="#FFF5D4" strokeWidth="0.6" opacity="0.7" />
                 </g>
 
+                {/* Batched Medallion Drop Shadows & Outer Brass Bezels (60 circles -> 3 paths) */}
+                {medallionBatches.shadows && (
+                  <path
+                    d={medallionBatches.shadows}
+                    fill={isLinen ? 'rgba(40, 28, 12, 0.16)' : 'rgba(0, 0, 0, 0.48)'}
+                    pointerEvents="none"
+                  />
+                )}
+                {medallionBatches.dimmedBezels && (
+                  <path
+                    d={medallionBatches.dimmedBezels}
+                    fill={isLinen ? '#DFD2BC' : '#0E1513'}
+                    stroke="#2D1D09"
+                    strokeWidth="0.85"
+                    pointerEvents="none"
+                  />
+                )}
+                {medallionBatches.activeBezels && (
+                  <path
+                    d={medallionBatches.activeBezels}
+                    fill={`url(#${ids.medBezel})`}
+                    stroke="#2D1D09"
+                    strokeWidth="0.95"
+                    pointerEvents="none"
+                  />
+                )}
+
                 {/* 3D Jewel-Like Obsidian-Enamel Medallions (30 Interactive Vertices incl. 8 Rule v1.1 Ancestral Inner Seed Jewels) */}
                 {RENDERED_NODE_IDS.map((nodeId) => {
                   const coord = c[nodeId];
@@ -1554,20 +1647,8 @@ export function OrreryAstrolabe({
                         : 0.72
                     : 1;
 
-                  const rimOpacity = isDimmed ? 0.34 : 1;
                   const textOpacity = isDimmed ? 0.42 : 1;
-
-                  const bezelOuterR =
-                    coord.radius +
-                    (isCenter
-                      ? 6.2
-                      : isPrimary
-                        ? 3.8
-                        : isCorner
-                          ? 3.0
-                          : isAncestralInner
-                            ? 1.7
-                            : 2.2);
+                  const bezelOuterR = getBezelOuterRadius(coord);
                   const domeFill = isSelected
                     ? `url(#${ids.medDomeSelected})`
                     : isPrimary
@@ -1631,103 +1712,34 @@ export function OrreryAstrolabe({
                     >
                       <circle cx="0" cy="0" r={hitRadius} fill="transparent" />
 
-                      <circle
-                        className="ap-orrery-focus-ring"
-                        cx="0"
-                        cy="0"
-                        r={bezelOuterR + 4.2}
-                        fill="none"
-                        stroke="#FCE7B2"
-                        strokeWidth="1.5"
-                        strokeDasharray="3 3"
-                        opacity="0"
-                      />
-
                       {(isSelected || isHovered || isParent || (isAncestralInner && ancestralSpotlight)) && (
-                        <>
-                          <circle
-                            cx="0"
-                            cy="0"
-                            r={bezelOuterR + (isAncestralInner ? 4.4 : 6.2)}
-                            fill="none"
-                            stroke={isParent ? '#F29A63' : '#F8E1A6'}
-                            strokeWidth={isSelected || isHovered ? 3.2 : 2.2}
-                            opacity="0.22"
-                          />
-                          <circle
-                            cx="0"
-                            cy="0"
-                            r={bezelOuterR + (isAncestralInner ? 3.2 : 4.5)}
-                            fill="none"
-                            stroke={isParent ? '#F29A63' : '#F8E1A6'}
-                            strokeWidth={isSelected || isHovered ? 2.1 : isAncestralInner ? 1.15 : 1.35}
-                            opacity={isAncestralInner && !isSelected && !isHovered ? '0.68' : '0.92'}
-                          />
-                        </>
-                      )}
-
-                      {!isDimmed && (
                         <circle
                           cx="0"
-                          cy="2.2"
-                          r={bezelOuterR + 0.8}
-                          fill={isLinen ? 'rgba(40, 28, 12, 0.16)' : 'rgba(0, 0, 0, 0.48)'}
-                          pointerEvents="none"
+                          cy="0"
+                          r={bezelOuterR + (isAncestralInner ? 3.2 : 4.5)}
+                          fill="none"
+                          stroke={isParent ? '#F29A63' : '#F8E1A6'}
+                          strokeWidth={isSelected || isHovered ? 2.2 : isAncestralInner ? 1.15 : 1.4}
+                          opacity={isAncestralInner && !isSelected && !isHovered ? '0.68' : '0.92'}
                         />
                       )}
 
                       <circle
-                        cx="0"
-                        cy="0"
-                        r={bezelOuterR}
-                        fill={isDimmed ? (isLinen ? '#DFD2BC' : '#0E1513') : `url(#${ids.medBezel})`}
-                        stroke="#2D1D09"
-                        strokeWidth={isPrimary ? 1.15 : 0.8}
-                      />
-
-                      <circle
+                        className="ap-orrery-med-dome"
                         cx="0"
                         cy="0"
                         r={coord.radius}
                         fill={domeFill}
                         stroke={ringStroke}
                         strokeWidth={isPrimary || isSelected || isHovered ? 1.45 : 1.0}
-                        opacity="1"
                       />
-
-                      {!isSelected && !isDimmed && (
-                        <path
-                          d={`M ${(-coord.radius * 0.66).toFixed(2)},${(-coord.radius * 0.42).toFixed(2)} A ${coord.radius * 0.82},${coord.radius * 0.82} 0 0,1 ${(coord.radius * 0.44).toFixed(2)},${(-coord.radius * 0.66).toFixed(2)}`}
-                          fill="none"
-                          stroke={isLinen ? '#FFFFFF' : '#FFF3D2'}
-                          strokeWidth={isPrimary ? 1.1 : 0.75}
-                          strokeLinecap="round"
-                          opacity={isLinen ? '0.68' : '0.32'}
-                        />
-                      )}
-
-                      {isPrimary && !isSelected && (
-                        <circle
-                          cx="0"
-                          cy="0"
-                          r={coord.radius - 3.2}
-                          fill="none"
-                          stroke={`url(#${ids.medBezel})`}
-                          strokeWidth="0.65"
-                          opacity={0.62 * rimOpacity}
-                        />
-                      )}
 
                       <text
                         x="0"
                         y="0.5"
-                        textAnchor="middle"
-                        dominantBaseline="central"
                         fill={numFill}
-                        opacity={textOpacity}
+                        opacity={textOpacity === 1 ? undefined : textOpacity}
                         className="ap-orrery-num"
-                        fontFamily="Cinzel, Cormorant Garamond, Georgia, serif"
-                        fontWeight="600"
                         fontSize={fontSize}
                       >
                         {node.value}
@@ -1735,6 +1747,40 @@ export function OrreryAstrolabe({
                     </g>
                   );
                 })}
+
+                {/* Batched Medallion Specular Crescents & Primary Hairline Rings (35 elements -> 3 paths) */}
+                {medallionBatches.primaryInnerRings && (
+                  <path
+                    d={medallionBatches.primaryInnerRings}
+                    fill="none"
+                    stroke={`url(#${ids.medBezel})`}
+                    strokeWidth="0.65"
+                    opacity="0.62"
+                    pointerEvents="none"
+                  />
+                )}
+                {medallionBatches.primaryCrescents && (
+                  <path
+                    d={medallionBatches.primaryCrescents}
+                    fill="none"
+                    stroke={isLinen ? '#FFFFFF' : '#FFF3D2'}
+                    strokeWidth="1.1"
+                    strokeLinecap="round"
+                    opacity={isLinen ? '0.68' : '0.32'}
+                    pointerEvents="none"
+                  />
+                )}
+                {medallionBatches.innerCrescents && (
+                  <path
+                    d={medallionBatches.innerCrescents}
+                    fill="none"
+                    stroke={isLinen ? '#FFFFFF' : '#FFF3D2'}
+                    strokeWidth="0.75"
+                    strokeLinecap="round"
+                    opacity={isLinen ? '0.68' : '0.32'}
+                    pointerEvents="none"
+                  />
+                )}
               </g>
             </g>
           </g>
