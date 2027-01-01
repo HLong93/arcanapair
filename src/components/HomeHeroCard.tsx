@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useId, useMemo, useState } from 'react';
+import { lazy, memo, Suspense, useEffect, useId, useMemo, useState } from 'react';
 import type { ArcanaNumber, MatrixChart, NodeId } from '../types/matrix';
 import type { OrreryZone } from './OrreryAstrolabe';
 import { getArcanaMeta } from '../data/arcanaMeta';
@@ -129,7 +129,7 @@ export interface HomeHeroCardProps {
   onInspectNode: (chart: MatrixChart, nodeId: NodeId) => void;
 }
 
-export function HomeHeroCard({ chart, activeZone, onInspectNode }: HomeHeroCardProps) {
+function HomeHeroCardImpl({ chart, activeZone, onInspectNode }: HomeHeroCardProps) {
   const [interactive, setInteractive] = useState(false);
   const [flipOnMount, setFlipOnMount] = useState(false);
   const [richData, setRichData] = useState<RichHeroData | null>(null);
@@ -326,3 +326,5 @@ export function HomeHeroCard({ chart, activeZone, onInspectNode }: HomeHeroCardP
     </>
   );
 }
+
+export const HomeHeroCard = memo(HomeHeroCardImpl);

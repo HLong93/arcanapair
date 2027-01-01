@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import '../styles/formula-drawer.css';
+import '../styles/saved-vault.css';
 import {
   BookmarkPlus,
   Check,

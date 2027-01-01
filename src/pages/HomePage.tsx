@@ -46,7 +46,7 @@ import {
 } from '../lib/atelierAudio';
 import { getArcanaMeta } from '../data/arcanaMeta';
 import { SAMPLE_PERSONAS } from '../data/samplePersonas';
-import { CelestialCanvas } from '../components/CelestialCanvas';
+import { getDefaultPreviewChart } from '../lib/defaultChart';
 import {
   OrreryAstrolabe,
   type OrreryVariant,
@@ -71,8 +71,11 @@ import type { ExportFormat } from '../components/PosterExport';
 import type { HarmonicLens } from '../components/HarmonicFusionViz';
 import type { SpreadKey } from '../components/HomeSpreadSection';
 
-// Lazy-loaded below-fold acts, modals, demo reading, and unlocked monograph.
-// Keeps initial `/` entry strictly free of chunk-data-arcana, chunk-arcana-art, chunk-data-karmic, and chunk-data-compat.
+// Lazy-loaded below-fold acts, ambient desktop canvas, modals, demo reading, and unlocked monograph.
+// Keeps initial `/` entry strictly free of CelestialCanvas, chunk-data-arcana, chunk-arcana-art, chunk-data-karmic, and chunk-data-compat.
+const CelestialCanvas = lazy(() =>
+  import('../components/CelestialCanvas').then((m) => ({ default: m.CelestialCanvas }))
+);
 const HomeDemoReading = lazy(() =>
   import('../components/HomeDemoReading').then((m) => ({ default: m.HomeDemoReading }))
 );
@@ -209,6 +212,98 @@ function findChartNodeByArcana(chart: MatrixChart, arcanaNum: ArcanaNumber): Nod
 }
 
 /**
+ * Shared IntersectionObserver pool per rootMargin so all 6 below-fold LazyActBoundary
+ * wrappers register lazily off the synchronous hydration commit path.
+ */
+const lazyObserverPool = new Map<
+  string,
+  { observer: IntersectionObserver; callbacks: Map<Element, () => void> }
+>();
+
+function observeLazyAct(el: Element, rootMargin: string, onIntersect: () => void): () => void {
+  let bucket = lazyObserverPool.get(rootMargin);
+  if (!bucket) {
+    const callbacks = new Map<Element, () => void>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const cb = callbacks.get(entry.target);
+          if (cb) {
+            callbacks.delete(entry.target);
+            observer.unobserve(entry.target);
+            cb();
+          }
+        }
+      },
+      { rootMargin }
+    );
+    bucket = { observer, callbacks };
+    lazyObserverPool.set(rootMargin, bucket);
+  }
+  bucket.callbacks.set(el, onIntersect);
+  bucket.observer.observe(el);
+  return () => {
+    const current = lazyObserverPool.get(rootMargin);
+    if (!current) return;
+    current.callbacks.delete(el);
+    current.observer.unobserve(el);
+  };
+}
+
+interface HomeBillingSnapshot {
+  returning: boolean;
+  failed: boolean;
+  receiptStatus?: string;
+  personal: boolean;
+  couples: boolean;
+  family: boolean;
+}
+
+const DEFAULT_HOME_BILLING: HomeBillingSnapshot = {
+  returning: false,
+  failed: false,
+  receiptStatus: undefined,
+  personal: false,
+  couples: false,
+  family: false,
+};
+
+// Isolates useBilling() subscription into a tiny leaf so hydration reconciliation and
+// normal unpurchased /api/pay/plan responses never re-render the 1,800-line HomePage tree.
+function HomeBillingBridge({
+  unlockVersion,
+  onSnapshot,
+}: {
+  unlockVersion: number;
+  onSnapshot: (next: HomeBillingSnapshot) => void;
+}) {
+  const billing = useBilling();
+  const prevKeyRef = useRef<string>('0|0||0|0|0');
+
+  useEffect(() => {
+    const hasEdition = (sku: CheckoutSku) =>
+      billing.access.includes(sku) ||
+      (import.meta.env.DEV && !billing.ready && isReportUnlocked(sku));
+    const next: HomeBillingSnapshot = {
+      returning: billing.returning,
+      failed: billing.phase === 'failed',
+      receiptStatus: billing.receiptStatus,
+      personal: hasEdition('personal'),
+      couples: hasEdition('couples'),
+      family: hasEdition('family'),
+    };
+    const key = `${next.returning ? 1 : 0}|${next.failed ? 1 : 0}|${next.receiptStatus ?? ''}|${next.personal ? 1 : 0}|${next.couples ? 1 : 0}|${next.family ? 1 : 0}`;
+    if (key !== prevKeyRef.current) {
+      prevKeyRef.current = key;
+      onSnapshot(next);
+    }
+  }, [billing, unlockVersion, onSnapshot]);
+
+  return null;
+}
+
+/**
  * IntersectionObserver boundary mounting below-fold lazy chunks only when scrolled near,
  * with a fixed-height obsidian placeholder skeleton so CLS === 0.
  */
@@ -235,17 +330,14 @@ function LazyActBoundary({
     const el = hostRef.current;
     if (!el) return;
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setMounted(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
+    let unobserve: (() => void) | null = null;
+    const timer = window.setTimeout(() => {
+      unobserve = observeLazyAct(el, rootMargin, () => setMounted(true));
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+      unobserve?.();
+    };
   }, [mounted, rootMargin]);
 
   return (
@@ -325,6 +417,8 @@ export function HomePage({
   const [fusionInView, setFusionInView] = useState(false);
   const [revealKey, setRevealKey] = useState(0);
   const [pulseNonce, setPulseNonce] = useState(0);
+  const [canvasEngaged, setCanvasEngaged] = useState(false);
+  const [billingSnap, setBillingSnap] = useState<HomeBillingSnapshot>(DEFAULT_HOME_BILLING);
   const [isBreakingSeal, setIsBreakingSeal] = useState(false);
   const [pairUnsealBurst, setPairUnsealBurst] = useState(false);
 
@@ -465,6 +559,32 @@ export function HomePage({
     };
   }, []);
 
+  // Engage lazy 2D CelestialCanvas strictly on desktop fine-pointer after first user interaction
+  // or chart pulse (0ms JS & 0 GPU raster work during initial page load / Lighthouse TBT window).
+  useEffect(() => {
+    if (canvasEngaged || typeof window === 'undefined') return;
+    const fineDesktop =
+      window.innerWidth >= 768 &&
+      Boolean(window.matchMedia?.('(hover: hover) and (pointer: fine)')?.matches) &&
+      !window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    if (!fineDesktop) return;
+    if (pulseNonce > 0) {
+      setCanvasEngaged(true);
+      return;
+    }
+    const engage = () => setCanvasEngaged(true);
+    window.addEventListener('pointermove', engage, { once: true, passive: true });
+    window.addEventListener('pointerdown', engage, { once: true, passive: true });
+    window.addEventListener('keydown', engage, { once: true, passive: true });
+    window.addEventListener('scroll', engage, { once: true, passive: true });
+    return () => {
+      window.removeEventListener('pointermove', engage);
+      window.removeEventListener('pointerdown', engage);
+      window.removeEventListener('keydown', engage);
+      window.removeEventListener('scroll', engage);
+    };
+  }, [canvasEngaged, pulseNonce]);
+
   useEffect(() => {
     if (pairModeNonce > 0) {
       setMode('pair');
@@ -477,10 +597,7 @@ export function HomePage({
   const parsedB = useMemo(() => parseFields(dateB), [dateB]);
   const parsedInviteB = useMemo(() => parseFields(inviteDate), [inviteDate]);
 
-  const fallbackChart = useMemo(
-    () => computeSoloMatrix({ year: 1988, month: 7, day: 14, label: 'Preview plate' }),
-    []
-  );
+  const fallbackChart = getDefaultPreviewChart();
 
   const sampleFusion = useMemo(() => {
     if (!fusionInView && mode !== 'pair') return null;
@@ -501,6 +618,15 @@ export function HomePage({
 
   const soloChartA = useMemo(() => {
     if (!parsedA.valid) return fallbackChart;
+    if (
+      !hasEditedA &&
+      !parsedA.label &&
+      parsedA.year === 1988 &&
+      parsedA.month === 7 &&
+      parsedA.day === 14
+    ) {
+      return fallbackChart;
+    }
     return computeSoloMatrix({
       year: parsedA.year,
       month: parsedA.month,
@@ -604,12 +730,14 @@ export function HomePage({
     setActiveCycleIdx(bucket);
   }, [currentAge]);
 
-  const billing = useBilling();
-  const hasEdition = (sku: CheckoutSku) => billing.access.includes(sku) ||
-    (import.meta.env.DEV && !billing.ready && isReportUnlocked(sku));
-  const isPersonalUnlocked = hasEdition('personal');
-  const isCouplesUnlocked = hasEdition('couples');
-  const isFamilyUnlocked = hasEdition('family');
+  const handleBillingSnapshot = useCallback((next: HomeBillingSnapshot) => {
+    setBillingSnap(next);
+  }, []);
+  const hasEdition = (sku: CheckoutSku) =>
+    sku === 'personal' ? billingSnap.personal : sku === 'couples' ? billingSnap.couples : billingSnap.family;
+  const isPersonalUnlocked = billingSnap.personal;
+  const isCouplesUnlocked = billingSnap.couples;
+  const isFamilyUnlocked = billingSnap.family;
   const selectedView = (view === 'child' || view === 'gift') && !isFamilyUnlocked
     ? 'personal' : view === 'couples' && !isCouplesUnlocked ? 'personal' : view;
   const needsPartner = selectedView === 'couples' || (selectedView === 'child' && mode === 'pair');
@@ -644,11 +772,11 @@ export function HomePage({
   };
   useEffect(() => {
     if (!isPersonalUnlocked) return;
-    if (!hasScrolled.current && (billing.receiptStatus === 'confirmed' || draft || externalVaultLoad?.folio)) {
+    if (!hasScrolled.current && (billingSnap.receiptStatus === 'confirmed' || draft || externalVaultLoad?.folio)) {
       hasScrolled.current = true;
       revealReport();
     }
-  }, [billing.receiptStatus, draft, isPersonalUnlocked, externalVaultLoad, unlockVersion]);
+  }, [billingSnap.receiptStatus, draft, isPersonalUnlocked, externalVaultLoad, unlockVersion]);
   useEffect(() => {
     if (externalVaultLoad && isPersonalUnlocked) revealReport();
   }, [externalVaultLoad, isPersonalUnlocked]);
@@ -953,17 +1081,25 @@ export function HomePage({
         ? `Rule v1.1 Merged Pair — ${displayedChart.label}`
         : `Rule v1.1 (39 Nodes) — ${displayedChart.birthDateSummary ?? displayedChart.label}`;
 
+  const handleSelectOrreryNode = useCallback(
+    (nodeId: NodeId) => onInspectNode(displayedChart, nodeId),
+    [onInspectNode, displayedChart]
+  );
+
+  const hasPrintableReport = Boolean(printingReport && parsedA.valid);
+
   return (
-    <div className="ap-v3-world">
-      {(billing.returning || billing.phase === 'failed' || isPersonalUnlocked ||
-        ['unknown','refunded','expired'].includes(billing.receiptStatus ?? '')) && (
+    <div className={hasPrintableReport ? 'ap-v3-world has-printable-report' : 'ap-v3-world'}>
+      <HomeBillingBridge unlockVersion={unlockVersion} onSnapshot={handleBillingSnapshot} />
+      {(billingSnap.returning || billingSnap.failed || isPersonalUnlocked ||
+        ['unknown','refunded','expired'].includes(billingSnap.receiptStatus ?? '')) && (
         <aside className="ap-paid-access no-print" role="status">
-          {billing.returning ? 'Waiting for payment confirmation. Please keep this tab open and avoid paying again.'
-            : billing.phase === 'failed' ? 'Could not refresh purchase access. Check again before paying.'
-            : billing.receiptStatus === 'unknown' ? 'Use the original browser or send your receipt to hello@arcanapair.com.'
+          {billingSnap.returning ? 'Waiting for payment confirmation. Please keep this tab open and avoid paying again.'
+            : billingSnap.failed ? 'Could not refresh purchase access. Check again before paying.'
+            : billingSnap.receiptStatus === 'unknown' ? 'Use the original browser or send your receipt to hello@arcanapair.com.'
             : isPersonalUnlocked ? 'Your edition is available in this browser.' : 'This order is no longer active.'}
           {isPersonalUnlocked && <button type="button" className="ap-btn ap-btn-brass ap-btn-sm" onClick={revealReport}>Open my report</button>}
-          {(billing.returning || billing.phase === 'failed') && <>
+          {(billingSnap.returning || billingSnap.failed) && <>
             <button type="button" className="ap-btn ap-btn-brass ap-btn-sm" onClick={refreshBilling}>Check again</button>
             <a href="mailto:hello@arcanapair.com">Get help with a receipt</a>
           </>}
@@ -1101,7 +1237,11 @@ export function HomePage({
         className={tourActive ? 'ap-hero-act is-tour-active' : 'ap-hero-act'}
       >
         <div className="ap-hero-canvas-layer">
-          <CelestialCanvas pulseNonce={pulseNonce} />
+          {canvasEngaged && (
+            <Suspense fallback={null}>
+              <CelestialCanvas pulseNonce={pulseNonce} />
+            </Suspense>
+          )}
         </div>
 
         {/* Mobile P0 Fix: Screen-1 Obsidian-Gold Casting Bar IMMEDIATELY below <Header /> (<= 768px) */}
@@ -1154,7 +1294,7 @@ export function HomePage({
         )}
 
         {/* Museum Placard H1 + Inline Naming + Save to Vault + Personal Year Badge */}
-        <div className="ap-hero-placard">
+        <div className={!isAwaitingUnseal && !activeInvite ? 'ap-hero-placard has-sample-pair' : 'ap-hero-placard'}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
             {editingPlacardName && mode === 'solo' && !isAwaitingUnseal ? (
               <input
@@ -1315,7 +1455,7 @@ export function HomePage({
                 variant={orreryVariant}
                 revealKey={revealKey}
                 pairUnsealBurst={pairUnsealBurst}
-                onSelectNode={(nodeId) => onInspectNode(displayedChart, nodeId)}
+                onSelectNode={handleSelectOrreryNode}
               />
             </div>
           </div>

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import '../styles/monograph-sheet.css';
 import { Check, Download } from 'lucide-react';
 import { PrintButton } from './Print';
 import type { MatrixChart, NodeId } from '../types/matrix';

@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import '../styles/monograph-sheet.css';
 import { ArrowRight, Compass, Lock, ShieldCheck } from 'lucide-react';
 import {
   computeCompatibilityFromCharts,

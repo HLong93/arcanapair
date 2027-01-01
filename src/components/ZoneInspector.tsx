@@ -1,4 +1,5 @@
 import { ArrowUpRight, Download } from 'lucide-react';
+import '../styles/monograph-sheet.css';
 import type { MatrixChart, NodeId } from '../types/matrix';
 import type { OctagramZone } from './OctagramSvg';
 import { getArcana } from '../data/arcana';
