@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { startTransition, useEffect, useState } from 'react';
 import { Globe2, X } from 'lucide-react';
 import { landingLanguages, type LandingLanguage } from '../lib/routes';
 import '../styles/languages.css';
@@ -6,10 +6,15 @@ import '../styles/languages.css';
 const preference = 'arcanapair.languages.hidden';
 
 export function LanguageBar({ current = landingLanguages[0] }: { current?: LandingLanguage }) {
-  const [hidden, setHidden] = useState(() => {
-    try { return typeof window !== 'undefined' && localStorage.getItem(preference) === '1'; }
-    catch { return false; }
-  });
+  const [hidden, setHidden] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(preference) === '1') {
+        startTransition(() => setHidden(true));
+      }
+    } catch { /* Ignore storage restrictions. */ }
+  }, []);
 
   function toggle() {
     setHidden(!hidden);

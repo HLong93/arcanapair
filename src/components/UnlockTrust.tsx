@@ -1,4 +1,5 @@
 import { ShieldCheck } from 'lucide-react';
+import '../styles/unlock-trust.css';
 
 export function UnlockTrust() {
   return (

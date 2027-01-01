@@ -1,5 +1,5 @@
 import {AccountNav} from './AccountNav'
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { Archive, Download, Menu, Stamp, X } from 'lucide-react';
 import {
   isAcousticsEnabled,
@@ -93,7 +93,7 @@ function AcousticWaveIcon({ active }: { active: boolean }) {
   );
 }
 
-export function Header({
+function HeaderImpl({
   currentPath,
   onNavigate,
   onQuickExport,
@@ -112,9 +112,9 @@ export function Header({
 
   useEffect(() => {
     const onScroll = () => {
-      setScrolled(window.scrollY > 24);
+      const next = window.scrollY > 24;
+      setScrolled((prev) => (prev === next ? prev : next));
     };
-    onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
@@ -323,3 +323,5 @@ export function Header({
     </header>
   );
 }
+
+export const Header = memo(HeaderImpl);

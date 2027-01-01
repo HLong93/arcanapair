@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import '../styles/home-below-fold.css';
 import { Sparkles } from 'lucide-react';
 import type { MatrixChart } from '../types/matrix';
 import { getArcana } from '../data/arcana';

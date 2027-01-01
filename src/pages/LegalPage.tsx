@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import '../styles/monograph-sheet.css';
 import { ShieldCheck } from 'lucide-react';
 import { getCheckoutConfig } from '../lib/checkout';
 import { ArcanaSigil } from '../components/ArcanaSigils';

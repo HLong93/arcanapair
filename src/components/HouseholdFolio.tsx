@@ -1,3 +1,4 @@
+import '../styles/monograph-sheet.css';
 import type {MatrixChart} from '../types/matrix'
 import {synthesizeChildDossier} from '../lib/synthesis'
 import {CHILD_MATRIX_DISCLAIMER} from '../data/childMatrix'

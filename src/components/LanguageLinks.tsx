@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react';
+import { startTransition, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { localePreference, rememberHint, setLocaleStorage, subscribeLocalePreference } from '../lib/localePreference';
 import { homePaths, type HomeLanguage } from '../lib/routes';
 import '../styles/language-links.css';
@@ -45,7 +45,18 @@ const labels = {
 type Props = { current: HomeLanguage };
 
 function usePreference() {
-  return useSyncExternalStore(subscribeLocalePreference, localePreference, () => null);
+  const [pref, setPref] = useState<ReturnType<typeof localePreference> | null>(null);
+  useEffect(() => {
+    const sync = () => {
+      const next = localePreference();
+      startTransition(() => {
+        setPref((prev) => (prev === next ? prev : next));
+      });
+    };
+    sync();
+    return subscribeLocalePreference(sync);
+  }, []);
+  return pref;
 }
 
 function choose(event: MouseEvent<HTMLAnchorElement>) {
@@ -93,7 +104,12 @@ function LanguageMenu({ current }: Props) {
   const { nav, name, close } = labels[current];
   useEffect(() => {
     const media = window.matchMedia('(max-width: 640px)');
-    const update = () => setMobile(media.matches && !!window.HTMLDialogElement?.prototype.showModal);
+    const update = () => {
+      const next = media.matches && !!window.HTMLDialogElement?.prototype.showModal;
+      startTransition(() => {
+        setMobile((prev) => (prev === next ? prev : next));
+      });
+    };
     const outside = (event: Event) => {
       if (menu.current?.open && !menu.current.contains(event.target as Node)) menu.current.open = false;
     };

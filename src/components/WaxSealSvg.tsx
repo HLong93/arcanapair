@@ -251,13 +251,17 @@ export function WaxSealSvg({
       aria-label={label}
     >
       <defs>
-        <clipPath id={clipLeftId}>
-          <path d={CLIP_LEFT_HALF} />
-        </clipPath>
+        {(isBreaking || isBroken) && (
+          <>
+            <clipPath id={clipLeftId}>
+              <path d={CLIP_LEFT_HALF} />
+            </clipPath>
 
-        <clipPath id={clipRightId}>
-          <path d={CLIP_RIGHT_HALF} />
-        </clipPath>
+            <clipPath id={clipRightId}>
+              <path d={CLIP_RIGHT_HALF} />
+            </clipPath>
+          </>
+        )}
 
         {/* Main molten wax radial shading with upper-left studio light */}
         <radialGradient id={bodyGradId} cx="35%" cy="29%" r="68%" fx="30%" fy="24%">

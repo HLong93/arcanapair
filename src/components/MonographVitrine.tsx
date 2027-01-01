@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import '../styles/home-vitrine.css';
+import '../styles/monograph-sheet.css';
 import {
   ArrowUpRight,
   Check,

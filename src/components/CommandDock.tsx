@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { memo, useEffect, useId, useRef, useState } from 'react';
 import type { ClipboardEvent as ReactClipboardEvent } from 'react';
 import {
   Archive,
@@ -70,7 +70,7 @@ export interface CommandDockProps {
   inviteError?: string | null;
 }
 
-export function CommandDock({
+function CommandDockImpl({
   mode,
   onModeChange,
   dateA,
@@ -763,3 +763,5 @@ export function CommandDock({
     </div>
   );
 }
+
+export const CommandDock = memo(CommandDockImpl);

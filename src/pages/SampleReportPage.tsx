@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react';
+import '../styles/monograph-sheet.css';
 import { computeCompatibilityFromCharts, computeSoloMatrix } from '../lib/matrix';
 import { SAMPLE_PERSONAS } from '../data/compatibility';
 import { getCheckoutConfig } from '../lib/checkout';

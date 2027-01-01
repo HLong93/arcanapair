@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { getCheckoutConfig, SKU_CATALOG } from '../lib/checkout';
 import { BrandMark, type AppRoute } from './Header';
 import { useFunnel } from './useFunnel';
@@ -8,7 +9,7 @@ export interface FooterProps {
   isHome?: boolean;
 }
 
-export function Footer({ onNavigate, isHome = false }: FooterProps) {
+function FooterImpl({ onNavigate, isHome = false }: FooterProps) {
   const measure = useFunnel('page');
   const config = getCheckoutConfig();
   const supportEmail = config.supportEmail || 'hello@arcanapair.com';
@@ -162,3 +163,5 @@ export function Footer({ onNavigate, isHome = false }: FooterProps) {
     </footer>
   );
 }
+
+export const Footer = memo(FooterImpl);

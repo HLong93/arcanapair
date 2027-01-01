@@ -1,0 +1,55 @@
+/* Wax-Sealed Partner Invitation Modal Controls */
+.ap-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.34rem;
+}
+
+.ap-field label {
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--ivory-muted);
+}
+
+.ap-ttl-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.44rem;
+}
+
+.ap-ttl-btn {
+  min-height: 42px;
+  border-radius: 8px;
+  border: 1px solid rgba(217, 179, 114, 0.26);
+  background: rgba(6, 11, 10, 0.85);
+  color: var(--ivory-muted);
+  font-size: 0.86rem;
+  font-weight: 500;
+  transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+}
+
+.ap-ttl-btn:hover {
+  border-color: var(--gold);
+  color: var(--ivory);
+}
+
+.ap-ttl-btn.is-active {
+  border-color: var(--gold-bright);
+  background: rgba(217, 179, 114, 0.16);
+  color: var(--gold-bright);
+  font-weight: 600;
+}
+
+.ap-sealed-link-box {
+  padding: 0.95rem 1rem;
+  border-radius: 10px;
+  border: 1px solid rgba(217, 179, 114, 0.4);
+  background: rgba(6, 12, 10, 0.88);
+  display: flex;
+  flex-direction: column;
+  gap: 0.62rem;
+}
+
+.ap-sealed-link-box.is-fresh {
+  animation: ap-seal-shimmer 1.1s ease-out;
+}

@@ -1,4 +1,4 @@
-import { lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, type MutableRefObject, type ReactNode, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type {
   ArcanaNumber,
   BirthDateInput,
@@ -7,7 +7,8 @@ import type {
   NodeId,
   SavedChartRecord,
 } from './types/matrix';
-import { computeSoloMatrix, parseBirthDateIso } from './lib/matrix';
+import { parseBirthDateIso } from './lib/matrix';
+import { getDefaultPreviewChart } from './lib/defaultChart';
 import { parseInviteHash, type ParseInviteResult } from './lib/invite';
 import { reportPageView, trackEvent } from './lib/analytics';
 import { FORECAST_PATH, homeLanguage, localizedLanguage, resolveRoute } from './lib/routes';
@@ -168,17 +169,23 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
   return <Atelier route={route} setRoute={setRoute} />;
 }
 
+// Isolates useBilling() subscription into a tiny leaf so hydration snapshot reconciliation
+// and /api/pay/plan responses never synchronously re-render the full Atelier / HomePage tree.
+function BillingAccessMirror({ accessRef }: { accessRef: MutableRefObject<readonly string[]> }) {
+  const { access } = useBilling();
+  accessRef.current = access;
+  return null;
+}
+
 function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRoute) => void }) {
   const [inviteState, setInviteState] = useState<ParseInviteResult>({ status: 'none' });
 
-  const defaultChart = useMemo(
-    () => computeSoloMatrix({ year: 1988, month: 7, day: 14, label: 'Preview plate' }),
-    []
-  );
+  const defaultChart = getDefaultPreviewChart();
 
   const activeChartRef = useRef<MatrixChart>(defaultChart);
   const activeSoloChartRef = useRef<MatrixChart>(defaultChart);
   const activeEditionRef = useRef<PosterEdition>('midnight');
+  const billingAccessRef = useRef<readonly string[]>([]);
   const [drawerTarget, setDrawerTarget] = useState<{ chart: MatrixChart; nodeId: NodeId } | null>(null);
   const [inviteChart, setInviteChart] = useState<MatrixChart | null>(null);
   const [posterTarget, setPosterTarget] = useState<
@@ -198,7 +205,6 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
       }
     | null
   >(null);
-  const billing = useBilling();
   const [checkoutTarget, setCheckoutTarget] = useState<{ sku: CheckoutSku; label: string; draft: FolioDraft } | null>(null);
   const [vaultOpen, setVaultOpen] = useState(false);
   const [vaultCount, setVaultCount] = useState<number>(0);
@@ -374,15 +380,23 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
     [route, navigate]
   );
 
-  const openEdition: OpenEdition = (sku, label, draft) => {
-    if (billing.access.includes(sku)) {
+  const handleQuickExport = useCallback(() => {
+    handleOpenPoster(activeChartRef.current, activeEditionRef.current);
+  }, [handleOpenPoster]);
+
+  const handleQuickInvite = useCallback(() => {
+    setInviteChart(activeSoloChartRef.current);
+  }, []);
+
+  const openEdition: OpenEdition = useCallback((sku, label, draft) => {
+    if (billingAccessRef.current.includes(sku)) {
       setExternalVaultLoad({nonce:Date.now(), dateA:draft.dateA, dateB:draft.dateB,
         mode:draft.dateB ? 'pair' : 'solo', folio:draft});
       if (route !== '/') navigate('/');
       return;
     }
     setCheckoutTarget({sku, label, draft});
-  };
+  }, [route, navigate]);
 
   const handleUnlocked = useCallback((sku: CheckoutSku) => {
     setCheckoutTarget(null);
@@ -403,6 +417,7 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
   return (
     <div data-clarity-mask={route === '/karmic-tail' ? 'true' : undefined}
       style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <BillingAccessMirror accessRef={billingAccessRef} />
       <a href="#main-content" className="skip-link">
         Skip to main content
       </a>
@@ -410,8 +425,8 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
       <Header
         currentPath={route}
         onNavigate={navigate}
-        onQuickExport={() => handleOpenPoster(activeChartRef.current, activeEditionRef.current)}
-        onQuickInvite={() => setInviteChart(activeSoloChartRef.current)}
+        onQuickExport={handleQuickExport}
+        onQuickInvite={handleQuickInvite}
         onOpenVault={handleOpenVault}
         vaultCount={vaultCount}
       />

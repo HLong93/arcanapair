@@ -1,0 +1,38 @@
+/* Engraved Collector Guarantee Plaque (UnlockTrust) */
+.ap-unlock-trust {
+  display: flex;
+  align-items: center;
+  gap: 0.48rem;
+  width: 100%;
+  max-width: none;
+  margin: 0 0 0.75rem;
+  padding: 0.52rem 0.78rem;
+  border-radius: 8px;
+  border: 1px solid rgba(217, 179, 114, 0.28);
+  background: rgba(217, 179, 114, 0.065);
+  font-size: 0.81rem;
+  line-height: 1.42;
+  font-weight: 500;
+  letter-spacing: 0.015em;
+  color: var(--gold-bright);
+}
+
+.ap-unlock-trust svg {
+  flex-shrink: 0;
+  color: var(--emerald-glow);
+}
+
+.ap-edition-ivory .ap-unlock-trust {
+  border-color: rgba(133, 98, 46, 0.32);
+  background: rgba(133, 98, 46, 0.09);
+  color: var(--etch-ink);
+}
+
+.ap-edition-ivory .ap-unlock-trust svg {
+  color: var(--emerald);
+}
+
+.ap-family-pass-strip .ap-unlock-trust {
+  margin: 0.45rem 0 0;
+  width: fit-content;
+}

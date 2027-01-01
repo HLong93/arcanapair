@@ -1,4 +1,7 @@
 import { useMemo, useState } from 'react';
+import '../styles/arcana-pages.css';
+import '../styles/karmic-child-pages.css';
+import '../styles/monograph-sheet.css';
 import {
   ArrowLeft,
   ArrowRight,
