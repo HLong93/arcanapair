@@ -527,6 +527,24 @@
   background: var(--ap-back-btn-hover);
 }
 
+@media (hover: none), (pointer: coarse), (max-width: 768px) {
+  .ap-foil-scene,
+  .ap-foil-tilt,
+  .ap-foil-flipper {
+    will-change: auto;
+  }
+
+  .ap-foil-scene:not(.is-flipped) .ap-foil-tilt,
+  .ap-foil-scene:not(.is-flipped) .ap-foil-flipper {
+    transform-style: flat;
+  }
+
+  .ap-foil-scene.is-flipped .ap-foil-tilt,
+  .ap-foil-scene.is-flipped .ap-foil-flipper {
+    transform-style: preserve-3d;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ap-foil-scene,
   .ap-foil-scene:hover,

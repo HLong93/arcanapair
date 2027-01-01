@@ -61,8 +61,6 @@ export function WaxSealSvg({
   const wellGradId = `ap-wax-well-${uid}`;
   const rimGradId = `ap-wax-rim-${uid}`;
   const stampGradId = `ap-wax-stamp-${uid}`;
-  const shadowId = `ap-wax-shadow-${uid}`;
-  const crackGlowId = `ap-wax-crackglow-${uid}`;
   const clipLeftId = `ap-wax-left-${uid}`;
   const clipRightId = `ap-wax-right-${uid}`;
 
@@ -110,8 +108,9 @@ export function WaxSealSvg({
 
   const renderSealBody = () => (
     <>
-      {/* Outer organic poured wax puddle */}
-      <g filter={`url(#${shadowId})`}>
+      {/* Outer organic poured wax puddle + lightweight offset shadow (zero SVG filter passes) */}
+      <g>
+        <path d={OUTER_WAX_PATH} transform="translate(0, 2.8)" fill="#180704" fillOpacity="0.42" />
         <path d={OUTER_WAX_PATH} fill={`url(#${bodyGradId})`} stroke={colors.edge} strokeWidth="0.9" />
       </g>
 
@@ -252,18 +251,6 @@ export function WaxSealSvg({
       aria-label={label}
     >
       <defs>
-        <filter id={shadowId} x="-18%" y="-14%" width="136%" height="140%">
-          <feDropShadow dx="0" dy="3.2" stdDeviation="2.8" floodColor="#180704" floodOpacity="0.48" />
-        </filter>
-
-        <filter id={crackGlowId} x="-25%" y="-25%" width="150%" height="150%">
-          <feGaussianBlur stdDeviation="1.6" result="blur" />
-          <feMerge>
-            <feMergeNode in="blur" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
-
         <clipPath id={clipLeftId}>
           <path d={CLIP_LEFT_HALF} />
         </clipPath>
@@ -312,7 +299,7 @@ export function WaxSealSvg({
             {renderSealBody()}
           </g>
           {/* Warm antique-brass hairline crack flash along the jagged fracture seam */}
-          <g className="ap-wax-crack-flash" filter={`url(#${crackGlowId})`} fill="none" strokeLinecap="round" strokeLinejoin="round">
+          <g className="ap-wax-crack-flash" fill="none" strokeLinecap="round" strokeLinejoin="round">
             <path d={CRACK_LINE_PATH} pathLength={100} stroke="#360904" strokeWidth="2.4" strokeDasharray="100" />
             <path d={CRACK_LINE_PATH} pathLength={100} stroke="#F0D49B" strokeWidth="1.55" strokeDasharray="100" />
           </g>

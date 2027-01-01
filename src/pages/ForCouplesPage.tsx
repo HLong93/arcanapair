@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import '../styles/guides.css';
 import { ArrowRight, ChevronDown } from 'lucide-react';
 import { ArcanaCardArt } from '../components/ArcanaCardArt';
 import { couplesFaq } from '../data/faq';

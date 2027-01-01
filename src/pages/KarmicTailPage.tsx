@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import '../styles/karmic-decoder.css';
 import { ArrowUpRight, Check, ChevronDown, ChevronUp, Compass, Copy, Download, Search } from 'lucide-react';
 import type { KarmicTailEntry, MatrixChart, NodeId } from '../types/matrix';
 import { KARMIC_TAILS, findCanonicalKarmicTail } from '../data/karmicTails';

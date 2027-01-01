@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import '../styles/money-line-calculator.css';
 import {
   ArrowRight,
   ArrowUpRight,

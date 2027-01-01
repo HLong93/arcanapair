@@ -103,9 +103,12 @@ export function Header({
 }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [acousticsOn, setAcousticsOn] = useState<boolean>(() => isAcousticsEnabled());
+  const [acousticsOn, setAcousticsOn] = useState<boolean>(false);
 
-  useEffect(() => subscribeAcoustics(setAcousticsOn), []);
+  useEffect(() => {
+    setAcousticsOn(isAcousticsEnabled());
+    return subscribeAcoustics(setAcousticsOn);
+  }, []);
 
   useEffect(() => {
     const onScroll = () => {

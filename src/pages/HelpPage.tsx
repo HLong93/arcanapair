@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import '../styles/guides.css';
 import { ChevronDown, Mail, Search } from 'lucide-react';
 import { filterHelp, helpArticles, helpCategories, type HelpCategory } from '../data/faq';
 import { WaxSealSvg } from '../components/WaxSealSvg';

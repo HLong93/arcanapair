@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ArrowUpRight,
   Check,
@@ -10,7 +10,8 @@ import {
   Sparkles,
   Unlock,
 } from 'lucide-react';
-import type { CheckoutSku, MatrixChart, PersonalDossier } from '../types/matrix';
+import type { BirthDateInput, CheckoutSku, MatrixChart, PersonalDossier } from '../types/matrix';
+import { synthesizePersonalDossier } from '../lib/synthesis';
 import { SKU_CATALOG } from '../lib/checkout';
 import { getArcana } from '../data/arcana';
 import { FIT_CHECK_COPY, TRUST_PILLARS } from '../data/workbook';
@@ -27,7 +28,9 @@ export interface MonographVitrineProps {
   soloChartA: MatrixChart;
   compatLabel: string;
   pairResult: object | null;
-  dossier: PersonalDossier;
+  dossier?: PersonalDossier;
+  birthDate?: BirthDateInput;
+  targetYear?: number;
   isPersonalUnlocked: boolean;
   isCouplesUnlocked: boolean;
   isFamilyUnlocked: boolean;
@@ -40,7 +43,9 @@ export function MonographVitrine({
   soloChartA,
   compatLabel,
   pairResult,
-  dossier,
+  dossier: dossierProp,
+  birthDate,
+  targetYear = 2026,
   isPersonalUnlocked,
   isCouplesUnlocked,
   isFamilyUnlocked,
@@ -49,6 +54,10 @@ export function MonographVitrine({
 }: MonographVitrineProps) {
   const [expandedChapter, setExpandedChapter] = useState<number>(1);
   const coreEntry = getArcana(displayedChart.nodes.E.value);
+  const dossier = useMemo(
+    () => dossierProp ?? synthesizePersonalDossier(displayedChart, { birthDate, targetYear }),
+    [dossierProp, displayedChart, birthDate, targetYear]
+  );
   const offer = useOffer('couples', pairResult ? 'result' : 'page', pairResult);
 
   return (

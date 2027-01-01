@@ -140,9 +140,7 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
 }
 
 function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRoute) => void }) {
-  const [inviteState, setInviteState] = useState<ParseInviteResult>(() =>
-    typeof window !== 'undefined' ? parseInviteHash(window.location.hash) : { status: 'none' }
-  );
+  const [inviteState, setInviteState] = useState<ParseInviteResult>({ status: 'none' });
 
   const defaultChart = useMemo(
     () => computeSoloMatrix({ year: 1988, month: 7, day: 14, label: 'Preview plate' }),
@@ -174,14 +172,16 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
   const billing = useBilling();
   const [checkoutTarget, setCheckoutTarget] = useState<{ sku: CheckoutSku; label: string; draft: FolioDraft } | null>(null);
   const [vaultOpen, setVaultOpen] = useState(false);
-  const [vaultCount, setVaultCount] = useState<number>(() => listSavedCharts().length);
+  const [vaultCount, setVaultCount] = useState<number>(0);
   const [vaultVersion, setVaultVersion] = useState(0);
   const [externalVaultLoad, setExternalVaultLoad] = useState<ExternalVaultLoad | null>(null);
   const [unlockVersion, setUnlockVersion] = useState(0);
   const [pairModeNonce, setPairModeNonce] = useState(0);
 
   useEffect(() => {
+    setVaultCount(listSavedCharts().length);
     const syncInvite = () => setInviteState(parseInviteHash(window.location.hash));
+    syncInvite();
     window.addEventListener('popstate', syncInvite);
     window.addEventListener('hashchange', syncInvite);
     return () => {
@@ -189,6 +189,14 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
       window.removeEventListener('hashchange', syncInvite);
     };
   }, []);
+
+  const anyModalOpen = Boolean(drawerTarget || inviteChart || posterTarget || vaultOpen || checkoutTarget);
+  useEffect(() => {
+    document.body.classList.toggle('ap-modal-open', anyModalOpen);
+    return () => {
+      document.body.classList.remove('ap-modal-open');
+    };
+  }, [anyModalOpen]);
 
   useEffect(() => {
     if (route !== '/karmic-tail') return;
