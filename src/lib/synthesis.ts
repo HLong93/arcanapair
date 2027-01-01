@@ -1,6 +1,5 @@
 import type {
   ArcanaNumber,
-  ArcanaQuadrant,
   BirthDateInput,
   ChildDossier,
   MatrixChart,
@@ -9,7 +8,6 @@ import type {
   PairDossier,
   PersonalDossier,
   QuadrantPairInsight,
-  RepeatingArcanaFinding,
 } from '../types/matrix';
 import {
   computeExactDecimalAge,
@@ -23,42 +21,18 @@ import { getCompatibilityArchetype } from '../data/compatibility';
 import {
   CORE_BRIDGE_SYNTHESIS,
   CORE_TAIL_SYNTHESIS,
-  MASK_CORE_TENSION,
   getAncestralProgram,
   getUniversalYearBackdrop,
 } from '../data/ancestral';
+import { MASK_CORE_TENSION } from '../data/maskCoreTension';
+import { detectRepeatingArcana, getArcanaQuadrant } from './homeSynthesis';
+export { detectRepeatingArcana, getArcanaQuadrant } from './homeSynthesis';
 import {
   CHILD_EARLY_SEASON_PROMPTS,
   CHILD_MATRIX_DISCLAIMER,
   PARENT_CHILD_BRIDGE,
 } from '../data/childMatrix';
 import { build21DayChecklist } from '../data/workbook';
-
-const PRIMARY_REPEAT_SLOTS: ReadonlyArray<{ id: NodeId; label: string }> = [
-  { id: 'A', label: 'Outer Mask (A)' },
-  { id: 'B', label: 'Talent Crown (B)' },
-  { id: 'C', label: 'Material Root (C)' },
-  { id: 'D', label: 'Karmic Root (D)' },
-  { id: 'E', label: 'Core Center (E)' },
-  { id: 'F', label: 'Paternal Spiritual (F)' },
-  { id: 'G', label: 'Maternal Spiritual (G)' },
-  { id: 'H', label: 'Paternal Material (H)' },
-  { id: 'I', label: 'Maternal Material (I)' },
-  { id: 'A2', label: 'Inner Personal (A2)' },
-  { id: 'B2', label: 'Inner Talent (B2)' },
-  { id: 'C2', label: 'Material Entry (C2)' },
-  { id: 'D2', label: 'Karmic & Relationship Entry (D2)' },
-  { id: 'D1', label: 'Karmic Tail Middle (D1)' },
-  { id: 'leftHeart', label: 'Personal Heart (HW)' },
-  { id: 'topHeart', label: 'Aspirational Heart (HN)' },
-  { id: 'L', label: 'Partnership Entry (L)' },
-  { id: 'M', label: 'Love & Money Bridge (M)' },
-  { id: 'K', label: 'Resource Flow (K)' },
-  { id: 'F2', label: 'Paternal Spiritual Inner (F2)' },
-  { id: 'G2', label: 'Maternal Spiritual Inner (G2)' },
-  { id: 'H2', label: 'Paternal Material Inner (H2)' },
-  { id: 'I2', label: 'Maternal Material Inner (I2)' },
-];
 
 const PAIR_SHARED_SLOTS: ReadonlyArray<{ id: NodeId; label: string }> = [
   { id: 'A', label: 'Outer Mask (A)' },
@@ -99,56 +73,6 @@ function uniqueArcana(nums: ArcanaNumber[]): ArcanaNumber[] {
 function formatArcanaTag(n: ArcanaNumber): string {
   const entry = getArcana(n);
   return `${entry.roman} ${entry.title}`;
-}
-
-export function getArcanaQuadrant(n: ArcanaNumber): ArcanaQuadrant {
-  const entry = getArcana(n);
-  if (entry.quadrant) {
-    return entry.quadrant;
-  }
-  for (const [quad, meta] of Object.entries(ARCANA_QUADRANTS) as [
-    ArcanaQuadrant,
-    { label: string; subtitle: string; arcana: ArcanaNumber[] },
-  ][]) {
-    if (meta.arcana.includes(n)) {
-      return quad;
-    }
-  }
-  return 'architect';
-}
-
-export function detectRepeatingArcana(chart: MatrixChart): RepeatingArcanaFinding[] {
-  const occurrences = new Map<ArcanaNumber, string[]>();
-
-  for (const slot of PRIMARY_REPEAT_SLOTS) {
-    const val = chart.nodes[slot.id].value;
-    const list = occurrences.get(val) ?? [];
-    list.push(slot.label);
-    occurrences.set(val, list);
-  }
-
-  const findings: RepeatingArcanaFinding[] = [];
-  for (const [arcana, positions] of occurrences.entries()) {
-    if (positions.length < 2) continue;
-    const entry = getArcana(arcana);
-    const tier: RepeatingArcanaFinding['tier'] =
-      positions.length >= 3 ? 'dominant-signature' : 'harmonic-echo';
-    const joinedPositions = positions.join(', ');
-    const synthesis =
-      tier === 'dominant-signature'
-        ? `${entry.roman} ${entry.title} forms a dominant signature across ${positions.length} key positions (${joinedPositions}). Because this theme repeats across multiple rooms of your chart, its constructive gift of ${entry.keyword.toLowerCase()} becomes an unmistakable hallmark — and noticing its shadow loop (${entry.shadowSabotage}) yields outsized relief everywhere at once.`
-        : `${entry.roman} ${entry.title} appears as a harmonic echo across ${positions.length} positions (${joinedPositions}). Habits that steady ${entry.keyword.toLowerCase()} in one sphere naturally reinforce the other.`;
-
-    findings.push({
-      arcana,
-      count: positions.length,
-      tier,
-      positions,
-      synthesis,
-    });
-  }
-
-  return findings.sort((a, b) => b.count - a.count || a.arcana - b.arcana);
 }
 
 export interface PersonalSynthesisOptions {

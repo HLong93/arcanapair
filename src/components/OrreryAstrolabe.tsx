@@ -182,60 +182,86 @@ const ROMAN_BEZEL_ENTRIES = Array.from({ length: 22 }, (_, idx) => {
   };
 });
 
-// 72 precision brass astronomical degree ticks lining the recessed chamber wall
-const CHAMBER_TICKS = Array.from({ length: 72 }, (_, idx) => {
-  const deg = idx * 5;
-  const rad = ((deg - 90) * Math.PI) / 180;
-  const isCardinal = deg % 90 === 0;
-  const isOctant = deg % 45 === 0;
-  const isMajor = deg % 15 === 0;
-  const outer = 242;
-  const inner = isCardinal ? 232 : isOctant ? 234.5 : isMajor ? 236.5 : 238.5;
+// Precomputed batched SVG paths for bezel separators (44 lines -> 2 paths)
+const ROMAN_SEP_DARK_PATH = ROMAN_BEZEL_ENTRIES.map(
+  (item) => `M${item.sepX1},${item.sepY1} L${item.sepX2},${item.sepY2}`
+).join(' ');
+const ROMAN_SEP_LIGHT_PATH = ROMAN_BEZEL_ENTRIES.map(
+  (item) =>
+    `M${(item.sepX1 + 0.6).toFixed(2)},${(item.sepY1 + 0.6).toFixed(2)} L${(item.sepX2 + 0.6).toFixed(2)},${(item.sepY2 + 0.6).toFixed(2)}`
+).join(' ');
+
+// 72 precision brass astronomical degree ticks batched into 4 paths (72 lines -> 4 paths)
+const CHAMBER_TICK_PATHS = (() => {
+  const cardinal: string[] = [];
+  const octant: string[] = [];
+  const major: string[] = [];
+  const minor: string[] = [];
+  for (let idx = 0; idx < 72; idx += 1) {
+    const deg = idx * 5;
+    const rad = ((deg - 90) * Math.PI) / 180;
+    const isCardinal = deg % 90 === 0;
+    const isOctant = deg % 45 === 0;
+    const isMajor = deg % 15 === 0;
+    const outer = 242;
+    const inner = isCardinal ? 232 : isOctant ? 234.5 : isMajor ? 236.5 : 238.5;
+    const seg = `M${(CX + Math.cos(rad) * inner).toFixed(2)},${(CY + Math.sin(rad) * inner).toFixed(2)} L${(CX + Math.cos(rad) * outer).toFixed(2)},${(CY + Math.sin(rad) * outer).toFixed(2)}`;
+    if (isCardinal) cardinal.push(seg);
+    else if (isOctant) octant.push(seg);
+    else if (isMajor) major.push(seg);
+    else minor.push(seg);
+  }
   return {
-    deg,
-    x1: Number((CX + Math.cos(rad) * inner).toFixed(2)),
-    y1: Number((CY + Math.sin(rad) * inner).toFixed(2)),
-    x2: Number((CX + Math.cos(rad) * outer).toFixed(2)),
-    y2: Number((CY + Math.sin(rad) * outer).toFixed(2)),
-    width: isCardinal ? 1.4 : isOctant ? 1.05 : isMajor ? 0.8 : 0.55,
-    opacity: isCardinal ? 0.92 : isOctant ? 0.72 : isMajor ? 0.5 : 0.3,
+    cardinal: cardinal.join(' '),
+    octant: octant.join(' '),
+    major: major.join(' '),
+    minor: minor.join(' '),
   };
-});
+})();
 
-// 8-point sculpted two-tone faceted central compass rose needles
-const COMPASS_NEEDLES = Array.from({ length: 8 }, (_, idx) => {
-  const deg = idx * 45;
-  const isCardinal = idx % 2 === 0;
-  const tipR = isCardinal ? 86 : 63;
-  const baseR = 32;
-  const halfBaseAngle = isCardinal ? 0.24 : 0.19;
-
-  const rad = ((deg - 90) * Math.PI) / 180;
-  const tipX = CX + Math.cos(rad) * tipR;
-  const tipY = CY + Math.sin(rad) * tipR;
-  const baseX = CX + Math.cos(rad) * baseR;
-  const baseY = CY + Math.sin(rad) * baseR;
-
-  const leftRad = rad - halfBaseAngle;
-  const rightRad = rad + halfBaseAngle;
-  const sideR = isCardinal ? 41 : 38;
-
-  const leftX = CX + Math.cos(leftRad) * sideR;
-  const leftY = CY + Math.sin(leftRad) * sideR;
-  const rightX = CX + Math.cos(rightRad) * sideR;
-  const rightY = CY + Math.sin(rightRad) * sideR;
-
-  return {
-    deg,
-    isCardinal,
-    lightPoly: `${tipX.toFixed(2)},${tipY.toFixed(2)} ${leftX.toFixed(2)},${leftY.toFixed(2)} ${baseX.toFixed(2)},${baseY.toFixed(2)}`,
-    darkPoly: `${tipX.toFixed(2)},${tipY.toFixed(2)} ${rightX.toFixed(2)},${rightY.toFixed(2)} ${baseX.toFixed(2)},${baseY.toFixed(2)}`,
-    ridgeX1: baseX.toFixed(2),
-    ridgeY1: baseY.toFixed(2),
-    ridgeX2: tipX.toFixed(2),
-    ridgeY2: tipY.toFixed(2),
-  };
-});
+// 8-point sculpted two-tone faceted central compass rose needles batched into 3 paths
+const COMPASS_PATHS = (() => {
+  const light: string[] = [];
+  const dark: string[] = [];
+  const ridges: string[] = [];
+  const needles: Array<{ isCardinal: boolean; lightPoly: string; darkPoly: string; ridgeX1: string; ridgeY1: string; ridgeX2: string; ridgeY2: string }> = [];
+  for (let idx = 0; idx < 8; idx += 1) {
+    const deg = idx * 45;
+    const isCardinal = idx % 2 === 0;
+    const tipR = isCardinal ? 86 : 63;
+    const baseR = 32;
+    const halfBaseAngle = isCardinal ? 0.24 : 0.19;
+    const rad = ((deg - 90) * Math.PI) / 180;
+    const tipX = CX + Math.cos(rad) * tipR;
+    const tipY = CY + Math.sin(rad) * tipR;
+    const baseX = CX + Math.cos(rad) * baseR;
+    const baseY = CY + Math.sin(rad) * baseR;
+    const sideR = isCardinal ? 41 : 38;
+    const leftX = CX + Math.cos(rad - halfBaseAngle) * sideR;
+    const leftY = CY + Math.sin(rad - halfBaseAngle) * sideR;
+    const rightX = CX + Math.cos(rad + halfBaseAngle) * sideR;
+    const rightY = CY + Math.sin(rad + halfBaseAngle) * sideR;
+    needles.push({
+      isCardinal,
+      lightPoly: `M${tipX.toFixed(2)},${tipY.toFixed(2)} L${leftX.toFixed(2)},${leftY.toFixed(2)} L${baseX.toFixed(2)},${baseY.toFixed(2)} Z`,
+      darkPoly: `M${tipX.toFixed(2)},${tipY.toFixed(2)} L${rightX.toFixed(2)},${rightY.toFixed(2)} L${baseX.toFixed(2)},${baseY.toFixed(2)} Z`,
+      ridgeX1: baseX.toFixed(2),
+      ridgeY1: baseY.toFixed(2),
+      ridgeX2: tipX.toFixed(2),
+      ridgeY2: tipY.toFixed(2),
+    });
+  }
+  for (const n of needles.filter((x) => !x.isCardinal)) {
+    light.push(n.lightPoly);
+    dark.push(n.darkPoly);
+  }
+  for (const n of needles.filter((x) => x.isCardinal)) {
+    light.push(n.lightPoly);
+    dark.push(n.darkPoly);
+    ridges.push(`M${n.ridgeX1},${n.ridgeY1} L${n.ridgeX2},${n.ridgeY2}`);
+  }
+  return { light: light.join(' '), dark: dark.join(' '), ridges: ridges.join(' ') };
+})();
 
 // 8 micro brass intersection pins where Personal Diamond meets Ancestral Square
 const OCTAGRAM_PINS = Array.from({ length: 8 }, (_, idx) => {
@@ -378,6 +404,7 @@ export function OrreryAstrolabe({
   const [spinLock, setSpinLock] = useState<{ outer: number; inner: number }>({ outer: 0, inner: 0 });
   const [unsealActive, setUnsealActive] = useState<boolean>(false);
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
+  const [ambientReady, setAmbientReady] = useState<boolean>(false);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const prevRevealKeyRef = useRef<string | number | undefined>(revealKey);
@@ -490,6 +517,38 @@ export function OrreryAstrolabe({
     mq.addEventListener?.('change', onChange);
     return () => mq.removeEventListener?.('change', onChange);
   }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || reducedMotion) {
+      setAmbientReady(false);
+      return;
+    }
+    const fineDesktop = window.matchMedia?.('(hover: hover) and (pointer: fine)')?.matches ?? false;
+    if (!fineDesktop) {
+      setAmbientReady(false);
+      return;
+    }
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    let cancelled = false;
+    const activate = () => {
+      if (!cancelled) setAmbientReady(true);
+    };
+    if (typeof win.requestIdleCallback === 'function') {
+      const id = win.requestIdleCallback(activate, { timeout: 600 });
+      return () => {
+        cancelled = true;
+        win.cancelIdleCallback?.(id);
+      };
+    }
+    const timer = window.setTimeout(activate, 400);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [reducedMotion]);
 
   // Watchmaker Gear Acceleration Spin-Lock (+75deg outer, -90deg inner) + ink-etch reveal on revealKey change
   useEffect(() => {
@@ -604,11 +663,6 @@ export function OrreryAstrolabe({
   const hoveredArcana = hoveredNode ? getArcana(hoveredNode.value) : null;
   const proofOnTop = Boolean(hoveredCoord && hoveredCoord.y > CY + 40);
 
-  const numeralStyle = {
-    fontVariantNumeric: 'lining-nums tabular-nums',
-    fontFeatureSettings: '"lnum" 1, "tnum" 1',
-  } as const;
-
   const ancestralSpotlight =
     activeZone === 'ancestral' ||
     (activeTraceId !== null && ANCESTRAL_ZONE_IDS.has(activeTraceId));
@@ -632,7 +686,7 @@ export function OrreryAstrolabe({
 
   const svgClasses = [
     'ap-orrery-svg',
-    reducedMotion ? 'ap-orrery-static' : 'ap-orrery-living',
+    reducedMotion || !ambientReady ? 'ap-orrery-static' : 'ap-orrery-living',
     revealPhase === 1 ? 'ap-orrery-reveal-a' : revealPhase === 2 ? 'ap-orrery-reveal-b' : '',
     unsealActive ? 'ap-orrery-unseal' : '',
   ]
@@ -830,57 +884,18 @@ export function OrreryAstrolabe({
               <stop offset="100%" stopColor="#0E4232" stopOpacity="0" />
             </radialGradient>
 
-            <filter id={ids.dropShadow} x="-16%" y="-16%" width="132%" height="136%">
-              <feDropShadow
-                dx="0"
-                dy="18"
-                stdDeviation="18"
-                floodColor="#000000"
-                floodOpacity={isLinen ? '0.42' : '0.78'}
-              />
-            </filter>
-
-            <filter id={ids.medShadow} x="-28%" y="-28%" width="156%" height="162%">
-              <feDropShadow
-                dx="0"
-                dy="2.8"
-                stdDeviation="3.1"
-                floodColor="#000000"
-                floodOpacity={isLinen ? '0.22' : '0.72'}
-              />
-            </filter>
-
-            <filter id={ids.glowSoft} x="-35%" y="-35%" width="170%" height="170%">
-              <feGaussianBlur stdDeviation="3.2" result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-
-            <filter id={ids.glowBloom} x="-45%" y="-45%" width="190%" height="190%">
-              <feGaussianBlur stdDeviation="6.2" result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-
-            <filter id={ids.romanBevel} x="-20%" y="-20%" width="140%" height="140%">
-              <feDropShadow
-                dx="0"
-                dy="0.75"
-                stdDeviation="0.2"
-                floodColor="#FFF5D4"
-                floodOpacity="0.68"
-              />
-            </filter>
+            <radialGradient id={ids.dropShadow} cx="50%" cy="50%" r="50%">
+              <stop offset="82%" stopColor="#000000" stopOpacity={isLinen ? '0.28' : '0.58'} />
+              <stop offset="93%" stopColor="#000000" stopOpacity={isLinen ? '0.12' : '0.26'} />
+              <stop offset="100%" stopColor="#000000" stopOpacity="0" />
+            </radialGradient>
           </defs>
 
           {/* ==============================================================
               1. OUTER 3D-BEVELED BRUSHED-GOLD BEZEL WITH LIVE SPECULAR SWEEP
              ============================================================== */}
-          <g filter={`url(#${ids.dropShadow})`}>
+          <g>
+            <circle cx={CX} cy={CY + 14} r="328" fill={`url(#${ids.dropShadow})`} pointerEvents="none" />
             <circle cx={CX} cy={CY} r="313" fill="#2A1B08" />
             <circle cx={CX} cy={CY} r="311" fill={`url(#${ids.bezelRim})`} />
             <circle cx={CX} cy={CY} r="306" fill={`url(#${ids.bezelBrass})`} />
@@ -894,44 +909,26 @@ export function OrreryAstrolabe({
               <circle cx={CX} cy={CY} r="262.6" stroke="#F6E1AC" strokeWidth="0.7" opacity="0.55" />
             </g>
 
-            {/* 22 Unique Clockwise Engraved Roman Numerals (single <text> per cell, zero overlaps) */}
+            {/* 22 Unique Clockwise Engraved Roman Numerals (batched separator paths + single <text> per cell) */}
             <g pointerEvents="none">
+              <path d={ROMAN_SEP_DARK_PATH} fill="none" stroke="#3B260D" strokeWidth="1.1" opacity="0.62" />
+              <path d={ROMAN_SEP_LIGHT_PATH} fill="none" stroke="#FCEEC4" strokeWidth="0.5" opacity="0.34" />
               {ROMAN_BEZEL_ENTRIES.map((item) => (
-                <g key={item.num}>
-                  <line
-                    x1={item.sepX1}
-                    y1={item.sepY1}
-                    x2={item.sepX2}
-                    y2={item.sepY2}
-                    stroke="#3B260D"
-                    strokeWidth="1.1"
-                    opacity="0.62"
-                  />
-                  <line
-                    x1={item.sepX1 + 0.6}
-                    y1={item.sepY1 + 0.6}
-                    x2={item.sepX2 + 0.6}
-                    y2={item.sepY2 + 0.6}
-                    stroke="#FCEEC4"
-                    strokeWidth="0.5"
-                    opacity="0.34"
-                  />
-                  <text
-                    x={item.x}
-                    y={item.y}
-                    textAnchor="middle"
-                    dominantBaseline="central"
-                    transform={`rotate(${item.rotation} ${item.x} ${item.y})`}
-                    fill="#1E1205"
-                    opacity="0.96"
-                    filter={`url(#${ids.romanBevel})`}
-                    fontFamily="Cinzel, Cormorant Garamond, Georgia, serif"
-                    fontWeight="700"
-                    fontSize="13.2"
-                  >
-                    {item.roman}
-                  </text>
-                </g>
+                <text
+                  key={item.num}
+                  x={item.x}
+                  y={item.y}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  transform={`rotate(${item.rotation} ${item.x} ${item.y})`}
+                  fill="#1E1205"
+                  opacity="0.96"
+                  fontFamily="Cinzel, Cormorant Garamond, Georgia, serif"
+                  fontWeight="700"
+                  fontSize="13.2"
+                >
+                  {item.roman}
+                </text>
               ))}
             </g>
 
@@ -995,18 +992,10 @@ export function OrreryAstrolabe({
                     strokeWidth="0.65"
                     opacity="0.75"
                   />
-                  {CHAMBER_TICKS.map((t) => (
-                    <line
-                      key={t.deg}
-                      x1={t.x1}
-                      y1={t.y1}
-                      x2={t.x2}
-                      y2={t.y2}
-                      stroke={isLinen ? '#7A6343' : '#C9A462'}
-                      strokeWidth={t.width}
-                      opacity={t.opacity}
-                    />
-                  ))}
+                  <path d={CHAMBER_TICK_PATHS.minor} fill="none" stroke={isLinen ? '#7A6343' : '#C9A462'} strokeWidth="0.55" opacity="0.3" />
+                  <path d={CHAMBER_TICK_PATHS.major} fill="none" stroke={isLinen ? '#7A6343' : '#C9A462'} strokeWidth="0.8" opacity="0.5" />
+                  <path d={CHAMBER_TICK_PATHS.octant} fill="none" stroke={isLinen ? '#7A6343' : '#C9A462'} strokeWidth="1.05" opacity="0.72" />
+                  <path d={CHAMBER_TICK_PATHS.cardinal} fill="none" stroke={isLinen ? '#7A6343' : '#C9A462'} strokeWidth="1.4" opacity="0.92" />
                   <circle
                     cx={CX}
                     cy={CY}
@@ -1063,7 +1052,6 @@ export function OrreryAstrolabe({
                     }
                     strokeWidth={ancestralSpotlight ? 2.4 : activeZone === 'purposes' ? 1.7 : 0.95}
                     strokeDasharray={ancestralSpotlight ? undefined : '4 4'}
-                    filter={ancestralSpotlight ? `url(#${ids.glowSoft})` : undefined}
                   />
                   <line
                     x1={c.G!.x}
@@ -1079,7 +1067,6 @@ export function OrreryAstrolabe({
                     }
                     strokeWidth={ancestralSpotlight ? 2.4 : activeZone === 'purposes' ? 1.7 : 0.95}
                     strokeDasharray={ancestralSpotlight ? undefined : '4 4'}
-                    filter={ancestralSpotlight ? `url(#${ids.glowSoft})` : undefined}
                   />
                   {ancestralSpotlight && (
                     <>
@@ -1124,10 +1111,17 @@ export function OrreryAstrolabe({
                     d={`M ${CX - 112},${CY + 140} A 178,178 0 0,0 ${CX + 112},${CY + 140}`}
                     fill="none"
                     stroke={isLinen ? '#2E7D65' : '#4EE0AF'}
+                    strokeWidth="6.4"
+                    strokeLinecap="round"
+                    opacity={isLinen ? '0.1' : '0.18'}
+                  />
+                  <path
+                    d={`M ${CX - 112},${CY + 140} A 178,178 0 0,0 ${CX + 112},${CY + 140}`}
+                    fill="none"
+                    stroke={isLinen ? '#2E7D65' : '#4EE0AF'}
                     strokeWidth="2.4"
                     strokeLinecap="round"
                     opacity={isLinen ? '0.32' : '0.58'}
-                    filter={`url(#${ids.glowBloom})`}
                   />
                 </g>
 
@@ -1142,10 +1136,17 @@ export function OrreryAstrolabe({
                     d={copperSweepD}
                     fill="none"
                     stroke={`url(#${ids.copperArc})`}
+                    strokeWidth="5.8"
+                    strokeLinecap="round"
+                    opacity={isLinen ? '0.09' : '0.2'}
+                  />
+                  <path
+                    d={copperSweepD}
+                    fill="none"
+                    stroke={`url(#${ids.copperArc})`}
                     strokeWidth="1.9"
                     strokeLinecap="round"
                     opacity={isLinen ? '0.28' : '0.78'}
-                    filter={`url(#${ids.glowBloom})`}
                   />
                 </g>
               </g>
@@ -1158,7 +1159,6 @@ export function OrreryAstrolabe({
                     className="ap-orrery-layer"
                     fill="none"
                     opacity={zoneActive && activeZone !== 'core' ? 0.28 : 0.92}
-                    filter={isLinen ? undefined : `url(#${ids.glowSoft})`}
                   >
                     <g className="ap-orbit-a">
                       <g transform={`rotate(-36 ${CX} ${CY})`}>
@@ -1176,7 +1176,8 @@ export function OrreryAstrolabe({
                 )}
 
                 {unsealActive && isCompat && (
-                  <g className="ap-unseal-ring" fill="none" filter={`url(#${ids.glowBloom})`}>
+                  <g className="ap-unseal-ring" fill="none">
+                    <circle cx={CX} cy={CY} r="70" stroke="#F8E2A8" strokeWidth="5.4" opacity="0.22" />
                     <circle cx={CX} cy={CY} r="70" stroke="#F8E2A8" strokeWidth="2.8" />
                     <circle cx={CX} cy={CY} r="98" stroke="#F09458" strokeWidth="1.4" strokeDasharray="4 5" />
                   </g>
@@ -1194,7 +1195,6 @@ export function OrreryAstrolabe({
                         : '#75623E'
                   }
                   strokeWidth={activeZone === 'core' || activeZone === 'purposes' ? 1.9 : 1.05}
-                  filter={activeZone === 'core' || activeZone === 'purposes' ? `url(#${ids.glowSoft})` : undefined}
                 >
                   <line x1={c.A!.x} y1={c.A!.y} x2={c.C!.x} y2={c.C!.y} />
                   <line x1={c.B!.x} y1={c.B!.y} x2={c.D!.x} y2={c.D!.y} />
@@ -1279,7 +1279,6 @@ export function OrreryAstrolabe({
                     stroke={`url(#${ids.medBezel})`}
                     strokeWidth={activeZone === 'talents' ? 3.4 : 2.3}
                     strokeLinecap="round"
-                    filter={activeZone === 'talents' ? `url(#${ids.glowSoft})` : undefined}
                   />
                   {activeZone === 'talents' && (
                     <line
@@ -1317,7 +1316,6 @@ export function OrreryAstrolabe({
                     stroke={`url(#${ids.emeraldArc})`}
                     strokeWidth={activeZone === 'karmic' ? 4.2 : 3.2}
                     strokeLinecap="round"
-                    filter={`url(#${ids.glowSoft})`}
                   />
                   <line
                     x1={c.D2!.x}
@@ -1330,9 +1328,14 @@ export function OrreryAstrolabe({
                     className={activeZone === 'karmic' ? 'ap-energy-flow' : undefined}
                     opacity={activeZone === 'karmic' ? 0.95 : 0.62}
                   />
-                  {/* Circulating luminous jade energy beads along Karmic axis */}
-                  {!reducedMotion && (
-                    <g filter={`url(#${ids.glowBloom})`} pointerEvents="none">
+                  {/* Circulating luminous jade energy beads along Karmic axis (desktop idle only) */}
+                  {ambientReady && !reducedMotion && (
+                    <g pointerEvents="none">
+                      <circle r="4.6" fill="#7BF0C9" opacity="0.24">
+                        <animateMotion dur="4.2s" repeatCount="indefinite" begin="0s">
+                          <mpath href={`#${ids.karmicFlowPath}`} />
+                        </animateMotion>
+                      </circle>
                       <circle r="2.7" fill="#CFFFEF">
                         <animateMotion dur="4.2s" repeatCount="indefinite" begin="0s">
                           <mpath href={`#${ids.karmicFlowPath}`} />
@@ -1369,7 +1372,6 @@ export function OrreryAstrolabe({
                     stroke={`url(#${ids.copperArc})`}
                     strokeWidth={activeZone === 'love_money' ? 4.2 : 3.1}
                     strokeLinecap="round"
-                    filter={`url(#${ids.glowSoft})`}
                   />
                   <line
                     x1={c.D2!.x}
@@ -1383,9 +1385,14 @@ export function OrreryAstrolabe({
                     opacity={activeZone === 'love_money' ? 0.96 : 0.72}
                   />
 
-                  {/* Flowing molten-gold energy beads circulating along copper curve */}
-                  {!reducedMotion ? (
-                    <g filter={`url(#${ids.glowBloom})`} pointerEvents="none">
+                  {/* Flowing molten-gold energy beads circulating along copper curve (desktop idle only) */}
+                  {ambientReady && !reducedMotion ? (
+                    <g pointerEvents="none">
+                      <circle r="5.0" fill="#FFC478" opacity="0.22">
+                        <animateMotion dur="5.6s" repeatCount="indefinite" begin="0s">
+                          <mpath href={`#${ids.copperFlowPath}`} />
+                        </animateMotion>
+                      </circle>
                       <circle r="3.0" fill="#FFF3D2">
                         <animateMotion dur="5.6s" repeatCount="indefinite" begin="0s">
                           <mpath href={`#${ids.copperFlowPath}`} />
@@ -1403,15 +1410,18 @@ export function OrreryAstrolabe({
                       </circle>
                     </g>
                   ) : (
-                    <g filter={`url(#${ids.glowBloom})`} pointerEvents="none">
+                    <g pointerEvents="none">
+                      <circle cx={(c.D2!.x + c.L!.x) / 2} cy={(c.D2!.y + c.L!.y) / 2} r="4.2" fill="#FFE6B5" opacity="0.24" />
                       <circle cx={(c.D2!.x + c.L!.x) / 2} cy={(c.D2!.y + c.L!.y) / 2} r="2.2" fill="#FFE6B5" />
+                      <circle cx={(c.L!.x + c.M!.x) / 2} cy={(c.L!.y + c.M!.y) / 2} r="4.6" fill="#FFCA80" opacity="0.24" />
                       <circle cx={(c.L!.x + c.M!.x) / 2} cy={(c.L!.y + c.M!.y) / 2} r="2.5" fill="#FFCA80" />
                     </g>
                   )}
 
                   {/* Fine-Line Engraved Metallic Horological Love (near L) & Stewardship Coin (near K) Medallions */}
-                  <g filter={`url(#${ids.medShadow})`}>
+                  <g>
                     <g transform={`translate(${c.L!.x + 19}, ${c.L!.y + 19})`}>
+                      <circle cx="0" cy="2" r="9.8" fill={isLinen ? 'rgba(40,28,12,0.16)' : 'rgba(0,0,0,0.48)'} />
                       <circle cx="0" cy="0" r="9.4" fill={`url(#${ids.medDome})`} stroke="#E89D68" strokeWidth="1.05" />
                       <circle cx="0" cy="0" r="7.5" fill="none" stroke="#C27848" strokeWidth="0.45" opacity="0.7" />
                       <path
@@ -1425,6 +1435,7 @@ export function OrreryAstrolabe({
                       <circle cx="0" cy="-0.6" r="0.85" fill="#FFE6C2" />
                     </g>
                     <g transform={`translate(${c.K!.x + 19}, ${c.K!.y + 19})`}>
+                      <circle cx="0" cy="2" r="9.8" fill={isLinen ? 'rgba(40,28,12,0.16)' : 'rgba(0,0,0,0.48)'} />
                       <circle cx="0" cy="0" r="9.4" fill={`url(#${ids.medDome})`} stroke="#8AD0BA" strokeWidth="1.05" />
                       <circle cx="0" cy="0" r="7.5" fill="none" stroke="#D9B372" strokeWidth="0.45" opacity="0.75" />
                       <circle cx="0" cy="0" r="4.8" fill="none" stroke="#F4DB9F" strokeWidth="0.95" />
@@ -1468,7 +1479,7 @@ export function OrreryAstrolabe({
 
                 {/* Active Hover / Selection Glowing Golden Parent Genealogy Beams */}
                 {highlight.edges.length > 0 && (
-                  <g filter={`url(#${ids.glowSoft})`} pointerEvents="none">
+                  <g pointerEvents="none">
                     {highlight.edges.map(([fromId, toId], idx) => {
                       const from = c[fromId];
                       const to = c[toId];
@@ -1509,30 +1520,11 @@ export function OrreryAstrolabe({
                 <g
                   className="ap-orrery-layer"
                   opacity={zoneActive && activeZone !== 'core' ? 0.48 : 1}
-                  filter={`url(#${ids.medShadow})`}
                   pointerEvents="none"
                 >
-                  {COMPASS_NEEDLES.filter((n) => !n.isCardinal).map((needle) => (
-                    <g key={`diag-${needle.deg}`}>
-                      <polygon points={needle.lightPoly} fill={`url(#${ids.compassLit})`} stroke="#3B260D" strokeWidth="0.45" />
-                      <polygon points={needle.darkPoly} fill={`url(#${ids.compassShade})`} stroke="#2B1B08" strokeWidth="0.45" />
-                    </g>
-                  ))}
-                  {COMPASS_NEEDLES.filter((n) => n.isCardinal).map((needle) => (
-                    <g key={`card-${needle.deg}`}>
-                      <polygon points={needle.lightPoly} fill={`url(#${ids.compassLit})`} stroke="#3B260D" strokeWidth="0.5" />
-                      <polygon points={needle.darkPoly} fill={`url(#${ids.compassShade})`} stroke="#2B1B08" strokeWidth="0.5" />
-                      <line
-                        x1={needle.ridgeX1}
-                        y1={needle.ridgeY1}
-                        x2={needle.ridgeX2}
-                        y2={needle.ridgeY2}
-                        stroke="#FFF5D4"
-                        strokeWidth="0.6"
-                        opacity="0.7"
-                      />
-                    </g>
-                  ))}
+                  <path d={COMPASS_PATHS.light} fill={`url(#${ids.compassLit})`} stroke="#3B260D" strokeWidth="0.48" />
+                  <path d={COMPASS_PATHS.dark} fill={`url(#${ids.compassShade})`} stroke="#2B1B08" strokeWidth="0.48" />
+                  <path d={COMPASS_PATHS.ridges} fill="none" stroke="#FFF5D4" strokeWidth="0.6" opacity="0.7" />
                 </g>
 
                 {/* 3D Jewel-Like Obsidian-Enamel Medallions (30 Interactive Vertices incl. 8 Rule v1.1 Ancestral Inner Seed Jewels) */}
@@ -1652,15 +1644,35 @@ export function OrreryAstrolabe({
                       />
 
                       {(isSelected || isHovered || isParent || (isAncestralInner && ancestralSpotlight)) && (
+                        <>
+                          <circle
+                            cx="0"
+                            cy="0"
+                            r={bezelOuterR + (isAncestralInner ? 4.4 : 6.2)}
+                            fill="none"
+                            stroke={isParent ? '#F29A63' : '#F8E1A6'}
+                            strokeWidth={isSelected || isHovered ? 3.2 : 2.2}
+                            opacity="0.22"
+                          />
+                          <circle
+                            cx="0"
+                            cy="0"
+                            r={bezelOuterR + (isAncestralInner ? 3.2 : 4.5)}
+                            fill="none"
+                            stroke={isParent ? '#F29A63' : '#F8E1A6'}
+                            strokeWidth={isSelected || isHovered ? 2.1 : isAncestralInner ? 1.15 : 1.35}
+                            opacity={isAncestralInner && !isSelected && !isHovered ? '0.68' : '0.92'}
+                          />
+                        </>
+                      )}
+
+                      {!isDimmed && (
                         <circle
                           cx="0"
-                          cy="0"
-                          r={bezelOuterR + (isAncestralInner ? 3.2 : 4.5)}
-                          fill="none"
-                          stroke={isParent ? '#F29A63' : '#F8E1A6'}
-                          strokeWidth={isSelected || isHovered ? 2.1 : isAncestralInner ? 1.15 : 1.35}
-                          opacity={isAncestralInner && !isSelected && !isHovered ? '0.68' : '0.92'}
-                          filter={`url(#${ids.glowSoft})`}
+                          cy="2.2"
+                          r={bezelOuterR + 0.8}
+                          fill={isLinen ? 'rgba(40, 28, 12, 0.16)' : 'rgba(0, 0, 0, 0.48)'}
+                          pointerEvents="none"
                         />
                       )}
 
@@ -1671,7 +1683,6 @@ export function OrreryAstrolabe({
                         fill={isDimmed ? (isLinen ? '#DFD2BC' : '#0E1513') : `url(#${ids.medBezel})`}
                         stroke="#2D1D09"
                         strokeWidth={isPrimary ? 1.15 : 0.8}
-                        filter={isDimmed ? undefined : `url(#${ids.medShadow})`}
                       />
 
                       <circle
@@ -1714,10 +1725,10 @@ export function OrreryAstrolabe({
                         dominantBaseline="central"
                         fill={numFill}
                         opacity={textOpacity}
+                        className="ap-orrery-num"
                         fontFamily="Cinzel, Cormorant Garamond, Georgia, serif"
                         fontWeight="600"
                         fontSize={fontSize}
-                        style={numeralStyle}
                       >
                         {node.value}
                       </text>
@@ -1767,10 +1778,10 @@ export function OrreryAstrolabe({
           </span>
           <span style={{ color: 'rgba(217, 179, 114, 0.45)' }}>|</span>
           <span
+            className="ap-orrery-num"
             style={{
               color: '#D5CCB9',
               fontFamily: 'Source Sans 3, system-ui, sans-serif',
-              ...numeralStyle,
             }}
           >
             {formatCompactProof(hoveredNode.formula)}

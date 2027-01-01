@@ -109,7 +109,7 @@
 
 .ap-orrery-living .ap-energy-flow {
   stroke-dasharray: 6 9;
-  animation: apEnergyFlow 2.1s linear infinite;
+  animation: apEnergyFlowOpacity 2.4s ease-in-out infinite;
 }
 
 .ap-orrery-living .ap-ember-pulse {
@@ -198,12 +198,13 @@
   }
 }
 
-@keyframes apEnergyFlow {
-  from {
-    stroke-dashoffset: 30;
+@keyframes apEnergyFlowOpacity {
+  0%,
+  100% {
+    opacity: 0.55;
   }
-  to {
-    stroke-dashoffset: 0;
+  50% {
+    opacity: 0.96;
   }
 }
 
@@ -283,6 +284,19 @@
   100% {
     transform: scale(1.04);
     opacity: 0;
+  }
+}
+
+.ap-orrery-num {
+  font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings: 'lnum' 1, 'tnum' 1;
+}
+
+@media (hover: none), (pointer: coarse), (max-width: 768px) {
+  .ap-orrery-tilt-body {
+    transform: none;
+    transform-style: flat;
+    will-change: auto;
   }
 }
 

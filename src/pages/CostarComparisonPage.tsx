@@ -1,4 +1,5 @@
 import { ArrowRight, ChevronDown } from 'lucide-react';
+import '../styles/costar-comparison.css';
 import { ArcanaCardArt } from '../components/ArcanaCardArt';
 import { WaxSealSvg } from '../components/WaxSealSvg';
 import { comparisonFaq, comparisonHeadline } from '../data/costarComparison';

@@ -67,7 +67,9 @@
   const panel = document.createElement('aside');
   panel.className = 'ap-analytics-choice';
   panel.setAttribute('aria-label', copy.label);
-  panel.style.cssText = 'width:fit-content;margin:10px auto;max-width:min(640px,calc(100vw - 24px));box-sizing:border-box;background:#172029;color:#fff;border-radius:10px;font:13px/1.5 system-ui;box-shadow:0 2px 12px #0002';
+  const settledStyle = 'position:static;width:fit-content;margin:10px auto;max-width:min(640px,calc(100vw - 24px));padding:0;box-sizing:border-box;background:#172029;color:#fff;border-radius:10px;font:13px/1.5 system-ui;box-shadow:0 2px 12px #0002';
+  const promptStyle = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:95;width:fit-content;margin:0 auto;max-width:min(560px,calc(100vw - 24px));padding:10px 12px;box-sizing:border-box;background:#172029;color:#fff;border:1px solid rgba(217,179,114,0.34);border-radius:10px;font:12px/1.4 system-ui;box-shadow:0 8px 28px rgba(0,0,0,0.45)';
+  panel.style.cssText = settledStyle;
   function button(label, action) {
     const el = document.createElement('button');
     el.type = 'button';
@@ -91,7 +93,7 @@
     try { localStorage.setItem(key, allow ? 'yes' : 'no'); } catch {}
     window.dispatchEvent(new Event('arcanapair:analytics-choice'));
     panel.replaceChildren();
-    panel.style.padding = '0';
+    panel.style.cssText = settledStyle;
     document.body.append(panel);
     if (!allow) clearAnalyticsCookies();
     if (allow && !blocked() && !active && !window.clarity) {
@@ -130,8 +132,8 @@
   }
   function promptChoice() {
     const p = document.createElement('p');
-    panel.style.padding = '12px';
-    p.style.cssText = 'margin:0 0 10px;color:inherit;font:inherit';
+    panel.style.cssText = promptStyle;
+    p.style.cssText = 'margin:0 0 8px;color:inherit;font:inherit';
     p.textContent = copy.prompt;
     panel.replaceChildren(p);
     button(copy.allow, () => choose(true));
@@ -143,8 +145,8 @@
   if (saved === 'yes' || saved === 'no') choose(saved === 'yes');
   else if (localStorageSafeDecline()) choose(false);
   else {
-    // Keep the first choice in the page flow and the settings link below the app.
-    document.body.prepend(panel);
+    // Keep the first choice out of document flow (fixed bottom) so it causes 0 CLS and never hijacks LCP.
+    document.body.append(panel);
     promptChoice();
   }
   function localStorageSafeDecline() {

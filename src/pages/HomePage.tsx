@@ -33,7 +33,7 @@ import {
   reduce22,
   validateBirthDate,
 } from '../lib/matrix';
-import { synthesizePersonalDossier } from '../lib/synthesis';
+import { synthesizeHomeSummary } from '../lib/homeSynthesis';
 import { listSavedCharts, saveChartRecord } from '../lib/vault';
 import type { ParseInviteResult } from '../lib/invite';
 import { finishChartTask, finishToolJob, startChartTask, trackEvent } from '../lib/analytics';
@@ -290,26 +290,26 @@ export function HomePage({
   const activeInvite: InvitePayload | null =
     inviteState.status === 'valid' ? inviteState.payload : null;
 
-  const [draft] = useState(() => activeInvite ? null : loadFolio());
-  const [persistDraft, setPersistDraft] = useState(!!draft);
-  const [view, setView] = useState<FolioDraft['view']>(draft?.view ?? 'personal');
-  const [mode, setMode] = useState<'solo' | 'pair'>(draft?.dateB || draft?.view === 'couples' ? 'pair' : 'solo');
-  const [dateA, setDateA] = useState<DateFields>(draft?.dateA ?? DEFAULT_SOLO);
-  const [dateB, setDateB] = useState<DateFields>(draft?.dateB ?? DEFAULT_PARTNER_B);
-  const [confirmedB, setConfirmedB] = useState(!!draft?.confirmedB);
+  const [draft, setDraft] = useState<FolioDraft | null>(null);
+  const [persistDraft, setPersistDraft] = useState(false);
+  const [view, setView] = useState<FolioDraft['view']>('personal');
+  const [mode, setMode] = useState<'solo' | 'pair'>('solo');
+  const [dateA, setDateA] = useState<DateFields>(DEFAULT_SOLO);
+  const [dateB, setDateB] = useState<DateFields>(DEFAULT_PARTNER_B);
+  const [confirmedB, setConfirmedB] = useState(false);
   const [inviteDate, setInviteDate] = useState<DateFields>({
     name: '',
     day: '22',
     month: '11',
     year: '1991',
   });
-  const [hasEditedA, setHasEditedA] = useState(!!draft?.confirmedA);
+  const [hasEditedA, setHasEditedA] = useState(false);
   const [soloBridgeDismissed, setSoloBridgeDismissed] = useState(false);
   const [editingPlacardName, setEditingPlacardName] = useState(false);
   const [justSavedToast, setJustSavedToast] = useState<string | null>(null);
   const [activePresetId, setActivePresetId] = useState<ArchivePreset['id'] | null>(null);
   // A cleared/retyped example is still an example until explicitly confirmed.
-  const editingSamplePair = useRef(hasUnconfirmedSample(draft));
+  const editingSamplePair = useRef(false);
   const [hasSubmittedInvite, setHasSubmittedInvite] = useState(false);
   const [pairPlateTab, setPairPlateTab] = useState<'pair' | 'A' | 'B'>('pair');
   const [activeZone, setActiveZone] = useState<OrreryZone>('all');
@@ -318,7 +318,7 @@ export function HomePage({
   const [pairLens, setPairLens] = useState<HarmonicLens>('shared');
   const [activeCycleIdx, setActiveCycleIdx] = useState(3);
   const [selectedMeridianIdx, setSelectedMeridianIdx] = useState(3);
-  const [showUnlockedReport, setShowUnlockedReport] = useState(!!draft);
+  const [showUnlockedReport, setShowUnlockedReport] = useState(false);
   const [tourActive, setTourActive] = useState(false);
   const [tourStopIndex, setTourStopIndex] = useState(0);
   const [vaultOpen, setVaultOpen] = useState(false);
@@ -344,6 +344,23 @@ export function HomePage({
       if (burstTimerRef.current !== null) window.clearTimeout(burstTimerRef.current);
       if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
     };
+  }, []);
+
+  // Hydrate saved folio draft strictly after mount to match SSR HTML during hydrateRoot.
+  useEffect(() => {
+    if (activeInvite || (typeof window !== 'undefined' && window.location.hash.includes('invite='))) return;
+    const loaded = loadFolio();
+    if (!loaded) return;
+    setDraft(loaded);
+    setPersistDraft(true);
+    setView(loaded.view);
+    setMode(loaded.dateB || loaded.view === 'couples' ? 'pair' : 'solo');
+    setDateA(loaded.dateA);
+    if (loaded.dateB) setDateB(loaded.dateB);
+    setConfirmedB(Boolean(loaded.confirmedB));
+    setHasEditedA(Boolean(loaded.confirmedA));
+    editingSamplePair.current = hasUnconfirmedSample(loaded);
+    setShowUnlockedReport(true);
   }, []);
 
   // Load chart(s) from Saved Charts Vault drawer
@@ -467,6 +484,7 @@ export function HomePage({
   );
 
   const sampleFusion = useMemo(() => {
+    if (!fusionInView && mode !== 'pair') return null;
     const a = computeSoloMatrix({
       year: SAMPLE_PERSONAS.partnerA.year,
       month: SAMPLE_PERSONAS.partnerA.month,
@@ -480,7 +498,7 @@ export function HomePage({
       label: SAMPLE_PERSONAS.partnerB.name,
     });
     return { a, b, compat: computeCompatibilityFromCharts(a, b) };
-  }, []);
+  }, [fusionInView, mode]);
 
   const soloChartA = useMemo(() => {
     if (!parsedA.valid) return fallbackChart;
@@ -563,12 +581,8 @@ export function HomePage({
   );
 
   const personalDossier = useMemo(
-    () =>
-      synthesizePersonalDossier(displayedChart, {
-        birthDate: activeBirthDate,
-        targetYear: DOSSIER_START_YEAR,
-      }),
-    [displayedChart, activeBirthDate]
+    () => synthesizeHomeSummary(displayedChart),
+    [displayedChart]
   );
 
   const defaultPosterEdition: PosterEdition = orreryVariant === 'linen' ? 'linen' : 'midnight';
@@ -1097,10 +1111,19 @@ export function HomePage({
         labelB: soloChartB.label,
       };
     }
+    if (sampleFusion) {
+      return {
+        partnerA: sampleFusion.a,
+        partnerB: sampleFusion.b,
+        compat: sampleFusion.compat,
+        labelA: SAMPLE_PERSONAS.partnerA.name,
+        labelB: SAMPLE_PERSONAS.partnerB.name,
+      };
+    }
     return {
-      partnerA: sampleFusion.a,
-      partnerB: sampleFusion.b,
-      compat: sampleFusion.compat,
+      partnerA: fallbackChart,
+      partnerB: fallbackChart,
+      compat: fallbackChart,
       labelA: SAMPLE_PERSONAS.partnerA.name,
       labelB: SAMPLE_PERSONAS.partnerB.name,
     };
@@ -1113,6 +1136,7 @@ export function HomePage({
     soloChartA,
     soloChartB,
     sampleFusion,
+    fallbackChart,
   ]);
 
   const synastryFocusCopy = useMemo(() => {
@@ -2002,52 +2026,54 @@ export function HomePage({
               </div>
             </div>
 
-            <div
-              className={spreadInView ? 'ap-fanned-trio is-in-view' : 'ap-fanned-trio'}
-              aria-label="Interactive three-card gold-foil spread"
-            >
-              <div className="ap-fan-slot is-left">
-                <ArcanaFoilCard
-                  arcanaNumber={spreadData.cards[0].arcana}
-                  finish="copper-espresso"
-                  size="spread"
-                  initialTiltDeg={-7}
-                  subtitle={spreadData.cards[0].subtitle}
-                  backSummary={spreadData.cards[0].backSummary}
-                  backPractice={spreadData.cards[0].backPractice}
-                  backPrompt={spreadData.cards[0].backPrompt}
-                  onInspectMath={() => onInspectNode(displayedChart, spreadData.cards[0].nodeId)}
-                />
-              </div>
+            <LazyActBoundary minHeight={360} label="Arranging 3-card collectible spread...">
+              <div
+                className={spreadInView ? 'ap-fanned-trio is-in-view' : 'ap-fanned-trio'}
+                aria-label="Interactive three-card gold-foil spread"
+              >
+                <div className="ap-fan-slot is-left">
+                  <ArcanaFoilCard
+                    arcanaNumber={spreadData.cards[0].arcana}
+                    finish="copper-espresso"
+                    size="spread"
+                    initialTiltDeg={-7}
+                    subtitle={spreadData.cards[0].subtitle}
+                    backSummary={spreadData.cards[0].backSummary}
+                    backPractice={spreadData.cards[0].backPractice}
+                    backPrompt={spreadData.cards[0].backPrompt}
+                    onInspectMath={() => onInspectNode(displayedChart, spreadData.cards[0].nodeId)}
+                  />
+                </div>
 
-              <div className="ap-fan-slot is-center">
-                <ArcanaFoilCard
-                  arcanaNumber={spreadData.cards[1].arcana}
-                  finish="ivory-gold"
-                  size="spread"
-                  initialTiltDeg={0}
-                  subtitle={spreadData.cards[1].subtitle}
-                  backSummary={spreadData.cards[1].backSummary}
-                  backPractice={spreadData.cards[1].backPractice}
-                  backPrompt={spreadData.cards[1].backPrompt}
-                  onInspectMath={() => onInspectNode(displayedChart, spreadData.cards[1].nodeId)}
-                />
-              </div>
+                <div className="ap-fan-slot is-center">
+                  <ArcanaFoilCard
+                    arcanaNumber={spreadData.cards[1].arcana}
+                    finish="ivory-gold"
+                    size="spread"
+                    initialTiltDeg={0}
+                    subtitle={spreadData.cards[1].subtitle}
+                    backSummary={spreadData.cards[1].backSummary}
+                    backPractice={spreadData.cards[1].backPractice}
+                    backPrompt={spreadData.cards[1].backPrompt}
+                    onInspectMath={() => onInspectNode(displayedChart, spreadData.cards[1].nodeId)}
+                  />
+                </div>
 
-              <div className="ap-fan-slot is-right">
-                <ArcanaFoilCard
-                  arcanaNumber={spreadData.cards[2].arcana}
-                  finish="emerald-gold"
-                  size="spread"
-                  initialTiltDeg={7}
-                  subtitle={spreadData.cards[2].subtitle}
-                  backSummary={spreadData.cards[2].backSummary}
-                  backPractice={spreadData.cards[2].backPractice}
-                  backPrompt={spreadData.cards[2].backPrompt}
-                  onInspectMath={() => onInspectNode(displayedChart, spreadData.cards[2].nodeId)}
-                />
+                <div className="ap-fan-slot is-right">
+                  <ArcanaFoilCard
+                    arcanaNumber={spreadData.cards[2].arcana}
+                    finish="emerald-gold"
+                    size="spread"
+                    initialTiltDeg={7}
+                    subtitle={spreadData.cards[2].subtitle}
+                    backSummary={spreadData.cards[2].backSummary}
+                    backPractice={spreadData.cards[2].backPractice}
+                    backPrompt={spreadData.cards[2].backPrompt}
+                    onInspectMath={() => onInspectNode(displayedChart, spreadData.cards[2].nodeId)}
+                  />
+                </div>
               </div>
-            </div>
+            </LazyActBoundary>
           </div>
         </div>
       </section>
@@ -2353,7 +2379,8 @@ export function HomePage({
             soloChartA={soloChartA}
             compatLabel={(activeCompatChart ?? fusionData.compat).label}
             pairResult={compatChartManual && hasEditedA && confirmedB && !activeInvite ? pairInstance : null}
-            dossier={personalDossier}
+            birthDate={activeBirthDate}
+            targetYear={DOSSIER_START_YEAR}
             isPersonalUnlocked={isPersonalUnlocked}
             isCouplesUnlocked={isCouplesUnlocked}
             isFamilyUnlocked={isFamilyUnlocked}

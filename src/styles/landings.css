@@ -147,10 +147,6 @@ details.ap-language-menu .ap-languages {
   margin-bottom: calc(-1 * var(--header-height));
 }
 
-body:has(> .ap-analytics-choice:first-child) .ap-header + .ap-language-hint {
-  margin-top: 0;
-}
-
 /* Botanical velvet-obsidian gallery atmosphere on localized landing pages */
 body:has(.ap-local) {
   background:
