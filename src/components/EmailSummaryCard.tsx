@@ -13,11 +13,37 @@ export interface EmailSummaryCardProps {
   sharedUnionTitle?: string;
   talentsTriad?: number[];
   moneyLoveBridge?: number[];
+  forecastYear?: number;
   personalYearArcana?: number;
   summaryNote?: string;
 }
 
-type SubmitStatus = 'idle' | 'submitting' | 'sent' | 'saved' | 'error';
+type SubmitStatus = 'idle' | 'submitting' | 'sent' | 'saved' | 'error' | 'unavailable';
+
+function CopySummary({ text }: { text: string }) {
+  const [result, setResult] = useState<'copied' | 'manual' | null>(null);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setResult('copied');
+    } catch {
+      setResult('manual');
+    }
+  };
+
+  return (
+    <>
+      <button type="button" className="ap-btn ap-btn-brass" onClick={copy}>Copy summary</button>
+      {result === 'copied' && <p role="status">Summary copied.</p>}
+      {result === 'manual' && (
+        <label className="ap-email-summary-field">
+          Select and copy your summary:
+          <textarea className="ap-email-summary-input" readOnly rows={6} value={text} onFocus={e => e.target.select()} />
+        </label>
+      )}
+    </>
+  );
+}
 
 export function EmailSummaryCard({
   mode,
@@ -30,6 +56,7 @@ export function EmailSummaryCard({
   sharedUnionTitle,
   talentsTriad,
   moneyLoveBridge,
+  forecastYear,
   personalYearArcana,
   summaryNote,
 }: EmailSummaryCardProps) {
@@ -45,6 +72,16 @@ export function EmailSummaryCard({
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const isPair = mode === 'pair';
+  const yearLabel = forecastYear ? `${forecastYear} Personal Year` : 'Personal Year';
+  const localSummary = status === 'unavailable' && [
+    `${isPair ? 'Shared Center' : 'Core Arcana'}: ${coreRoman} ${coreTitle} (${coreArcana})`,
+    isPair && sharedUnionTitle && `Union: ${sharedUnionTitle}`,
+    `Karmic Tail: ${karmicTailKey}${karmicTailTitle ? ` (${karmicTailTitle})` : ''}`,
+    talentsTriad?.length && `Talents: ${talentsTriad.join('-')}`,
+    moneyLoveBridge?.length && `Love & Money Bridge: ${moneyLoveBridge.join('-')}`,
+    personalYearArcana !== undefined && `${yearLabel}: Arcana ${personalYearArcana}`,
+    summaryNote,
+  ].filter(Boolean).join('\n');
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -96,6 +133,19 @@ export function EmailSummaryCard({
         error?: string;
       } | null;
 
+      if (website.trim() && response.ok && data?.ok) {
+        setStatus('idle');
+        return;
+      }
+
+      // Also handle an older endpoint returning 200 with both outcomes false.
+      if (data?.error === 'delivery_and_storage_unavailable' || (data?.ok && !data.saved && !data.delivered)) {
+        setStatus('unavailable');
+        setFeedback("We couldn't save or send your request. Copy your summary below or try again.");
+        trackTelemetryEvent('email_summary_error', { reason: 'delivery_and_storage_unavailable' });
+        return;
+      }
+
       if (!response.ok || !data?.ok) {
         setStatus('error');
         setFeedback(
@@ -109,10 +159,10 @@ export function EmailSummaryCard({
 
       if (data.delivered) {
         setStatus('sent');
-        setFeedback('Your Destiny Matrix archetype summary is on its way to your inbox.');
+        setFeedback('Your summary was submitted for delivery.');
       } else {
         setStatus('saved');
-        setFeedback('Your summary request has been recorded. Email dispatch activates once delivery is enabled.');
+        setFeedback("Your request was saved, but the email wasn't sent yet.");
       }
       setEmail('');
       trackTelemetryEvent('email_summary_success', {
@@ -168,9 +218,9 @@ export function EmailSummaryCard({
                 <strong>{sharedUnionTitle}</strong>
               </span>
             )}
-            {!isPair && personalYearArcana !== undefined && (
+            {personalYearArcana !== undefined && (
               <span className="ap-email-summary-chip">
-                <span>Personal Year</span>
+                <span>{yearLabel}</span>
                 <strong className="tabular">Arcana {personalYearArcana}</strong>
               </span>
             )}
@@ -194,7 +244,7 @@ export function EmailSummaryCard({
               value={email}
               onChange={(e) => {
                 setEmail(e.target.value);
-                if (status === 'error') {
+                if (status !== 'idle') {
                   setStatus('idle');
                   setFeedback(null);
                 }
@@ -250,7 +300,7 @@ export function EmailSummaryCard({
               role="status"
               aria-live="polite"
               className={
-                status === 'error'
+                status === 'error' || status === 'unavailable'
                   ? 'ap-email-summary-status is-error'
                   : 'ap-email-summary-status is-ok'
               }
@@ -259,11 +309,13 @@ export function EmailSummaryCard({
             </p>
           )}
 
+          {localSummary && <CopySummary key={localSummary} text={localSummary} />}
+
           <p className="ap-email-summary-privacy">
             <ShieldCheck size={14} color="var(--emerald-glow)" strokeWidth={1.8} aria-hidden="true" />
             <span>
-              Only your email and these archetype numbers are sent. Birth dates and personal names
-              never leave your device.
+              We send your email address, archetype numbers, titles, and optional notes, along with
+              your chart mode, language, and opt-in choice. Birth dates and names stay in your browser.
             </span>
           </p>
         </form>

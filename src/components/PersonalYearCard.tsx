@@ -1,7 +1,5 @@
-import { useMemo, useState } from 'react';
 import { Calendar, Compass, Sparkles } from 'lucide-react';
-import type { BirthDateInput, MatrixChart, NodeId } from '../types/matrix';
-import { computePersonalYear } from '../lib/matrix';
+import type { NodeId, PersonalYearCycle } from '../types/matrix';
 import { getArcana } from '../data/arcana';
 import { getUniversalYearBackdrop } from '../data/ancestral';
 import { playSwitchDetent } from '../lib/atelierAudio';
@@ -25,24 +23,17 @@ const MONTH_LABELS = [
 ] as const;
 
 export interface PersonalYearCardProps {
-  chart: MatrixChart;
-  birthDate?: BirthDateInput;
-  defaultYear?: number;
+  cycle: PersonalYearCycle;
+  onYearChange: (year: number) => void;
   onInspectNode?: (nodeId: NodeId) => void;
 }
 
 export function PersonalYearCard({
-  chart,
-  birthDate,
-  defaultYear = 2026,
+  cycle,
+  onYearChange,
   onInspectNode,
 }: PersonalYearCardProps) {
-  const [targetYear, setTargetYear] = useState<number>(defaultYear);
-
-  const cycle = useMemo(
-    () => computePersonalYear(chart, targetYear, birthDate),
-    [chart, targetYear, birthDate]
-  );
+  const { targetYear } = cycle;
 
   const personalEntry = getArcana(cycle.personalYearArcana);
   const universalBackdrop = getUniversalYearBackdrop(
@@ -77,7 +68,7 @@ export function PersonalYearCard({
                 className={active ? 'ap-py-year-btn is-active' : 'ap-py-year-btn'}
                 onClick={() => {
                   playSwitchDetent();
-                  setTargetYear(yr);
+                  onYearChange(yr);
                 }}
               >
                 {yr}
