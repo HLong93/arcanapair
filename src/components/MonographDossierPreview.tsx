@@ -297,7 +297,7 @@ function getTierBrief(sku: CheckoutSku, mode: 'couples' | 'forecast'): {
   featured?: boolean;
   mutedBadge?: boolean;
   subline: string;
-  anchorExplain: string;
+  valueExplain: string;
   ctaLabel: string;
   openedLabel: string;
   highlights: { lead: string; rest: string }[];
@@ -305,11 +305,11 @@ function getTierBrief(sku: CheckoutSku, mode: 'couples' | 'forecast'): {
   if (sku === 'couples') {
     return {
       shortName: 'Couples',
-      badge: mode === 'couples' ? 'Recommended' : SKU_CATALOG.couples.savingsLabel,
+      badge: mode === 'couples' ? 'Recommended' : 'For Couples',
       featured: mode === 'couples',
-      subline: '2 Folios + Pair Dossier',
-      anchorExplain:
-        'Two Personal Folios ($19.98) + Merged Compatibility Monograph ($9.99) — $29.97 combined value, yours for $19.99 once (Save $9.98).',
+      subline: '2 Folios + Shared Reading',
+      valueExplain:
+        'Includes 2 Personal Folios + Shared Reading — both 12-chapter personal monographs, the merged compatibility dossier, and repair scripts for $19.99 once.',
       ctaLabel: `Unlock Couples Edition — ${SKU_CATALOG.couples.formattedPrice}`,
       openedLabel: 'Open unlocked Couples Monograph',
       highlights: [
@@ -323,10 +323,10 @@ function getTierBrief(sku: CheckoutSku, mode: 'couples' | 'forecast'): {
   if (sku === 'family') {
     return {
       shortName: 'Family',
-      badge: SKU_CATALOG.family.savingsLabel,
+      badge: SKU_CATALOG.family.badge,
       subline: '5 charts + Gift keepsake',
-      anchorExplain:
-        'Five full monographs ($49.95 separate value) unlocked together — Personal, Couples & Child Matrix folios for $29.99 once (Save $19.96).',
+      valueExplain:
+        'Up to 5 charts in your local Vault — unlock Personal, Couples, and Child Matrix folios together plus a printable Gift Keepsake Certificate for $29.99 once.',
       ctaLabel: `Unlock Family Pass — ${SKU_CATALOG.family.formattedPrice}`,
       openedLabel: 'Open unlocked Family Pass',
       highlights: [
@@ -343,7 +343,7 @@ function getTierBrief(sku: CheckoutSku, mode: 'couples' | 'forecast'): {
     featured: mode === 'forecast',
     mutedBadge: mode === 'couples',
     subline: '12-chapter solo folio',
-    anchorExplain:
+    valueExplain:
       'All 12 personalized chapters, 64-point precision age timeline, and printable A4 workbook — $9.99 once, never a subscription.',
     ctaLabel: `Unlock Personal Folio — ${SKU_CATALOG.personal.formattedPrice}`,
     openedLabel: 'Open unlocked Personal Folio',
@@ -652,9 +652,6 @@ export function MonographDossierPreview(props: MonographDossierPreviewProps) {
                     <div className="ap-tier-option-right">
                       <div className="ap-tier-price-row">
                         <strong className="ap-tier-price">{skuDef.formattedPrice}</strong>
-                        {skuDef.anchorPriceUsd && (
-                          <span className="ap-tier-strike">${skuDef.anchorPriceUsd.toFixed(2)}</span>
-                        )}
                       </div>
                     </div>
                   </button>
@@ -667,16 +664,13 @@ export function MonographDossierPreview(props: MonographDossierPreviewProps) {
                 <div className="ap-value-ledger-top">
                   <h3 className="ap-value-ledger-title">{item.title}</h3>
                   <div className="ap-value-price-group">
-                    {item.anchorPriceUsd && (
-                      <span className="ap-price-anchor tabular">${item.anchorPriceUsd.toFixed(2)}</span>
-                    )}
                     <strong className="ap-value-price-now">{item.formattedPrice}</strong>
                   </div>
                 </div>
                 <span className="ap-value-ledger-billing">{item.billingNote}</span>
               </div>
 
-              <div className="ap-value-anchor-note">{brief.anchorExplain}</div>
+              <div className="ap-value-anchor-note">{brief.valueExplain}</div>
 
               <ul className="ap-value-chapters">
                 {brief.highlights.map((row) => (
@@ -770,7 +764,7 @@ export function MonographDossierPreview(props: MonographDossierPreviewProps) {
             </span>
             <span className="ap-mobile-offer-sub">
               {props.mode === 'couples'
-                ? `${SKU_CATALOG.couples.formattedPrice} once (Save $9.98)`
+                ? `${SKU_CATALOG.couples.formattedPrice} once — 2 Folios + Shared Reading`
                 : `From ${SKU_CATALOG.personal.formattedPrice} once`}
             </span>
           </div>

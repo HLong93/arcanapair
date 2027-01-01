@@ -84,9 +84,6 @@ export function CheckoutModal({
                 {item.badge && (
                   <span className="ap-edition-badge-crimson">{item.badge}</span>
                 )}
-                {item.savingsLabel && (
-                  <span className="ap-edition-badge-save">{item.savingsLabel}</span>
-                )}
               </div>
               <h2 id="checkout-modal-title" style={{ fontSize: '1.72rem', color: 'var(--ivory)', overflowWrap: 'anywhere' }}>
                 {item.title}
@@ -114,6 +111,9 @@ export function CheckoutModal({
               <span className="font-display" style={{ fontSize: '1.08rem', color: 'var(--ivory)', fontStyle: 'italic' }}>
                 Collector archival edition
               </span>
+              {item.valueNote && (
+                <span className="ap-edition-value-note">{item.valueNote}</span>
+              )}
               <span
                 style={{
                   fontSize: '0.82rem',
@@ -128,9 +128,6 @@ export function CheckoutModal({
               </span>
             </div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem' }}>
-              {item.anchorPriceUsd && (
-                <span className="ap-price-anchor tabular">${item.anchorPriceUsd.toFixed(2)}</span>
-              )}
               <strong className="ap-edition-price" style={{ color: 'var(--gold-bright)' }}>
                 {item.formattedPrice}
               </strong>
