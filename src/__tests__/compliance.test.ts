@@ -8,6 +8,7 @@ import { reduce22 } from '../lib/matrix';
 const RAW_PROJECT_FILES = import.meta.glob<string>(
   [
     '../**/*.{ts,tsx,css}',
+    '../../edge/**/*.{ts,tsx}',
     '!../__tests__/compliance.test.ts',
     '../../index.html',
     '../../wrangler.toml',
