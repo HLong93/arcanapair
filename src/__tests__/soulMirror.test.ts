@@ -136,7 +136,11 @@ describe('Soul-Mirror zero-PII engine & literary synthesis', () => {
       }),
     );
     expect(html).toContain('FOLIO I — FREE EMOTIONAL MIRROR');
-    expect(html).toContain('Strict Zero-PII Privacy Pledge');
+    expect(html).toContain('tail codes');
+    expect(html).toContain('relationship lens');
+    expect(html).toContain('target year');
+    expect(html).toContain('AI provider');
+    expect(html).not.toContain('nothing is stored');
     expect(html).toContain('Compose 5-Chapter Soul-Mirror Dossier');
     expect(html).not.toMatch(/<select[\s>]/i);
     expect(html).not.toContain('\u00B7');
@@ -187,15 +191,15 @@ describe('POST /api/soul-mirror Cloudflare Pages Function', () => {
     const json = (await res.json()) as {
       ok: boolean;
       dossier: { meta: { engine: string }; chapters: unknown[] };
-      privacy: { piiStored: boolean; birthDatesReceived: boolean; derivedArcanaOnly: boolean };
+      privacy: { rawBirthDatesUsed: boolean; namesUsed: boolean; inputs: string[] };
     };
     expect(json.ok).toBe(true);
     expect(json.dossier.meta.engine).toBe('deterministic-atelier');
     expect(json.dossier.chapters).toHaveLength(5);
     expect(json.privacy).toEqual({
-      piiStored: false,
-      birthDatesReceived: false,
-      derivedArcanaOnly: true,
+      rawBirthDatesUsed: false,
+      namesUsed: false,
+      inputs: ['derivedArcana', 'tailKeys', 'lens', 'targetYear'],
     });
     const raw = JSON.stringify(json);
     expect(raw).not.toContain('1993-05-14');

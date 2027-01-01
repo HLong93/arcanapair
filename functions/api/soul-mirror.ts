@@ -5,7 +5,7 @@ import {
   stripSoulMirrorPii,
   type SoulMirrorDossier,
   type SoulMirrorInput,
-} from '../../src/lib/soulMirrorEngine';
+} from '../../edge/lib/soulMirrorEngine';
 
 export interface SoulMirrorContext {
   request: Request;
@@ -303,9 +303,9 @@ export async function onRequestPost({ request, env }: SoulMirrorContext): Promis
       ok: true,
       dossier,
       privacy: {
-        piiStored: false,
-        birthDatesReceived: false,
-        derivedArcanaOnly: true,
+        rawBirthDatesUsed: false,
+        namesUsed: false,
+        inputs: ['derivedArcana', 'tailKeys', 'lens', 'targetYear'],
       },
     },
     { status: 200, headers: NO_STORE_HEADERS },

@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import {
   BookOpen,
@@ -92,12 +92,14 @@ export function SoulMirrorSection({
     [mirrorInput],
   );
 
-  // Reset fetched dossier whenever the underlying pair geometry or selected lens changes.
-  useEffect(() => {
+  // Invalidate pending work before paint, even for A → B → A or unmount.
+  const requestId = useRef(0);
+  useLayoutEffect(() => {
     setDossier(null);
     setDossierStatus('idle');
     setActiveChapterIdx(0);
-  }, [mirrorInput]);
+    return () => { requestId.current += 1; };
+  }, [mirrorInput, readingReady]);
 
   const sharedCore = getArcana(compatChart.nodes.E.value);
   const displayedMirrorParagraph = dossier?.emotionalMirror ?? instantPreview.paragraph;
@@ -164,6 +166,8 @@ export function SoulMirrorSection({
 
   const handleComposeDossier = async () => {
     if (!readingReady || dossierStatus === 'loading') return;
+    const id = ++requestId.current;
+    let result: SoulMirrorDossier | undefined;
     playPlateReveal();
     setDossierStatus('loading');
     trackTelemetryEvent('soul_mirror_generate', {
@@ -185,19 +189,14 @@ export function SoulMirrorSection({
           ok?: boolean;
           dossier?: SoulMirrorDossier;
         };
-        if (payload?.ok && payload.dossier) {
-          setDossier(payload.dossier);
-          setDossierStatus('ready');
-          setActiveChapterIdx(1);
-          return;
-        }
+        if (payload?.ok) result = payload.dossier;
       }
     } catch {
       // Fall back cleanly to local deterministic dossier when offline or in static preview.
     }
 
-    const fallbackDossier = composeDeterministicSoulMirrorDossier(mirrorInput);
-    setDossier(fallbackDossier);
+    if (id !== requestId.current) return;
+    setDossier(result ?? composeDeterministicSoulMirrorDossier(mirrorInput));
     setDossierStatus('ready');
     setActiveChapterIdx(1);
   };
@@ -224,9 +223,9 @@ export function SoulMirrorSection({
           </p>
         </div>
 
-        <span className="ap-soul-mirror-badge" aria-label="Zero PII derived Arcana synthesis">
+        <span className="ap-soul-mirror-badge">
           <ShieldCheck size={15} strokeWidth={1.9} aria-hidden="true" />
-          <span>Zero-PII Arcana Synthesis</span>
+          <span>Birth dates stay in your browser</span>
         </span>
       </div>
 
@@ -301,7 +300,7 @@ export function SoulMirrorSection({
           </article>
         </div>
 
-        {/* Right: Relationship Lens Switcher & Strict Zero-PII Ledger */}
+        {/* Relationship lens and data disclosure */}
         <aside className="ap-mirror-rail no-print" aria-label="Soul-Mirror lens and privacy controls">
           <div className="ap-mirror-rail-card">
             <h3 className="ap-mirror-rail-heading">Calibrate the Relationship Lens</h3>
@@ -360,11 +359,11 @@ export function SoulMirrorSection({
               aria-hidden="true"
             />
             <div>
-              <strong>Strict Zero-PII Privacy Pledge</strong>
+              <strong>What you share when you compose</strong>
               <p>
-                Raw birth dates and personal names never leave this browser. Even when you compose
-                the 5-chapter Soul-Mirror dossier, only derived Arcana integers (1 to 22) travel to
-                the atelier endpoint and nothing is stored.
+                The preview runs in your browser. To compose a dossier, we send derived Arcana numbers,
+                tail codes, your relationship lens and target year to ArcanaPair, not names or birth dates.
+                If enabled, an AI provider also processes these details.
               </p>
             </div>
           </div>
