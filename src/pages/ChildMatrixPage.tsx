@@ -386,11 +386,16 @@ export function ChildMatrixPage({
 
         {/* Family & Circle 5-Chart Pass CTA */}
         <section className="ap-family-pass-strip" aria-label="Family and Circle Pass offer">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', maxWidth: '62ch' }}>
-            <span className="ap-vertex-chip" style={{ width: 'fit-content', color: 'var(--gold-bright)' }}>
-              <Gift size={12} />
-              Family &amp; Circle 5-Chart Pass — Up to 5 charts in your local Vault
-            </span>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', maxWidth: '62ch', minWidth: 0 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem' }}>
+              <span className="ap-vertex-chip" style={{ borderColor: 'rgba(217, 179, 114, 0.48)', color: 'var(--gold-bright)' }}>
+                <Gift size={12} strokeWidth={1.8} />
+                5-Chart Pass
+              </span>
+              <span className="ap-edition-value-note">
+                Up to 5 charts in your local Vault
+              </span>
+            </div>
             <h3 style={{ fontSize: '1.46rem', color: 'var(--ivory)' }}>
               Print Keepsake Folios for the Whole Household ($29.99)
             </h3>
