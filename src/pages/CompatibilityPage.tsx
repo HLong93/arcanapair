@@ -29,6 +29,7 @@ import { MonographDossierPreview } from '../components/MonographDossierPreview';
 import { HarmonicFusionViz, type HarmonicLens } from '../components/HarmonicFusionViz';
 import { CoupleConversationDeck } from '../components/CoupleConversationDeck';
 import { WaxSealSvg } from '../components/WaxSealSvg';
+import { SoulMirrorSection } from '../components/SoulMirrorSection';
 import { EmailSummaryCard } from '../components/EmailSummaryCard';
 import { PrintButton } from '../components/Print';
 import type { AppRoute } from '../components/Header';
@@ -453,6 +454,27 @@ export function CompatibilityPage({
             </div>
           </div>
         </section>
+
+        {/* Personalized Soul-Mirror Editorial Synthesis (Free Emotional Mirror + Zero-PII 5-Chapter Dossier) */}
+        <SoulMirrorSection
+          chartA={chartA}
+          chartB={chartB}
+          compatChart={compatChart}
+          sharedArcanaNumbers={pairDossier.sharedArcana.map((item) => item.arcana)}
+          targetYear={targetYear}
+          readingReady={readingReady}
+          unlockedCouples={billing.access.includes('couples') || billing.access.includes('family')}
+          onUnlockCouples={() => {
+            onOpenCheckout('couples', compatChart.label, {
+              dateA,
+              dateB,
+              view: 'couples',
+              confirmedA,
+              confirmedB,
+            });
+          }}
+          onOpenSample={() => onNavigate('/sample-report')}
+        />
 
         {/* 5-Chapter Cross-Synthesized Pair Dossier */}
         <section className={readingReady ? undefined : 'no-print'} aria-labelledby="pair-dossier-heading" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>

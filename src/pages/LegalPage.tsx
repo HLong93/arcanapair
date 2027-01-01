@@ -109,6 +109,9 @@ export function LegalPage() {
               <strong style={{ color: 'var(--ivory)' }}>No server storage of birth dates.</strong> All 39-node Rule v1.1 calculations, arithmetic traces, SVG exports, and PNG poster renders execute directly inside your browser. ArcanaPair does not transmit or save raw birth dates on a remote server or database.
             </p>
             <p style={{ marginTop: '0.6rem', color: 'var(--ivory-muted)' }}>
+              <strong style={{ color: 'var(--ivory)' }}>Optional Soul-Mirror dossier.</strong> The free preview runs locally. When you compose a dossier, ArcanaPair receives derived Arcana numbers and tail codes, the relationship lens and target year. We do not include names or raw birth dates in this request. If configured, an external AI provider processes these details to write the report. Our endpoint temporarily counts requests by IP address in memory to limit traffic.
+            </p>
+            <p style={{ marginTop: '0.6rem', color: 'var(--ivory-muted)' }}>
               <strong style={{ color: 'var(--ivory)' }}>Saved Charts Local Vault &amp; Clear-All rights.</strong> Charts you choose to save are stored exclusively inside your own browser&apos;s <code>localStorage</code> under key <code>arcanapair_vault_v1</code> (up to 50 records), alongside optional 21-day workbook checkmarks. You may export a JSON backup or delete individual entries or Clear All records at any moment inside the Saved Charts Drawer, or by clearing browser site storage.
             </p>
             <p style={{ marginTop: '0.6rem', color: 'var(--ivory-muted)' }}>
@@ -129,8 +132,8 @@ export function LegalPage() {
             </p>
             <ul style={{ marginTop: '0.6rem', paddingLeft: '1.25rem', color: 'var(--ivory-muted)', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
               <li><strong style={{ color: 'var(--ivory)' }}>Personal Folio — $9.99 one-time:</strong> Complete 12-chapter personal monograph &amp; printable A4 PDF.</li>
-              <li><strong style={{ color: 'var(--ivory)' }}>Couples Edition — $19.99 one-time (Save $9.98):</strong> Both Personal Folios plus merged Compatibility Monograph &amp; repair scripts.</li>
-              <li><strong style={{ color: 'var(--ivory)' }}>Family &amp; Circle 5-Chart Pass — $29.99 one-time (Save $19.96):</strong> Personal, Couples, and Child Matrix Folios for up to 5 charts in your local Vault plus a printable Gift Keepsake Certificate.</li>
+              <li><strong style={{ color: 'var(--ivory)' }}>Couples Edition — $19.99 one-time:</strong> Includes 2 Personal Folios + Shared Reading, merged Compatibility Monograph &amp; repair scripts.</li>
+              <li><strong style={{ color: 'var(--ivory)' }}>Family &amp; Circle 5-Chart Pass — $29.99 one-time:</strong> Personal, Couples, and Child Matrix Folios for up to 5 charts in your local Vault plus a printable Gift Keepsake Certificate.</li>
             </ul>
             <p style={{ marginTop: '0.6rem', color: 'var(--ivory-muted)' }}>
               You agree not to scrape, resell, or redistribute our original monograph prose as a competing commercial product. If these rules are broken, we may suspend access to the affected reports or revoke the permission to reuse them. Contact support to request a review. This does not limit statutory consumer rights. Because ArcanaPair runs deterministically under Rule v1.1, repeating the same inputs always produces the exact same numeric result.

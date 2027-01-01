@@ -16,12 +16,15 @@ const primaryTypes = new Map([
   ['/fr/', 'WebPage'], ['/ja/', 'WebPage'], ['/pt/', 'WebPage'],
   ['/2027-forecast/', 'SoftwareApplication'], ['/compatibility', 'WebApplication'],
   ['/vs-costar/', 'Article'], ['/for-couples/', 'WebPage'], ['/help/', 'WebPage'],
-  ['/karmic-tail', 'SoftwareApplication'], ['/child-matrix', 'WebApplication'],
+  ['/karmic-tail', 'SoftwareApplication'],
+  ['/destiny-matrix-money-line-calculator/', 'WebApplication'],
+  ['/child-matrix', 'WebApplication'],
   ['/arcana', 'CollectionPage'], ['/sample-report', 'CreativeWork'],
   ['/methodology', 'TechArticle'], ['/legal', 'WebPage'],
   ...Array.from({ length: 22 }, (_, i) => [`/arcana/${i + 1}`, 'Article']),
 ]);
 const routes = new Set(primaryTypes.keys());
+const navigation = new Map();
 const headings = new Set();
 const titles = new Set();
 const descriptions = new Set();
@@ -121,10 +124,13 @@ function checkPage(path, doc) {
   assert.equal(primary.length, 1, `Expected one ${primaryTypes.get(path)}`);
   assert.equal(primary[0].mainEntityOfPage ?? primary[0].url, canonical, 'Missing self-referencing JSON-LD');
   if (path === '/vs-costar/') checkComparison(doc, schemas, heading, primary[0]);
+  const destinations = new Set();
+  navigation.set(path, destinations);
   for (const link of doc.querySelectorAll('a[href]')) {
     const target = new URL(link.getAttribute('href'), canonical);
     if (target.origin === origin && target.pathname !== '/api/pay/account' && target.pathname !== '/widgets/daily-arcana') {
       assert.ok(routes.has(target.pathname), `Unknown internal link: ${target.pathname}`);
+      if (!target.search && !link.closest('[hidden], [aria-hidden="true"]')) destinations.add(target.pathname);
     }
   }
 }
@@ -139,10 +145,13 @@ for (const bot of bots) {
     assert.equal(robots.isAllowed(origin + path, bot), false, `Missing ${bot} exclusion: ${path}`);
   }
 }
-const llms = await request('/llms.txt', 200, 'text/plain');
+const llmsResponse = await fetchLocal('/llms.txt', 200, 'text/plain');
+assert.match(llmsResponse.headers.get('content-type') ?? '', /^text\/plain;\s*charset=utf-8$/i);
+assert.doesNotMatch(llmsResponse.headers.get('x-robots-tag') ?? '', /\b(noindex|none)\b/i);
+const llms = new TextDecoder('utf-8', { fatal: true }).decode(await llmsResponse.arrayBuffer());
 assert.match(llms, /^# ArcanaPair\s/);
 const links = [...llms.matchAll(/\]\(([^)]+)\)/g)].map(match => match[1]);
-for (const path of ['/compatibility', '/vs-costar/', '/methodology', '/legal']) {
+for (const path of routes) {
   assert.ok(links.includes(origin + path), `Missing llms.txt link: ${path}`);
 }
 for (const link of links) {
@@ -172,6 +181,16 @@ for (const path of routes) {
     throw error;
   } finally {
     window.close();
+  }
+}
+for (const hub of ['/', '/compatibility']) {
+  const reachable = new Set([hub, ...navigation.get(hub)]);
+  for (const next of navigation.get(hub)) {
+    for (const target of navigation.get(next)) reachable.add(target);
+  }
+  for (const path of routes) {
+    assert.ok(path === hub || navigation.get(path).has(hub), `${path}: missing link to ${hub}`);
+    assert.ok(reachable.has(path), `${path}: more than two clicks from ${hub}`);
   }
 }
 const missing = `/seo-missing-${randomUUID()}`;

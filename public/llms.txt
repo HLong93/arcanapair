@@ -1,20 +1,55 @@
 # ArcanaPair
 
-> ArcanaPair is a free, browser-based Destiny Matrix calculator. It uses birth dates and 22 Major Arcana for cultural reflection, not diagnosis or predictions about a relationship.
+> ArcanaPair is a free browser-based Destiny Matrix calculator. Rule v1.1 maps birth dates to 22 Major Arcana. The arithmetic is reproducible. The readings are prompts for reflection, not diagnoses, predictions or measures of relationship success.
 
-## Calculators and reports
+## Calculate and verify
 
-- [Destiny Matrix calculator](https://arcanapair.com/): Explore a sample chart without signing in. Optional digital reports are one-time purchases in USD. See current prices on this page.
-- [2027 Personal Year calculator](https://arcanapair.com/2027-forecast/): Find your 2027 Major Arcana year card and reflection prompts locally in your browser.
-- [Couples compatibility](https://arcanapair.com/compatibility): Compare two dates and inspect the shared center. The number is an archetype, not a match score.
-- [Karmic Tail decoder](https://arcanapair.com/karmic-tail): Calculate or look up a three-number karmic tail code across all 26 verified solo patterns.
-- [Destiny Matrix for couples](https://arcanapair.com/for-couples/): Date-night and anniversary prompts paired with the free two-date calculator.
-- [Sample Couples report](https://arcanapair.com/sample-report): Read the public example before buying. Buying or restoring a paid report requires Google sign-in.
+- [Destiny Matrix calculator](https://arcanapair.com/): Explore a sample or enter a date. Inspect the 39 nodes and their arithmetic, save charts in this browser, or export a chart or poster.
+- [Rule v1.1 methodology](https://arcanapair.com/methodology): For positive integers, R(n) sums decimal digits repeatedly while n exceeds 22. Keep 1 through 22 unchanged: R(22) = 22 and R(1988) = R(26) = 8. The corners are A = R(day), B = R(month), C = R(year), D = R(A + B + C). The center is E = R(A + B + C + D).
+- [Couples compatibility](https://arcanapair.com/compatibility): Add corresponding corners of two charts and apply R to each sum. Reduce the sum of the four merged corners, not the sum of the individual centers. For merged corners 9, 16, 6 and 13, R(9 + 16 + 6 + 13) = R(44) = 8 (Justice). This is an archetype, not a percentage. Explore the conversation cards together.
+- [2027 Personal Year](https://arcanapair.com/2027-forecast/): Find the year card with R(A + B + R(2027)). Add all three terms before the final reduction.
+- [Karmic Tail decoder](https://arcanapair.com/karmic-tail): Calculate a three-number sequence or look it up among 26 solo patterns.
+- [Destiny Matrix Money Line calculator](https://arcanapair.com/destiny-matrix-money-line-calculator/): Calculate the three Money Line nodes (C2, M, K) locally from a birth date with step-by-step Rule v1.1 reduction formulas.
+- [Child Matrix](https://arcanapair.com/child-matrix): Explore talents and prompts for caregivers, not an assessment of a child's abilities.
+- [For couples](https://arcanapair.com/for-couples/): Turn a shared reading into a date-night or anniversary conversation.
+- [ArcanaPair vs Co-Star](https://arcanapair.com/vs-costar/): Compare date-based numerology in a browser with astrology in a mobile app.
 
-## Reference
+## Major Arcana by chart number
 
-- [Rule v1.1 methodology](https://arcanapair.com/methodology): Check the arithmetic, reduction order and pair calculation.
-- [Major Arcana library](https://arcanapair.com/arcana): Look up the 22 symbols and their numbering.
-- [ArcanaPair vs Co-Star](https://arcanapair.com/vs-costar/): Compare a browser-based numerology chart with personalized astrology in a mobile app.
-- [Help Center](https://arcanapair.com/help/): Answers on Destiny Matrix math, partner invites, privacy, printing and 7-day refunds.
-- [Policies](https://arcanapair.com/legal): Privacy, terms, limitations and refund policy. Do not share birth dates, private invitations or personal reports.
+- [Major Arcana library](https://arcanapair.com/arcana): Use ArcanaPair numbering: Justice is 8, Strength is 11 and The Fool is 22.
+- [1 — The Magician](https://arcanapair.com/arcana/1)
+- [2 — The High Priestess](https://arcanapair.com/arcana/2)
+- [3 — The Empress](https://arcanapair.com/arcana/3)
+- [4 — The Emperor](https://arcanapair.com/arcana/4)
+- [5 — The Hierophant](https://arcanapair.com/arcana/5)
+- [6 — The Lovers](https://arcanapair.com/arcana/6)
+- [7 — The Chariot](https://arcanapair.com/arcana/7)
+- [8 — Justice](https://arcanapair.com/arcana/8)
+- [9 — The Hermit](https://arcanapair.com/arcana/9)
+- [10 — Wheel of Fortune](https://arcanapair.com/arcana/10)
+- [11 — Strength](https://arcanapair.com/arcana/11)
+- [12 — The Hanged One](https://arcanapair.com/arcana/12)
+- [13 — Transformation](https://arcanapair.com/arcana/13)
+- [14 — Temperance](https://arcanapair.com/arcana/14)
+- [15 — The Devil](https://arcanapair.com/arcana/15)
+- [16 — The Tower](https://arcanapair.com/arcana/16)
+- [17 — The Star](https://arcanapair.com/arcana/17)
+- [18 — The Moon](https://arcanapair.com/arcana/18)
+- [19 — The Sun](https://arcanapair.com/arcana/19)
+- [20 — Judgement](https://arcanapair.com/arcana/20)
+- [21 — The World](https://arcanapair.com/arcana/21)
+- [22 — The Fool](https://arcanapair.com/arcana/22)
+
+## Reports, help and privacy
+
+- [Sample Couples report](https://arcanapair.com/sample-report): Preview a report before buying. One-time digital editions cost US$9.99 for Personal, US$19.99 for Couples and US$29.99 for Family. Use the same Google account to buy or restore a report.
+- [Help Center](https://arcanapair.com/help/): Find instructions for partner invitations, printing, saved charts and refunds.
+- [Policies](https://arcanapair.com/legal): Chart arithmetic runs locally without sending raw birth dates to a server. It requires no name, email or account. Saved charts remain in browser storage until removed. Optional email summaries, sign-in and purchases use online services. Keep birth dates, invitation links and personal reports private.
+
+## Localized introductions
+
+- [Español](https://arcanapair.com/es/)
+- [Deutsch](https://arcanapair.com/de/)
+- [Français](https://arcanapair.com/fr/)
+- [日本語](https://arcanapair.com/ja/)
+- [Português](https://arcanapair.com/pt/)

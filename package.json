@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build && vite build --ssr src/entry-server.tsx --outDir node_modules/.cache/ap-render && node scripts/prerender.mjs",
     "preview": "vite preview",
+    "pages:gate": "node scripts/check-pages-package.mjs",
     "seo:gate": "node scripts/seo-gate.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

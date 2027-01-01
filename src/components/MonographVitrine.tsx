@@ -296,13 +296,8 @@ export function MonographVitrine({
                 <div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.45rem', marginBottom: '0.2rem' }}>
                     <span className="ap-edition-badge-crimson">
-                      {SKU_CATALOG.couples.badge ?? 'Most Chosen by Pairs'}
+                      {SKU_CATALOG.couples.badge ?? 'Recommended for Couples'}
                     </span>
-                    {SKU_CATALOG.couples.savingsLabel && (
-                      <span className="ap-edition-badge-save">
-                        {SKU_CATALOG.couples.savingsLabel}
-                      </span>
-                    )}
                   </div>
                   <span
                     className="font-display"
@@ -322,12 +317,12 @@ export function MonographVitrine({
                   <strong className="ap-edition-price" style={{ color: 'var(--gold-bright)' }}>
                     {SKU_CATALOG.couples.formattedPrice}
                   </strong>
-                  {SKU_CATALOG.couples.anchorPriceUsd && (
-                    <span className="ap-price-anchor tabular">
-                      ${SKU_CATALOG.couples.anchorPriceUsd.toFixed(2)}
-                    </span>
-                  )}
                 </div>
+                {SKU_CATALOG.couples.valueNote && (
+                  <span className="ap-edition-value-note">
+                    {SKU_CATALOG.couples.valueNote}
+                  </span>
+                )}
                 <span style={{ fontSize: '0.84rem', color: 'var(--ivory-muted)' }}>
                   {SKU_CATALOG.couples.billingNote}
                 </span>
@@ -368,14 +363,14 @@ export function MonographVitrine({
         {/* Compact Horizontal 3rd Collector Strip: Family & Circle 5-Chart Pass */}
         <article className="ap-family-pass-strip" aria-label="Family and Circle 5-Chart Pass">
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', maxWidth: '64ch' }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.45rem' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem' }}>
               <span className="ap-vertex-chip" style={{ borderColor: 'rgba(217, 179, 114, 0.48)', color: 'var(--gold-bright)' }}>
                 <Gift size={12} strokeWidth={1.8} />
                 {SKU_CATALOG.family.badge ?? '5-Chart Pass'}
               </span>
-              {SKU_CATALOG.family.savingsLabel && (
-                <span className="ap-edition-badge-save">
-                  {SKU_CATALOG.family.savingsLabel}
+              {SKU_CATALOG.family.valueNote && (
+                <span className="ap-edition-value-note">
+                  {SKU_CATALOG.family.valueNote}
                 </span>
               )}
             </div>
@@ -393,11 +388,6 @@ export function MonographVitrine({
               <strong className="ap-edition-price tabular" style={{ fontSize: '2rem', color: 'var(--gold-bright)' }}>
                 {SKU_CATALOG.family.formattedPrice}
               </strong>
-              {SKU_CATALOG.family.anchorPriceUsd && (
-                <span className="ap-price-anchor tabular">
-                  ${SKU_CATALOG.family.anchorPriceUsd.toFixed(2)}
-                </span>
-              )}
             </div>
             <button
               type="button"

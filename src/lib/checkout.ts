@@ -8,8 +8,7 @@ export interface SkuDefinition {
   title: string;
   priceUsd: number;
   formattedPrice: string;
-  anchorPriceUsd?: number;
-  savingsLabel?: string;
+  valueNote?: string;
   badge?: string;
   billingNote: string;
   summary: string;
@@ -58,9 +57,8 @@ export const SKU_CATALOG: Record<CheckoutSku, SkuDefinition> = {
     title: 'Couples Edition',
     priceUsd: 19.99,
     formattedPrice: '$19.99',
-    anchorPriceUsd: 29.97,
-    savingsLabel: 'Save $9.98',
-    badge: 'Most Chosen by Pairs',
+    valueNote: 'Includes 2 Personal Folios + Shared Reading',
+    badge: 'Recommended for Couples',
     billingNote: 'One-time purchase — never auto-renews, 7-day refund policy',
     summary:
       'Everything in both Personal Folios plus the shared compatibility matrix, 5 deep synastry chapters, verbatim repair scripts, and archival poster kit.',
@@ -77,8 +75,7 @@ export const SKU_CATALOG: Record<CheckoutSku, SkuDefinition> = {
     title: 'Family & Circle Pass',
     priceUsd: 29.99,
     formattedPrice: '$29.99',
-    anchorPriceUsd: 49.95,
-    savingsLabel: 'Save $19.96',
+    valueNote: 'Up to 5 charts in your local Vault',
     badge: '5-Chart Pass',
     billingNote: 'One-time purchase — never auto-renews, 7-day refund policy',
     summary:

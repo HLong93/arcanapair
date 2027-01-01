@@ -4101,23 +4101,13 @@ button.ap-eq-pill:hover {
   font-weight: 600;
 }
 
-.ap-edition-badge-save {
+.ap-edition-value-note {
   display: inline-flex;
   align-items: center;
-  padding: 0.18rem 0.62rem;
-  border-radius: 999px;
-  background: rgba(106, 194, 168, 0.16);
-  border: 1px solid rgba(106, 194, 168, 0.44);
   color: #a6ecd8;
-  font-size: 0.74rem;
+  font-size: 0.84rem;
   font-weight: 600;
-}
-
-.ap-price-anchor {
-  font-family: var(--font-display);
-  font-size: 1.25rem;
-  color: var(--ivory-subtle);
-  text-decoration: line-through;
+  line-height: 1.4;
 }
 
 .ap-family-pass-strip {

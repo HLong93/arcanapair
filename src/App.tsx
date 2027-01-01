@@ -42,6 +42,9 @@ const CostarComparisonPage = lazy(() =>
 const KarmicTailPage = lazy(() =>
   import('./pages/KarmicTailPage').then((m) => ({ default: m.KarmicTailPage }))
 );
+const MoneyLinePage = lazy(() =>
+  import('./pages/MoneyLinePage').then((m) => ({ default: m.MoneyLinePage }))
+);
 const ChildMatrixPage = lazy(() =>
   import('./pages/ChildMatrixPage').then((m) => ({ default: m.ChildMatrixPage }))
 );
@@ -420,6 +423,14 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
               <KarmicTailPage
                 onInspectNode={handleInspectNode}
                 onOpenPoster={handleOpenPoster}
+              />
+            )}
+
+            {route === '/destiny-matrix-money-line-calculator/' && (
+              <MoneyLinePage
+                onNavigate={navigate}
+                onInspectNode={handleInspectNode}
+                onOpenCheckout={openEdition}
               />
             )}
 
