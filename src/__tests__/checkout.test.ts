@@ -46,29 +46,67 @@ describe('checkout abstraction & privacy-safe analytics', () => {
     vi.unstubAllGlobals();
   });
 
-  it('defines clear Personal, Couples, and Family SKUs with transparent value anchoring', () => {
+  it('defines clear Personal, Couples, and Family SKUs with transparent bundle value copy and no fake anchor pricing', () => {
     expect(SKU_CATALOG.personal.formattedPrice).toBe('$9.99');
     expect(SKU_CATALOG.personal.priceUsd).toBe(9.99);
 
     expect(SKU_CATALOG.couples.formattedPrice).toBe('$19.99');
     expect(SKU_CATALOG.couples.priceUsd).toBe(19.99);
-    expect(SKU_CATALOG.couples.anchorPriceUsd).toBe(29.97);
-    expect(SKU_CATALOG.couples.savingsLabel).toBe('Save $9.98');
-    expect(SKU_CATALOG.couples.badge).toBe('Most Chosen by Pairs');
+    expect(SKU_CATALOG.couples.badge).toBe('Recommended for Couples');
+    expect(SKU_CATALOG.couples.valueNote).toBe('Includes 2 Personal Folios + Shared Reading');
 
     expect(SKU_CATALOG.family.formattedPrice).toBe('$29.99');
     expect(SKU_CATALOG.family.priceUsd).toBe(29.99);
-    expect(SKU_CATALOG.family.anchorPriceUsd).toBe(49.95);
-    expect(SKU_CATALOG.family.savingsLabel).toBe('Save $19.96');
     expect(SKU_CATALOG.family.badge).toBe('5-Chart Pass');
+    expect(SKU_CATALOG.family.valueNote).toBe('Up to 5 charts in your local Vault');
 
-    // Guard HLO-662 P1: SKU copy must not contradict pre-payment Google sign-in.
+    // Guard APP-03 & HLO-662: no unsubstantiated strikethrough anchors, savings claims, or sales-rank claims.
     for (const def of Object.values(SKU_CATALOG)) {
-      const joined = [def.summary, def.billingNote, ...def.includes].join(' ').toLowerCase();
-      expect(joined).not.toContain('zero login wall');
-      expect(joined).not.toContain('no login wall');
+      const record = def as unknown as Record<string, unknown>;
+      expect(record.anchorPriceUsd).toBeUndefined();
+      expect(record.savingsLabel).toBeUndefined();
+
+      const joined = [def.badge ?? '', def.valueNote ?? '', def.summary, def.billingNote, ...def.includes].join(' ');
+      expect(joined).not.toMatch(/\$29\.97|\$49\.95|Save\s+\$9\.98|Save\s+\$19\.96|Most Chosen by Pairs/i);
+      expect(joined.toLowerCase()).not.toContain('zero login wall');
+      expect(joined.toLowerCase()).not.toContain('no login wall');
     }
     expect(SKU_CATALOG.family.includes[4]).toContain('local browser print-to-PDF after unlock');
+  });
+
+  it('contains zero unsubstantiated anchor prices or sales-rank badges across runtime source files', () => {
+    const runtimeFiles = import.meta.glob<string>(
+      [
+        '../components/**/*.{ts,tsx}',
+        '../pages/**/*.{ts,tsx}',
+        '../lib/**/*.{ts,tsx}',
+        '../i18n/**/*.{ts,tsx}',
+        '../data/**/*.{ts,tsx}',
+      ],
+      { query: '?raw', import: 'default', eager: true },
+    );
+
+    expect(Object.keys(runtimeFiles).length).toBeGreaterThanOrEqual(20);
+
+    const forbidden = [
+      /\$29\.97/,
+      /\$49\.95/,
+      /\$19\.98/,
+      /Save\s+\$9\.98/i,
+      /Save\s+\$19\.96/i,
+      /Most\s+Chosen\s+by\s+Pairs/i,
+      /\banchorPriceUsd\b/,
+      /\bsavingsLabel\b/,
+    ];
+    const hits: string[] = [];
+    for (const [file, content] of Object.entries(runtimeFiles)) {
+      for (const pattern of forbidden) {
+        if (pattern.test(content)) {
+          hits.push(`${file} matched ${pattern}`);
+        }
+      }
+    }
+    expect(hits).toEqual([]);
   });
 
   it('keeps Tab and Shift+Tab in Couples checkout instead of activating the background Family offer', () => {

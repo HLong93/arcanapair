@@ -389,7 +389,7 @@ export function ChildMatrixPage({
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', maxWidth: '62ch' }}>
             <span className="ap-vertex-chip" style={{ width: 'fit-content', color: 'var(--gold-bright)' }}>
               <Gift size={12} />
-              Family &amp; Circle 5-Chart Pass — Save $19.96
+              Family &amp; Circle 5-Chart Pass — Up to 5 charts in your local Vault
             </span>
             <h3 style={{ fontSize: '1.46rem', color: 'var(--ivory)' }}>
               Print Keepsake Folios for the Whole Household ($29.99)

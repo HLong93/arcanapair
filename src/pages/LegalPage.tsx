@@ -132,8 +132,8 @@ export function LegalPage() {
             </p>
             <ul style={{ marginTop: '0.6rem', paddingLeft: '1.25rem', color: 'var(--ivory-muted)', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
               <li><strong style={{ color: 'var(--ivory)' }}>Personal Folio — $9.99 one-time:</strong> Complete 12-chapter personal monograph &amp; printable A4 PDF.</li>
-              <li><strong style={{ color: 'var(--ivory)' }}>Couples Edition — $19.99 one-time (Save $9.98):</strong> Both Personal Folios plus merged Compatibility Monograph &amp; repair scripts.</li>
-              <li><strong style={{ color: 'var(--ivory)' }}>Family &amp; Circle 5-Chart Pass — $29.99 one-time (Save $19.96):</strong> Personal, Couples, and Child Matrix Folios for up to 5 charts in your local Vault plus a printable Gift Keepsake Certificate.</li>
+              <li><strong style={{ color: 'var(--ivory)' }}>Couples Edition — $19.99 one-time:</strong> Includes 2 Personal Folios + Shared Reading, merged Compatibility Monograph &amp; repair scripts.</li>
+              <li><strong style={{ color: 'var(--ivory)' }}>Family &amp; Circle 5-Chart Pass — $29.99 one-time:</strong> Personal, Couples, and Child Matrix Folios for up to 5 charts in your local Vault plus a printable Gift Keepsake Certificate.</li>
             </ul>
             <p style={{ marginTop: '0.6rem', color: 'var(--ivory-muted)' }}>
               You agree not to scrape, resell, or redistribute our original monograph prose as a competing commercial product. If these rules are broken, we may suspend access to the affected reports or revoke the permission to reuse them. Contact support to request a review. This does not limit statutory consumer rights. Because ArcanaPair runs deterministically under Rule v1.1, repeating the same inputs always produces the exact same numeric result.
