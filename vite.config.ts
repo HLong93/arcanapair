@@ -78,15 +78,15 @@ export default defineConfig({
             return 'chunk-arcana-art';
           }
 
-          if (normalized.includes('/src/data/arcana')) {
+          if (normalized.includes('/edge/data/arcana')) {
             return 'chunk-data-arcana';
           }
 
-          if (normalized.includes('/src/data/karmicTails')) {
+          if (normalized.includes('/edge/data/karmicTails')) {
             return 'chunk-data-karmic';
           }
 
-          if (normalized.includes('/src/data/compatibility')) {
+          if (normalized.includes('/edge/data/compatibility')) {
             return 'chunk-data-compat';
           }
 
