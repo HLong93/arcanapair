@@ -113,7 +113,18 @@ const TOUR_STOP_IDS: readonly OrreryZone[] = ['core', 'karmic', 'love_money', 't
 
 const DEFAULT_SOLO: DateFields = { name: '', day: '14', month: '7', year: '1988' };
 const DEFAULT_PARTNER_B: DateFields = { name: 'Partner B', day: '22', month: '11', year: '1991' };
-const CURRENT_REFERENCE_YEAR = 2026;
+// The paid dossier contains this year and the following year, independent of the free selector.
+const DOSSIER_START_YEAR = 2026;
+const SAMPLE_SUBTITLE = 'This chart uses a sample date. Enter yours to see your center number and how it’s calculated, free. Use it as a journal prompt.';
+
+function focusBirthDate() {
+  const mobile = window.matchMedia?.('(max-width: 768px)').matches;
+  const input = document.querySelector<HTMLInputElement>(
+    mobile ? '.ap-mobile-casting-bar .ap-smart-num.is-day' : '.ap-command-dock .ap-dock-num-input.is-day'
+  );
+  input?.focus({ preventScroll: true });
+  input?.scrollIntoView({ block: 'center' });
+}
 
 type SpreadKey = 'karmic' | 'talents' | 'bridge';
 
@@ -545,16 +556,17 @@ export function HomePage({
     return floored >= 0 && floored <= 80 ? floored : null;
   }, [exactAge]);
 
-  const personalYear2026 = useMemo(
-    () => computePersonalYear(displayedChart, CURRENT_REFERENCE_YEAR, activeBirthDate),
-    [displayedChart, activeBirthDate]
+  const [selectedForecastYear, setSelectedForecastYear] = useState(2027);
+  const personalYear = useMemo(
+    () => computePersonalYear(displayedChart, selectedForecastYear, activeBirthDate),
+    [displayedChart, selectedForecastYear, activeBirthDate]
   );
 
   const personalDossier = useMemo(
     () =>
       synthesizePersonalDossier(displayedChart, {
         birthDate: activeBirthDate,
-        targetYear: CURRENT_REFERENCE_YEAR,
+        targetYear: DOSSIER_START_YEAR,
       }),
     [displayedChart, activeBirthDate]
   );
@@ -842,7 +854,7 @@ export function HomePage({
   };
 
   const coreEntry = getArcana(displayedChart.nodes.E.value);
-  const py2026Entry = getArcana(personalYear2026.personalYearArcana);
+  const yearEntry = getArcana(personalYear.personalYearArcana);
   const karmicEntry = describeKarmicTail(
     displayedChart.karmicTail.inner,
     displayedChart.karmicTail.middle,
@@ -1140,6 +1152,16 @@ export function HomePage({
   const printingReport = hasReportAccess && showUnlockedReport && canPrint;
   const includesExample = !activeInvite && (!hasEditedA || (mode === 'pair' && !confirmedB));
 
+  const isDefaultPreview = mode === 'solo' && !hasEditedA && !activeInvite;
+  const sampleNotice = isDefaultPreview && (
+    <div className="no-print" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem 1rem', marginBottom: '0.8rem' }}>
+      <span className="ap-act-eyebrow" style={{ margin: 0 }}>Sample chart</span>
+      <button type="button" className="ap-btn ap-btn-brass ap-btn-sm" style={{ minHeight: 44 }} onClick={focusBirthDate}>
+        Enter my birth date
+      </button>
+    </div>
+  );
+
   const heroSubtitleLine = isAwaitingUnseal
     ? 'Rule v1.1 — Awaiting Partner B'
     : compatChartFromInvite
@@ -1351,7 +1373,7 @@ export function HomePage({
           </div>
         )}
 
-        {/* Museum Placard H1 + Inline Naming + Save to Vault + 2026 Personal Year Badge */}
+        {/* Museum Placard H1 + Inline Naming + Save to Vault + Personal Year Badge */}
         <div className="ap-hero-placard">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
             {editingPlacardName && mode === 'solo' && !isAwaitingUnseal ? (
@@ -1396,10 +1418,12 @@ export function HomePage({
             )}
           </div>
 
-          <span className="ap-hero-subcaption tabular">{heroSubtitleLine}</span>
-          {mode === 'solo' && !isAwaitingUnseal && (
-            <p className="ap-date-hint">Edit the sample birth date to calculate your own chart.</p>
-          )}
+          <span
+            className="ap-hero-subcaption tabular"
+            style={isDefaultPreview ? { maxWidth: '56ch', fontSize: '0.9rem', lineHeight: 1.45, letterSpacing: 'normal', color: 'var(--ivory-muted)' } : undefined}
+          >
+            {isDefaultPreview ? SAMPLE_SUBTITLE : heroSubtitleLine}
+          </span>
 
           {!isAwaitingUnseal && (
             <div className="ap-hero-placard-actions no-print">
@@ -1435,7 +1459,7 @@ export function HomePage({
               >
                 <Calendar size={13} strokeWidth={1.8} />
                 <span className="tabular">
-                  2026 Personal Year: {py2026Entry.roman} {py2026Entry.title}
+                  {selectedForecastYear} Personal Year: {yearEntry.roman} {yearEntry.title}
                 </span>
               </button>
             </div>
@@ -1819,7 +1843,7 @@ export function HomePage({
           vaultCount={vaultCount}
           showReset={hasEditedA || mode === 'pair'}
           onReset={handleResetSolo}
-          isDefaultPreview={!hasEditedA && mode === 'solo' && !activeInvite}
+          isDefaultPreview={isDefaultPreview}
           tourActive={tourActive}
           onToggleTour={handleToggleTour}
           inviteLockedName={compatChartFromInvite ? activeInvite?.name ?? null : null}
@@ -2187,9 +2211,8 @@ export function HomePage({
 
             <div id="act-personal-year" style={{ marginTop: '2.4rem', scrollMarginTop: '84px' }}>
               <PersonalYearCard
-                chart={displayedChart}
-                birthDate={activeBirthDate}
-                defaultYear={CURRENT_REFERENCE_YEAR}
+                cycle={personalYear}
+                onYearChange={setSelectedForecastYear}
                 onInspectNode={(nid) => onInspectNode(displayedChart, nid)}
               />
             </div>
@@ -2276,8 +2299,8 @@ export function HomePage({
               })}
             </div>
           </aside>
-          {/* Compliant First-Party Email Summary Capture (Non-PII archetype highlights only) */}
           <div style={{ marginTop: '2.2rem' }}>
+            {sampleNotice}
             <EmailSummaryCard
               mode={displayedChart.kind === 'compatibility' ? 'pair' : 'solo'}
               coreArcana={displayedChart.nodes.E.value}
@@ -2309,7 +2332,8 @@ export function HomePage({
                 displayedChart.nodes.M.value,
                 displayedChart.nodes.K.value,
               ]}
-              personalYearArcana={personalYear2026.personalYearArcana}
+              forecastYear={selectedForecastYear}
+              personalYearArcana={personalYear.personalYearArcana}
               summaryNote={firstSentence(personalDossier.maskVsCore.headline)}
             />
           </div>
@@ -2322,6 +2346,7 @@ export function HomePage({
           ACT V — LIVE 12-CHAPTER MONOGRAPH VITRINE & COLLECTOR EDITIONS (LAZY)
           ================================================================ */}
       <div id="act-editions" style={{ scrollMarginTop: '78px' }}>
+        {isDefaultPreview && <div className="ap-editorial-shell no-print" style={{ paddingTop: '1.5rem' }}>{sampleNotice}</div>}
         <LazyActBoundary minHeight={820} label="Opening 12-Chapter Monograph Vitrine...">
           <MonographVitrine
             displayedChart={displayedChart}

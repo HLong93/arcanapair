@@ -113,7 +113,7 @@ describe('POST /api/email-report Cloudflare Pages Function', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('returns clean JSON when optional D1 and Resend bindings are absent', async () => {
+  it('reports unavailability when neither storage nor delivery is configured', async () => {
     const res = await onRequestPost({
       request: makePostRequest(
         {
@@ -125,8 +125,31 @@ describe('POST /api/email-report Cloudflare Pages Function', () => {
       ),
       env: {},
     });
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, delivered: false, saved: false });
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({
+      ok: false, delivered: false, saved: false, error: 'delivery_and_storage_unavailable',
+    });
+  });
+
+  it.each([
+    { saved: true, delivered: false },
+    { saved: false, delivered: true },
+    { saved: false, delivered: false },
+  ])('reports independent D1 and Resend outcomes: saved=$saved delivered=$delivered', async ({ saved, delivered }) => {
+    const { db } = makeDb();
+    if (!saved) vi.mocked(db.prepare).mockImplementation(() => { throw new Error('D1 unavailable'); });
+    const send = vi.fn(async () => new Response(null, { status: delivered ? 202 : 502 }));
+    vi.stubGlobal('fetch', send);
+    const res = await onRequestPost({
+      request: makePostRequest({ email: 'reader@example.com' }),
+      env: { DB: db, RESEND_API_KEY: 'mock' },
+    });
+    expect(send).toHaveBeenCalledOnce();
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
+    expect(res.status).toBe(saved || delivered ? 200 : 503);
+    expect(await res.json()).toEqual(saved || delivered
+      ? { ok: true, saved, delivered }
+      : { ok: false, saved, delivered, error: 'delivery_and_storage_unavailable' });
   });
 
   it('explicitly strips birthDate / dob keys, persists to D1 email_leads, and sends via Resend', async () => {
@@ -298,5 +321,7 @@ describe('EmailSummaryCard SSR rendering & opt-in compliance', () => {
     expect(html).toContain('name="website"');
     expect(html).toContain('Send me Destiny Matrix archetype notes &amp; updates (unsubscribe anytime)');
     expect(html).not.toMatch(/type="checkbox"[^>]*checked/);
+    expect(html).toContain('email address, archetype numbers, titles, and optional notes');
+    expect(html).toContain('Birth dates and names stay in your browser.');
   });
 });
