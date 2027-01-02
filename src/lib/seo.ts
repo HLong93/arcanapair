@@ -177,16 +177,18 @@ function englishSeo(path: string): RouteSeoMeta {
   switch (path) {
     case '/': {
       const canonical = `${SITE_ORIGIN}/`;
-      const title = 'ArcanaPair — Free Destiny Matrix Calculator & Compatibility Atelier';
+      const title = 'Free Destiny Matrix Calculator & Couples Chart | ArcanaPair';
       const description =
-        'Calculate your 39-node Destiny Matrix, 64-point 1.25-year age ring, 2026 / 2027 Personal Year, Karmic Tail, and privacy-first Couples Compatibility chart 100% locally in your browser.';
+        'Enter your birth date to map your Destiny Matrix, Karmic Tail, 2027 Personal Year, and couples chart in seconds. Free, private, browser-local, no sign-in.';
+      const ogDescription =
+        'Map your Destiny Matrix, Karmic Tail, 2027 Personal Year, and couples compatibility in your browser. Open math, zero sign-in, birth dates stay on your device.';
       return {
         path: '/',
         title,
         description,
         canonical,
-        ogTitle: 'ArcanaPair — Destiny Matrix & Compatibility Atelier',
-        ogDescription: description,
+        ogTitle: title,
+        ogDescription,
         ogImage: DEFAULT_OG_IMAGE,
         jsonLd: [
           buildWebAppSchema({
@@ -249,8 +251,8 @@ function englishSeo(path: string): RouteSeoMeta {
 
     case '/vs-costar/': {
       const canonical = `${SITE_ORIGIN}/vs-costar/`;
-      const title = `${comparisonHeadline}: Destiny Matrix or Astrology?`;
-      const description = 'Compare Co-Star’s astrology app with ArcanaPair’s free two-date Destiny Matrix. Try a sample pair without signing in and see what the one-time report adds.';
+      const title = `${comparisonHeadline}: Free Destiny Matrix vs Astrology App`;
+      const description = 'Compare Co-Star’s astrology app with ArcanaPair’s free browser Destiny Matrix. No app or birth time needed — try a sample pair and see what $19.99 adds.';
       const publisher = { '@type': 'Organization', name: SITE_NAME, url: SITE_ORIGIN };
       return {
         path: '/vs-costar/', title, description, canonical,
@@ -288,15 +290,15 @@ function englishSeo(path: string): RouteSeoMeta {
 
     case '/compatibility': {
       const canonical = `${SITE_ORIGIN}/compatibility`;
-      const title = 'Destiny Matrix Compatibility Calculator for Couples | ArcanaPair';
+      const title = 'Free Destiny Matrix Compatibility Calculator | ArcanaPair';
       const description =
-        'Compare two birth dates side-by-side or via wax-sealed invite to cast a merged Compatibility Matrix with union archetype, emotional safety cues, conflict repair scripts, and shared money rhythms.';
+        'Compare two birth dates for free — no birth time or account needed. See your shared Arcana, conversation cards, and private invite link in your browser.';
       return {
         path: '/compatibility',
         title,
         description,
         canonical,
-        ogTitle: 'Couples Destiny Matrix Compatibility Calculator | ArcanaPair',
+        ogTitle: title,
         ogDescription: description,
         ogImage: DEFAULT_OG_IMAGE,
         jsonLd: [

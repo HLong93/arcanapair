@@ -121,7 +121,7 @@ const DEFAULT_SOLO: DateFields = { name: '', day: '14', month: '7', year: '1988'
 const DEFAULT_PARTNER_B: DateFields = { name: 'Partner B', day: '22', month: '11', year: '1991' };
 // The paid dossier contains this year and the following year, independent of the free selector.
 const DOSSIER_START_YEAR = 2026;
-const SAMPLE_SUBTITLE = 'This chart uses a sample date. Enter yours to see your center number and how it’s calculated, free. Use it as a journal prompt.';
+const SAMPLE_SUBTITLE = 'Showing a sample date. Enter yours below for your Core Arcana, Karmic Tail, and step-by-step math — free, no sign-in, all in your browser.';
 
 function focusBirthDate() {
   const mobile = window.matchMedia?.('(max-width: 768px)').matches;
@@ -1328,7 +1328,7 @@ export function HomePage({
                       ? 'Couples Celestial Matrix'
                       : dateA.name.trim()
                         ? `${dateA.name.trim()} — Celestial Matrix`
-                        : 'Destiny Matrix Chart Calculator'}
+                        : 'Free Destiny Matrix Calculator'}
               </h1>
             )}
 

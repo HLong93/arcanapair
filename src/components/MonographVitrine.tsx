@@ -75,12 +75,12 @@ export function MonographVitrine({
           }}
         >
           <div style={{ maxWidth: '64ch' }}>
-            <span className="ap-act-eyebrow">Live 12-chapter monograph preview &amp; collector editions</span>
+            <span className="ap-act-eyebrow">Free chart above — optional written editions below</span>
             <h2 id="editions-act-heading" style={{ color: 'var(--ivory)' }}>
-              What Do You Want to Understand?
+              Keep the Calculator Free. Unlock the Full Written Guide When You’re Ready.
             </h2>
             <p style={{ marginTop: '0.48rem', color: 'var(--ivory-muted)', fontSize: '0.98rem' }}>
-              Every free Orrery chart, 64-point horizon, and vector SVG stays open forever. Read your personalized Chapter 1 live right now — derived directly from your chart — or unlock the complete 12-chapter archival A4 monograph.
+              Your live chart, 64-point age timeline, and SVG exports stay free forever. Read Chapter 1 for your birth date below right now — then decide if you want all 12 chapters and a print-ready PDF for a single one-time payment.
             </p>
           </div>
 
@@ -107,10 +107,10 @@ export function MonographVitrine({
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.75rem', marginBottom: '0.85rem' }}>
               <div>
                 <span className="font-display" style={{ fontStyle: 'italic', fontSize: '0.98rem', color: 'var(--gold)' }}>
-                  Twelve personalized chapters prepared live for your chart
+                  Built from your exact chart numbers — preview before paying
                 </span>
                 <h3 style={{ fontSize: '1.38rem', color: 'var(--ivory)', marginTop: '0.12rem' }}>
-                  Chapter 1 Open Live &amp; Chapters 2–12 Specimen Plates
+                  Read Chapter 1 Free, Browse Chapters 2–12
                 </h3>
               </div>
               <span className="ap-vertex-chip is-locked">
@@ -255,7 +255,7 @@ export function MonographVitrine({
                     className="font-display"
                     style={{ fontStyle: 'italic', fontSize: '1rem', color: 'var(--gold-deep)' }}
                   >
-                    For Myself — Solo Monograph
+                    For One Birth Date — Pay Once
                   </span>
                   <h3 style={{ fontSize: '1.86rem', color: 'var(--etch-ink)', marginTop: '0.1rem' }}>
                     {SKU_CATALOG.personal.title}
@@ -314,7 +314,7 @@ export function MonographVitrine({
                     className="font-display"
                     style={{ fontStyle: 'italic', fontSize: '1rem', color: 'var(--gold)' }}
                   >
-                    For the Two of Us — Combined Folio
+                    For Two Partners — Recommended
                   </span>
                   <h3 style={{ fontSize: '1.86rem', color: 'var(--ivory)', marginTop: '0.06rem' }}>
                     {SKU_CATALOG.couples.title}
@@ -389,7 +389,7 @@ export function MonographVitrine({
               {SKU_CATALOG.family.title} — Personal + Couples + Child Matrix Folios
             </h3>
             <p style={{ fontSize: '0.89rem', color: 'var(--ivory-muted)', lineHeight: 1.54 }}>
-              Unlock complete monographs for up to 5 saved charts in your local Vault — partners, children, family, or close friends — complete with a printable Gift Keepsake Certificate.
+              Cover up to 5 people saved in your browser Vault — partners, kids, parents, or close friends — with Personal, Couples, and non-clinical Child Matrix readings plus a printable Gift Keepsake Certificate.
             </p>
             {!isFamilyUnlocked && <UnlockTrust />}
           </div>

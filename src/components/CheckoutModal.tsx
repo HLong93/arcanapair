@@ -89,7 +89,7 @@ export function CheckoutModal({
                 {item.title}
               </h2>
               <p style={{ fontSize: '0.9rem', marginTop: '0.14rem', overflowWrap: 'anywhere' }}>
-                {contextLabel ? `Prepared for ${contextLabel}` : 'Complete archival print-ready monograph edition'}
+                {contextLabel ? `Prepared for ${contextLabel}` : 'One-time digital edition — ready to read and save as PDF'}
               </p>
             </div>
           </div>
@@ -109,7 +109,7 @@ export function CheckoutModal({
           <div className="ap-checkout-price-top">
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.22rem' }}>
               <span className="font-display" style={{ fontSize: '1.08rem', color: 'var(--ivory)', fontStyle: 'italic' }}>
-                Collector archival edition
+                One-time purchase — never renews
               </span>
               {item.valueNote && (
                 <span className="ap-edition-value-note">{item.valueNote}</span>
@@ -162,13 +162,17 @@ export function CheckoutModal({
           </div>
         )}
 
-        <p style={{ fontSize: '0.85rem', color: 'var(--ivory-muted)', lineHeight: 1.55 }}>
-          <strong style={{ color: 'var(--ivory)' }}>Before payment:</strong> Sign in with Google so your one-time purchase is linked to your account for recovery; Waffo receives only the product selection, never your birth dates.{' '}
-          <strong style={{ color: 'var(--ivory)' }}>After purchase:</strong> Your chart stays in this tab for up to two hours so your monograph opens immediately for local browser print-to-PDF with no extra download portal.{' '}
-          <a href="/api/pay/account" style={{ color: 'var(--gold-bright)', textDecoration: 'underline' }}>
-            Google account and purchase recovery
-          </a>
-        </p>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.85rem', color: 'var(--ivory-muted)', lineHeight: 1.55 }}>
+          <p>
+            <strong style={{ color: 'var(--ivory)' }}>How checkout works:</strong> You’ll sign in with Google first so your one-time purchase stays linked to your account if you ever need to restore it. Checkout runs securely through Waffo, which only sees the edition you chose — never your birth dates.
+          </p>
+          <p>
+            <strong style={{ color: 'var(--ivory)' }}>Right after payment:</strong> Your current dates stay in this tab for up to 2 hours, so your full report opens immediately to read or print to PDF locally.{' '}
+            <a href="/api/pay/account" style={{ color: 'var(--gold-bright)', textDecoration: 'underline' }}>
+              Google account and purchase recovery
+            </a>
+          </p>
+        </div>
         {billing.access.includes(sku) ? (
           <button type="button" className="ap-btn ap-btn-wax" onClick={() => onUnlocked(sku)}>View unlocked report</button>
         ) : billing.returning ? (
@@ -179,7 +183,7 @@ export function CheckoutModal({
               offer.onClick(event);
               void checkout(sku, () => saveDraft(draft));
             }}>
-            {billing.opening ? 'Opening secure checkout…' : `Continue to Waffo for ${item.formattedPrice} — ${item.title}`}
+            {billing.opening ? 'Opening secure checkout…' : `Pay ${item.formattedPrice} Once — Unlock ${item.title}`}
           </button>
         ) : !import.meta.env.DEV ? (
           <div role="status" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>

@@ -19,7 +19,7 @@ vi.mock('../components/ReflectionMeridian', () => ({ ReflectionMeridian: () => n
 vi.mock('../lib/telemetry', () => ({ trackTelemetryEvent: vi.fn() }));
 vi.mock('../billing', () => ({ useBilling: () => ({ ready: true, access: [] }) }));
 
-const sampleSubtitle = 'This chart uses a sample date. Enter yours to see your center number and how it’s calculated, free. Use it as a journal prompt.';
+const sampleSubtitle = 'Showing a sample date. Enter yours below for your Core Arcana, Karmic Tail, and step-by-step math — free, no sign-in, all in your browser.';
 const unavailable = "We couldn't save or send your request. Copy your summary below or try again.";
 let root: Root;
 let container: HTMLDivElement;

@@ -203,7 +203,7 @@ export function CompatibilityPage({
         {/* Header */}
         <header className="ap-route-hero">
           <div>
-            <span className="ap-act-eyebrow">Rule v1.1 Couples Compatibility Atelier</span>
+            <span className="ap-act-eyebrow">Free Couples Compatibility Chart — No Birth Time Needed</span>
             <h1 style={{ color: 'var(--ivory)' }}>
               Destiny Matrix Compatibility Calculator
             </h1>
@@ -212,7 +212,7 @@ export function CompatibilityPage({
                 `${includesExample ? 'Includes example data — ' : ''}Shared pace: ${targetYear} / Rule v1.1`}
             </p>
             <p className="no-print" style={{ marginTop: '0.55rem', color: 'var(--ivory-muted)', maxWidth: '64ch', fontSize: '1.02rem' }}>
-              Edit both dates to compare charts, or send a private invite that shares four chart values and keeps birth dates on your device.
+              Enter two birth dates to see your shared Major Arcana, friction points, and date-night prompts in seconds. Don’t want to type your birthday on someone else’s screen? Send a private invite link that shares only four derived numbers.
             </p>
             <SamplePairButton onTry={() => {
               setDateA(DEFAULT_A);
@@ -229,7 +229,7 @@ export function CompatibilityPage({
               onClick={() => onOpenInvite(chartA)}
             >
               <Stamp size={15} strokeWidth={1.8} />
-              Seal Private Partner Invite
+              Send Private Invite Link
             </button>
             <button
               type="button"
