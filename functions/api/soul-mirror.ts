@@ -51,12 +51,13 @@ export interface SoulMirrorContext {
 
 const MAX_BODY_BYTES = 8192;
 // Cloudflare Pages Functions fetch() I/O does not count toward CPU time.
-// Calibrated from live Workers AI telemetry (HLO-1241 / HLO-1323):
-// single-model ceiling 17s; dual-model failover 14.5s primary + up to 10.5s backup (<= 25s total).
-export const LLM_TIMEOUT_MS = 25_000;
-export const SINGLE_MODEL_TIMEOUT_MS = 17_000;
-export const PRIMARY_ATTEMPT_TIMEOUT_MS = 14_500;
-export const FALLBACK_ATTEMPT_TIMEOUT_MS = 10_500;
+// Calibrated from live Workers AI telemetry (HLO-1241 / HLO-1386):
+// Llama 3.3 70B completes structured JSON in 13-19s; single-model ceiling 22s;
+// dual-model failover 21s primary + 14s backup (<= 35s total).
+export const LLM_TIMEOUT_MS = 35_000;
+export const SINGLE_MODEL_TIMEOUT_MS = 22_000;
+export const PRIMARY_ATTEMPT_TIMEOUT_MS = 21_000;
+export const FALLBACK_ATTEMPT_TIMEOUT_MS = 14_000;
 export const MIN_FALLBACK_TIMEOUT_MS = 2_500;
 export const WORKERS_AI_LLAMA_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 export const WORKERS_AI_MISTRAL_MODEL = '@cf/mistralai/mistral-small-3.1-24b-instruct';
@@ -624,7 +625,7 @@ function normalizeChapterList(rawChapters: unknown): unknown[] {
 
 export function resolveSoulMirrorMaxTokens(mode: SoulMirrorMode, tier: SoulMirrorTier): number {
   if (tier === 'free-preview') {
-    return mode === 'personal' ? 920 : 1200;
+    return mode === 'personal' ? 920 : 1050;
   }
   return mode === 'personal' ? 1550 : 1950;
 }
@@ -718,8 +719,9 @@ export function mergeValidatedLlmDossier(
     const body = !isLockedChapter && bodyCheck.status === 'ok' ? bodyCheck.value : base.body;
     const dinnerPrompt =
       !isLockedChapter && promptCheck.status === 'ok' ? promptCheck.value : base.dinnerPrompt;
+    const maxTeaserWords = tier === 'free-preview' && isLockedChapter ? 30 : 45;
     const teaser =
-      teaserCheck.status === 'ok' ? capTeaserWords(teaserCheck.value, 45) : base.teaser;
+      teaserCheck.status === 'ok' ? capTeaserWords(teaserCheck.value, maxTeaserWords) : base.teaser;
 
     if (isPersonal) {
       validatedChapters.push({

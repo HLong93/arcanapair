@@ -180,15 +180,14 @@ afterEach(() => {
 });
 
 describe('Soul-Mirror zero-PII engine & literary synthesis', () => {
-  it('calibrates Pages Function timeout budget for Workers AI dual-model failover (17s single, 14.5s+10.5s <= 25s total)', () => {
-    expect(SINGLE_MODEL_TIMEOUT_MS).toBeGreaterThanOrEqual(16_000);
-    expect(SINGLE_MODEL_TIMEOUT_MS).toBeLessThanOrEqual(18_000);
-    expect(PRIMARY_ATTEMPT_TIMEOUT_MS).toBe(14_500);
-    expect(FALLBACK_ATTEMPT_TIMEOUT_MS).toBe(10_500);
-    expect(LLM_TIMEOUT_MS).toBeLessThanOrEqual(25_000);
+  it('calibrates Pages Function timeout budget for Workers AI dual-model failover (22s single, 21s+14s <= 35s total)', () => {
+    expect(SINGLE_MODEL_TIMEOUT_MS).toBe(22_000);
+    expect(PRIMARY_ATTEMPT_TIMEOUT_MS).toBe(21_000);
+    expect(FALLBACK_ATTEMPT_TIMEOUT_MS).toBe(14_000);
+    expect(LLM_TIMEOUT_MS).toBe(35_000);
     expect(PRIMARY_ATTEMPT_TIMEOUT_MS + FALLBACK_ATTEMPT_TIMEOUT_MS).toBeLessThanOrEqual(LLM_TIMEOUT_MS);
     expect(PRIMARY_ATTEMPT_TIMEOUT_MS + MIN_FALLBACK_TIMEOUT_MS).toBeLessThanOrEqual(LLM_TIMEOUT_MS);
-    expect(soulMirrorFnSource).toContain('export const LLM_TIMEOUT_MS = 25_000;');
+    expect(soulMirrorFnSource).toContain('export const LLM_TIMEOUT_MS = 35_000;');
   });
 
   it('extracts strictly derived Rule v1.1 Arcana integers with zero birth dates or personal names', () => {
@@ -310,9 +309,10 @@ describe('Soul-Mirror zero-PII engine & literary synthesis', () => {
     expect(couplesCreativeUnlocked[1].content).toContain('"tier":"unlocked"');
     expect(personalLongTermFree[1].content).toContain('"tier":"free-preview"');
     expect(SOUL_MIRROR_SYSTEM_PROMPT).not.toContain('\u00B7');
+    expect(SOUL_MIRROR_SYSTEM_PROMPT).toContain('<=30 words');
 
-    // Free-preview trims locked-chapter generation overhead (~45-60% lower max_tokens than unlocked)
-    expect(resolveSoulMirrorMaxTokens('couples', 'free-preview')).toBe(1200);
+    // Free-preview trims locked-chapter generation overhead so Llama 3.3 70B finishes in 13-18s
+    expect(resolveSoulMirrorMaxTokens('couples', 'free-preview')).toBe(1050);
     expect(resolveSoulMirrorMaxTokens('personal', 'free-preview')).toBe(920);
     expect(resolveSoulMirrorMaxTokens('couples', 'unlocked')).toBe(1950);
     expect(resolveSoulMirrorMaxTokens('personal', 'unlocked')).toBe(1550);
@@ -961,8 +961,9 @@ describe('POST /api/soul-mirror Cloudflare Pages Function', () => {
       },
     });
     expect(couplesRes.status).toBe(200);
-    expect(capturedMaxTokens).toBe(1200);
+    expect(capturedMaxTokens).toBe(1050);
     expect(capturedUserPrompt).toContain('"tier":"free-preview"');
+    expect(capturedUserPrompt).toContain('<=30 words');
     const couplesJson = (await couplesRes.json()) as {
       ok: boolean;
       dossier: {
@@ -978,6 +979,35 @@ describe('POST /api/soul-mirror Cloudflare Pages Function', () => {
     expect(couplesJson.dossier.chapters[2].locked).toBe(true);
     expect(couplesJson.dossier.chapters[2].body).toBe('');
     expect(couplesJson.dossier.chapters[2].teaser).toContain('two-voice repair openers');
+    for (const lockedCh of couplesJson.dossier.chapters.slice(2)) {
+      expect(wordCount(lockedCh.teaser ?? '')).toBeLessThanOrEqual(30);
+    }
+
+    // Over-long LLM teaser on a locked free-preview folio is capped strictly to <= 30 words
+    const baselineCouples = composeDeterministicSoulMirrorDossier(input, '2027-01-02T00:00:00.000Z');
+    const verboseTeaserMerged = mergeValidatedLlmDossier(
+      {
+        headline: 'Quiet Scales at the Kitchen Table',
+        emotionalMirror:
+          'Partner A wears XIV Temperance calmly while X Wheel of Fortune waits underneath. Partner B leads with XXII The Fool and anchors inside VII The Chariot along Shared Tail 21-7-13.',
+        chapters: [
+          {
+            index: 1,
+            body: 'At a quiet table after a long shift, Partner A brings XIV Temperance balance while Partner B brings VII The Chariot focus inside VIII Justice.',
+          },
+          {
+            index: 3,
+            teaser:
+              'Along Shared Tail 21-7-13 on a tired Tuesday evening at home, both partners pause in heavy silence waiting for the other person to soften first before Folio III reveals both verbatim two-voice repair openers and the full de-escalation sequence.',
+          },
+        ],
+      },
+      baselineCouples,
+      WORKERS_AI_LLAMA_MODEL,
+      'free-preview',
+    );
+    expect(verboseTeaserMerged).not.toBeNull();
+    expect(wordCount(verboseTeaserMerged!.chapters[2].teaser ?? '')).toBeLessThanOrEqual(30);
 
     // Personal free-preview: uses 920 max_tokens and accepts Folio I full + Folios II-IV teasers only
     const slimPersonalJson = {
