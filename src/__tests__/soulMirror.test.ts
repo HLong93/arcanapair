@@ -19,8 +19,20 @@ import {
   stripSoulMirrorPii,
 } from '../lib/soulMirrorEngine';
 import {
+  FALLBACK_ATTEMPT_TIMEOUT_MS,
+  LLM_TIMEOUT_MS,
+  MIN_FALLBACK_TIMEOUT_MS,
+  PRIMARY_ATTEMPT_TIMEOUT_MS,
+  SINGLE_MODEL_TIMEOUT_MS,
+  WORKERS_AI_LLAMA_MODEL,
+  WORKERS_AI_MISTRAL_MODEL,
+  coerceProseText,
+  extractJsonObject,
+  mergeValidatedLlmDossier,
   onRequest,
   onRequestPost,
+  resolveLlmConfig,
+  resolveSoulMirrorMaxTokens,
   type SoulMirrorD1Database,
 } from '../../functions/api/soul-mirror';
 import { SoulMirrorSection } from '../components/SoulMirrorSection';
@@ -168,12 +180,15 @@ afterEach(() => {
 });
 
 describe('Soul-Mirror zero-PII engine & literary synthesis', () => {
-  it('enforces LLM_TIMEOUT_MS <= 12_000 in the Pages Function', () => {
-    const match = soulMirrorFnSource.match(/const\s+LLM_TIMEOUT_MS\s*=\s*([\d_]+)\s*;/);
-    expect(match).toBeTruthy();
-    const timeoutMs = Number(match![1].replaceAll('_', ''));
-    expect(timeoutMs).toBeGreaterThan(0);
-    expect(timeoutMs).toBeLessThanOrEqual(12_000);
+  it('calibrates Pages Function timeout budget for Workers AI dual-model failover (17s single, 14.5s+10.5s <= 25s total)', () => {
+    expect(SINGLE_MODEL_TIMEOUT_MS).toBeGreaterThanOrEqual(16_000);
+    expect(SINGLE_MODEL_TIMEOUT_MS).toBeLessThanOrEqual(18_000);
+    expect(PRIMARY_ATTEMPT_TIMEOUT_MS).toBe(14_500);
+    expect(FALLBACK_ATTEMPT_TIMEOUT_MS).toBe(10_500);
+    expect(LLM_TIMEOUT_MS).toBeLessThanOrEqual(25_000);
+    expect(PRIMARY_ATTEMPT_TIMEOUT_MS + FALLBACK_ATTEMPT_TIMEOUT_MS).toBeLessThanOrEqual(LLM_TIMEOUT_MS);
+    expect(PRIMARY_ATTEMPT_TIMEOUT_MS + MIN_FALLBACK_TIMEOUT_MS).toBeLessThanOrEqual(LLM_TIMEOUT_MS);
+    expect(soulMirrorFnSource).toContain('export const LLM_TIMEOUT_MS = 25_000;');
   });
 
   it('extracts strictly derived Rule v1.1 Arcana integers with zero birth dates or personal names', () => {
@@ -281,17 +296,26 @@ describe('Soul-Mirror zero-PII engine & literary synthesis', () => {
     }
   });
 
-  it('keeps the KV-Cache system prompt byte-identical across modes and lenses', () => {
+  it('keeps the KV-Cache system prompt byte-identical across modes, lenses, and tiers while cutting free-preview token budget', () => {
     const { input, personalInput } = buildSampleCharts();
-    const couplesRomantic = buildSoulMirrorLlmMessages({ ...input, lens: 'romantic' });
-    const couplesCreative = buildSoulMirrorLlmMessages({ ...input, lens: 'creative' });
-    const personalLongTerm = buildSoulMirrorLlmMessages({ ...personalInput, lens: 'long_term' });
+    const couplesRomanticFree = buildSoulMirrorLlmMessages({ ...input, lens: 'romantic' }, 'free-preview');
+    const couplesCreativeUnlocked = buildSoulMirrorLlmMessages({ ...input, lens: 'creative' }, 'unlocked');
+    const personalLongTermFree = buildSoulMirrorLlmMessages({ ...personalInput, lens: 'long_term' }, 'free-preview');
 
-    expect(couplesRomantic[0].role).toBe('system');
-    expect(couplesRomantic[0].content).toBe(SOUL_MIRROR_SYSTEM_PROMPT);
-    expect(couplesCreative[0].content).toBe(SOUL_MIRROR_SYSTEM_PROMPT);
-    expect(personalLongTerm[0].content).toBe(SOUL_MIRROR_SYSTEM_PROMPT);
+    expect(couplesRomanticFree[0].role).toBe('system');
+    expect(couplesRomanticFree[0].content).toBe(SOUL_MIRROR_SYSTEM_PROMPT);
+    expect(couplesCreativeUnlocked[0].content).toBe(SOUL_MIRROR_SYSTEM_PROMPT);
+    expect(personalLongTermFree[0].content).toBe(SOUL_MIRROR_SYSTEM_PROMPT);
+    expect(couplesRomanticFree[1].content).toContain('"tier":"free-preview"');
+    expect(couplesCreativeUnlocked[1].content).toContain('"tier":"unlocked"');
+    expect(personalLongTermFree[1].content).toContain('"tier":"free-preview"');
     expect(SOUL_MIRROR_SYSTEM_PROMPT).not.toContain('\u00B7');
+
+    // Free-preview trims locked-chapter generation overhead (~45-60% lower max_tokens than unlocked)
+    expect(resolveSoulMirrorMaxTokens('couples', 'free-preview')).toBe(1200);
+    expect(resolveSoulMirrorMaxTokens('personal', 'free-preview')).toBe(920);
+    expect(resolveSoulMirrorMaxTokens('couples', 'unlocked')).toBe(1950);
+    expect(resolveSoulMirrorMaxTokens('personal', 'unlocked')).toBe(1550);
   });
 
   it('renders SoulMirrorSection and PersonalSoulMirrorCard cleanly in SSR with zero native select elements', () => {
@@ -659,6 +683,385 @@ describe('POST /api/soul-mirror Cloudflare Pages Function', () => {
       };
       expect(json.ok).toBe(true);
       expect(json.dossier.meta.engine).toBe('deterministic-atelier');
+    }
+  });
+
+  it('normalizes Mistral 3.1 24B array-wrapped fields, markdown fences, preamble, and missing fields while keeping redlines strict', () => {
+    const { input } = buildSampleCharts();
+    const baseline = composeDeterministicSoulMirrorDossier(input, '2027-01-02T00:00:00.000Z');
+
+    expect(coerceProseText(['The Scales and the Wheel'])).toBe('The Scales and the Wheel');
+    expect(coerceProseText(['First sentence at the kitchen table.', 'Second calm observation.'])).toBe(
+      'First sentence at the kitchen table. Second calm observation.',
+    );
+
+    const mistralWrappedResponse = [
+      'Certainly, here is the Soul-Mirror dossier JSON:',
+      '```json',
+      JSON.stringify(
+        [
+          {
+            headline: ['The Scales and the Turning Wheel'],
+            // subhead and closingNote omitted -> safely backfilled from deterministic baseline
+            emotionalMirror: [
+              'Partner A shows XIV Temperance calmly in public while X Wheel of Fortune waits underneath for honest momentum.',
+              'Partner B enters through XXII The Fool yet relies on VII The Chariot to steady shared plans.',
+              'Your four corners resolve into VIII Justice instead of seventeen, asking for plain speech along Shared Tail 21-7-13.',
+            ],
+            unspokenQuestion: ['Which quiet household tally could we set down gently before dinner tonight?'],
+            chapters: [
+              {
+                index: 1,
+                title: ['Why These Two Charts Recognize Each Other'],
+                subtitle: ['Measured warmth meeting brisk movement inside VIII Justice'],
+                body: [
+                  'Picture a late kitchen-table conversation after a crowded week where neither person has to perform.',
+                  'Partner A brings XIV Temperance calm while Partner B brings VII The Chariot focus, turning contrast into practical curiosity.',
+                ],
+                // dinnerPrompt intentionally omitted -> safely backfilled
+              },
+              {
+                index: 3,
+                title: ['Inside Shared Tail 21-7-13'],
+                teaser: [
+                  'Inside a late-night silence along Tail 21-7-13, both partners wait for the other to soften first before speaking the repair line.',
+                ],
+                body: [
+                  'When tension rises on a tired Tuesday, Partner A smooths words too early while Partner B pushes past the pause.',
+                  'Naming that loop aloud before midnight changes the whole room without turning dinner into a courtroom.',
+                ],
+                partnerAVoice: ['"I stayed overly mild to keep peace — can I say plainly what feels heavy tonight?"'],
+                partnerBVoice: ['"I sped past your pause because I wanted a fix — let me sit beside you first."'],
+              },
+              // Chapters 2, 4, 5 intentionally omitted -> safely backfilled from deterministic baseline
+            ],
+          },
+        ],
+        null,
+        2,
+      ).replace(/}\s*\]$/, '},\n]'),
+      '```',
+    ].join('\n');
+
+    const extracted = extractJsonObject(mistralWrappedResponse);
+    expect(extracted).not.toBeNull();
+
+    const merged = mergeValidatedLlmDossier(extracted, baseline, WORKERS_AI_MISTRAL_MODEL);
+    expect(merged).not.toBeNull();
+    expect(merged?.meta.engine).toBe('llm-atelier');
+    expect(merged?.meta.model).toBe(WORKERS_AI_MISTRAL_MODEL);
+    expect(merged?.headline).toBe('The Scales and the Turning Wheel');
+    expect(merged?.emotionalMirror).toContain('VIII Justice');
+    expect(merged?.subhead).toBe(baseline.subhead);
+    expect(merged?.closingNote).toBe(baseline.closingNote);
+    expect(merged?.chapters).toHaveLength(5);
+    expect(merged?.chapters[0].body).toContain('late kitchen-table conversation');
+    expect(merged?.chapters[1].body).toBe(baseline.chapters[1].body);
+    expect(merged?.chapters[2].body).toContain('tired Tuesday');
+    expect(merged?.chapters[2].teaser).toContain('Tail 21-7-13');
+    expect(merged?.chapters[4].body).toBe(baseline.chapters[4].body);
+
+    // Empty object must still be rejected
+    expect(mergeValidatedLlmDossier({}, baseline, WORKERS_AI_MISTRAL_MODEL)).toBeNull();
+
+    // Banned AI clichés, birth-date leaks, or redline phrasing inside arrays MUST still reject
+    const arrayCliche = {
+      headline: ['A Seamless Soul Contract'],
+      emotionalMirror: [merged!.emotionalMirror],
+      chapters: [{ index: 1, body: [merged!.chapters[0].body] }],
+    };
+    expect(mergeValidatedLlmDossier(arrayCliche, baseline, WORKERS_AI_MISTRAL_MODEL)).toBeNull();
+
+    const arrayDateLeak = {
+      headline: ['The Scales and the Wheel'],
+      emotionalMirror: [`Born 1993-05-14 ${merged!.emotionalMirror}`],
+      chapters: [{ index: 1, body: [merged!.chapters[0].body] }],
+    };
+    expect(mergeValidatedLlmDossier(arrayDateLeak, baseline, WORKERS_AI_MISTRAL_MODEL)).toBeNull();
+  });
+
+  it('resolves Workers AI dual-model failover (AI_FALLBACK_MODEL + AI_BASE_URL) and enforces paywall on fallback responses', async () => {
+    const { input } = buildSampleCharts();
+    const cfBase = 'https://api.cloudflare.com/client/v4/accounts/acct-test/ai/v1';
+
+    const autoPair = resolveLlmConfig({
+      AI_API_KEY: 'cf-test-token',
+      AI_BASE_URL: cfBase,
+    });
+    expect(autoPair.endpointUrl).toBe(`${cfBase}/chat/completions`);
+    expect(autoPair.model).toBe(WORKERS_AI_LLAMA_MODEL);
+    expect(autoPair.fallbackModel).toBe(WORKERS_AI_MISTRAL_MODEL);
+
+    const mistralPrimary = resolveLlmConfig({
+      AI_API_KEY: 'cf-test-token',
+      AI_API_BASE_URL: cfBase,
+      AI_MODEL: 'mistral-small-3.1-24b-instruct',
+    });
+    expect(mistralPrimary.model).toBe(WORKERS_AI_MISTRAL_MODEL);
+    expect(mistralPrimary.fallbackModel).toBe(WORKERS_AI_LLAMA_MODEL);
+
+    const optOutFallback = resolveLlmConfig({
+      AI_API_KEY: 'cf-test-token',
+      AI_API_BASE_URL: cfBase,
+      AI_MODEL: WORKERS_AI_LLAMA_MODEL,
+      AI_FALLBACK_MODEL: 'none',
+    });
+    expect(optOutFallback.fallbackModel).toBeUndefined();
+    expect(PRIMARY_ATTEMPT_TIMEOUT_MS).toBeLessThan(LLM_TIMEOUT_MS);
+
+    const mistralPayload = {
+      headline: ['Quiet Scales at the Kitchen Table'],
+      emotionalMirror: [
+        'Partner A leads with XIV Temperance steadiness while X Wheel of Fortune quietly hungers for honest momentum at home.',
+        'Partner B arrives with XXII The Fool lightness and anchors inside VII The Chariot when shared decisions matter.',
+        'Together your corners meet at VIII Justice along Tail 21-7-13, rewarding candor before silence hardens.',
+      ],
+      unspokenQuestion: ['Which small worry did we carry silently this week instead of naming aloud?'],
+      chapters: [1, 2, 3, 4, 5].map((index) => ({
+        index,
+        title: [`Atelier Folio ${index}`],
+        subtitle: [`Grounded VIII Justice reflection ${index}`],
+        teaser: [
+          'Along Shared Tail 21-7-13, a quiet Tuesday pause locks both reflexes in place right before the verbatim two-voice repair line.',
+        ],
+        body: [
+          'At a quiet kitchen table after an ordinary workday, Partner A and Partner B recognize how X Wheel of Fortune and VII The Chariot balance inside VIII Justice without predicting the future.',
+        ],
+        partnerAVoice: ['"I held back to keep things smooth — let me tell you plainly what I need."'],
+        partnerBVoice: ['"I moved too quickly past your pause — let me listen before we decide."'],
+        dinnerPrompt: ['Name one small act of steadiness you noticed from the other this week.'],
+      })),
+    };
+
+    const calledModels: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? '{}')) as { model?: string };
+        calledModels.push(String(body.model ?? ''));
+        if (calledModels.length === 1) {
+          return new Response('rate limited', { status: 429 });
+        }
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: `\`\`\`json\n${JSON.stringify(mistralPayload)}\n\`\`\``,
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }),
+    );
+
+    const res = await onRequestPost({
+      request: makePostRequest(input, '203.0.113.41'),
+      env: {
+        AI_API_KEY: 'cf-test-token',
+        AI_API_BASE_URL: cfBase,
+        AI_MODEL: WORKERS_AI_LLAMA_MODEL,
+        AI_FALLBACK_MODEL: WORKERS_AI_MISTRAL_MODEL,
+      },
+    });
+    expect(res.status).toBe(200);
+    expect(calledModels).toEqual([WORKERS_AI_LLAMA_MODEL, WORKERS_AI_MISTRAL_MODEL]);
+
+    const json = (await res.json()) as {
+      ok: boolean;
+      fallbackModelUsed?: boolean;
+      dossier: {
+        meta: { engine: string; model: string; tier: string };
+        headline: string;
+        chapters: Array<{ locked?: boolean; body: string; teaser?: string; partnerBVoice?: string }>;
+      };
+    };
+    expect(json.ok).toBe(true);
+    expect(json.fallbackModelUsed).toBe(true);
+    expect(json.dossier.meta.engine).toBe('llm-atelier');
+    expect(json.dossier.meta.model).toBe(WORKERS_AI_MISTRAL_MODEL);
+    expect(json.dossier.meta.tier).toBe('free-preview');
+    expect(json.dossier.headline).toBe('Quiet Scales at the Kitchen Table');
+    // Server-side paywall MUST remain locked on Folios III-V even after fallback switch
+    expect(json.dossier.chapters[0].locked).toBe(false);
+    expect(json.dossier.chapters[0].body).toContain('quiet kitchen table');
+    expect(json.dossier.chapters[2].locked).toBe(true);
+    expect(json.dossier.chapters[2].body).toBe('');
+    expect(json.dossier.chapters[2].partnerBVoice).toBeUndefined();
+    expect(json.dossier.chapters[2].teaser).toContain('Tail 21-7-13');
+
+    // When BOTH primary (timeout) and fallback (503) fail, return HTTP 200 deterministic dossier (never 500/empty)
+    const failModels: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? '{}')) as { model?: string };
+        failModels.push(String(body.model ?? ''));
+        if (failModels.length === 1) {
+          throw new DOMException('Request timed out', 'TimeoutError');
+        }
+        return new Response('upstream unavailable', { status: 503 });
+      }),
+    );
+
+    const resDoubleFail = await onRequestPost({
+      request: makePostRequest(input, '203.0.113.42'),
+      env: {
+        AI_API_KEY: 'cf-test-token',
+        AI_API_BASE_URL: cfBase,
+        AI_MODEL: WORKERS_AI_MISTRAL_MODEL,
+        AI_FALLBACK_MODEL: WORKERS_AI_LLAMA_MODEL,
+      },
+    });
+    expect(resDoubleFail.status).toBe(200);
+    expect(failModels).toEqual([WORKERS_AI_MISTRAL_MODEL, WORKERS_AI_LLAMA_MODEL]);
+    const fallbackJson = (await resDoubleFail.json()) as {
+      ok: boolean;
+      dossier: { meta: { engine: string; tier: string }; chapters: Array<{ locked?: boolean }> };
+    };
+    expect(fallbackJson.ok).toBe(true);
+    expect(fallbackJson.dossier.meta.engine).toBe('deterministic-atelier');
+    expect(fallbackJson.dossier.meta.tier).toBe('free-preview');
+    expect(fallbackJson.dossier.chapters).toHaveLength(5);
+  });
+
+  it('trims free-preview LLM requests to teaser-only locked chapters and accepts raw-newline Mistral JSON', async () => {
+    const { input, personalInput } = buildSampleCharts();
+    const cfBase = 'https://api.cloudflare.com/client/v4/accounts/acct-test/ai/v1';
+
+    // Couples free-preview: LLM only returns full Folios I-II + teaser-only Folios III-V (no wasted locked bodies)
+    const slimCouplesJson = `{"headline":["The Kitchen Table Scales"],"subhead":["Partner A and Partner B meeting inside VIII Justice"],"emotionalMirror":["Partner A wears XIV Temperance calmly while X Wheel of Fortune waits underneath.\nPartner B leads with XXII The Fool and anchors inside VII The Chariot along Shared Tail 21-7-13."],"unspokenQuestion":["Which quiet worry could we put on the table before dinner tonight?"],"chapters":[{"index":1,"title":["Why Two Charts Pause Together"],"subtitle":["Craft meeting pace inside VIII Justice"],"body":["At a quiet table after a long shift, Partner A brings XIV Temperance balance while Partner B brings VII The Chariot focus, turning contrast into steady companionship."],"dinnerPrompt":["What small moment made this week feel steadier together?"]},{"index":2,"title":["The Attachment Pause"],"subtitle":["Love Nodes under pressure"],"body":["When an evening text lands blunt, Partner A steps back while Partner B accelerates, until one plain reassurance resets the room cleanly."],"partnerAVoice":["Partner A softens once a calm pause feels welcomed rather than rushed."],"partnerBVoice":["Partner B relaxes when expectations are spoken plainly without hints."],"dinnerPrompt":["How can we signal a twenty-minute breather warmly?"]},{"index":3,"title":["Inside Shared Tail 21-7-13"],"subtitle":["The midnight loop"],"teaser":["Along Shared Tail 21-7-13, a late-night silence locks both protective habits in place right before Folio III reveals the exact two-voice repair openers."]},{"index":4,"title":["Home, Bills & Effort"],"subtitle":["Money bridge"],"teaser":["Splitting recurring bills and invisible errands tests both charts across Hinge M right before Folio IV names the clean household rule."]},{"index":5,"title":["The 2026 Shared Season"],"subtitle":["Annual pacing"],"teaser":["In 2026, two distinct Personal Years pull on different weeks before Folio V anchors your ten-minute Sunday table reset."]}],"closingNote":["Offered strictly for candid adult conversation, never as prediction."]}`;
+
+    let capturedMaxTokens = 0;
+    let capturedUserPrompt = '';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        const parsed = JSON.parse(String(init?.body ?? '{}')) as {
+          max_tokens?: number;
+          messages?: Array<{ role: string; content: string }>;
+        };
+        capturedMaxTokens = parsed.max_tokens ?? 0;
+        capturedUserPrompt = parsed.messages?.[1]?.content ?? '';
+        return new Response(
+          JSON.stringify({ choices: [{ message: { content: slimCouplesJson } }] }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }),
+    );
+
+    const couplesRes = await onRequestPost({
+      request: makePostRequest(input, '203.0.113.45'),
+      env: {
+        AI_API_KEY: 'cf-test-token',
+        AI_API_BASE_URL: cfBase,
+        AI_MODEL: WORKERS_AI_LLAMA_MODEL,
+      },
+    });
+    expect(couplesRes.status).toBe(200);
+    expect(capturedMaxTokens).toBe(1200);
+    expect(capturedUserPrompt).toContain('"tier":"free-preview"');
+    const couplesJson = (await couplesRes.json()) as {
+      ok: boolean;
+      dossier: {
+        meta: { engine: string; tier: string };
+        chapters: Array<{ locked?: boolean; body: string; teaser?: string }>;
+      };
+    };
+    expect(couplesJson.dossier.meta.engine).toBe('llm-atelier');
+    expect(couplesJson.dossier.meta.tier).toBe('free-preview');
+    expect(couplesJson.dossier.chapters[0].locked).toBe(false);
+    expect(couplesJson.dossier.chapters[0].body).toContain('quiet table after a long shift');
+    expect(couplesJson.dossier.chapters[1].locked).toBe(false);
+    expect(couplesJson.dossier.chapters[2].locked).toBe(true);
+    expect(couplesJson.dossier.chapters[2].body).toBe('');
+    expect(couplesJson.dossier.chapters[2].teaser).toContain('two-voice repair openers');
+
+    // Personal free-preview: uses 920 max_tokens and accepts Folio I full + Folios II-IV teasers only
+    const slimPersonalJson = {
+      headline: ['Quiet Temperance Over a Turning Wheel'],
+      emotionalMirror: [
+        'People read your XIV Temperance calm first, yet privately X Wheel of Fortune asks for honest forward motion rather than polite waiting.',
+      ],
+      unspokenQuestion: ['Where did I keep smiling this week when I wanted a plainer boundary?'],
+      chapters: [
+        {
+          index: 1,
+          title: ['Outer Mask vs. Private Core'],
+          subtitle: ['Temperance doorway over Wheel center'],
+          body: [
+            'At work and around friends, XIV Temperance makes you look unflappable, while X Wheel of Fortune privately hungers for real momentum and candid conversations.',
+          ],
+          dinnerPrompt: ['What one small preference can I voice plainly tomorrow?'],
+        },
+        {
+          index: 2,
+          title: ['Love Node Reflex'],
+          subtitle: ['Attachment cues'],
+          teaser: [
+            'When a reply arrives late, your guarded habit takes over before Folio II names the calm reassurance cue that lowers your armor.',
+          ],
+        },
+        {
+          index: 3,
+          title: ['Karmic Tail & Money Channel'],
+          subtitle: ['Self-worth and cash flow'],
+          teaser: [
+            'When household budgets tighten, your Karmic Tail pulls on Money Node K right before Folio III maps your clean spending boundary.',
+          ],
+        },
+        {
+          index: 4,
+          title: ['2026 Season Reset'],
+          subtitle: ['Weekly stamina'],
+          teaser: [
+            'In 2026, your Personal Year shifts weekly energy before Folio IV gives you a concrete ten-minute Sunday table reset.',
+          ],
+        },
+      ],
+    };
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        const parsed = JSON.parse(String(init?.body ?? '{}')) as { max_tokens?: number };
+        capturedMaxTokens = parsed.max_tokens ?? 0;
+        return new Response(
+          JSON.stringify({ choices: [{ message: { content: JSON.stringify(slimPersonalJson) } }] }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }),
+    );
+
+    const personalRes = await onRequestPost({
+      request: makePostRequest(personalInput, '203.0.113.46'),
+      env: {
+        AI_API_KEY: 'cf-test-token',
+        AI_API_BASE_URL: cfBase,
+        AI_MODEL: WORKERS_AI_MISTRAL_MODEL,
+      },
+    });
+    expect(personalRes.status).toBe(200);
+    expect(capturedMaxTokens).toBe(920);
+    const personalJson = (await personalRes.json()) as {
+      ok: boolean;
+      dossier: {
+        meta: { engine: string; mode: string; tier: string };
+        chapters: Array<{ locked?: boolean; body: string; teaser?: string }>;
+      };
+    };
+    expect(personalJson.dossier.meta.engine).toBe('llm-atelier');
+    expect(personalJson.dossier.meta.mode).toBe('personal');
+    expect(personalJson.dossier.meta.tier).toBe('free-preview');
+    expect(personalJson.dossier.chapters[0].locked).toBe(false);
+    expect(personalJson.dossier.chapters[0].body).toContain('unflappable');
+    for (const lockedCh of personalJson.dossier.chapters.slice(1)) {
+      expect(lockedCh.locked).toBe(true);
+      expect(lockedCh.body).toBe('');
+      expect(wordCount(lockedCh.teaser ?? '')).toBeGreaterThan(10);
+      expect(wordCount(lockedCh.teaser ?? '')).toBeLessThanOrEqual(45);
     }
   });
 });
