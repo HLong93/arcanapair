@@ -1,18 +1,41 @@
 import {
+  applySoulMirrorPaywall,
   buildSoulMirrorLlmMessages,
-  composeDeterministicSoulMirrorDossier,
-  sanitizeSoulMirrorRequest,
+  capTeaserWords,
+  composeDeterministicAnySoulMirrorDossier,
+  hasBannedAiCliche,
+  isPersonalSoulMirrorInput,
+  sanitizeAnySoulMirrorRequest,
+  stripMiddleDots,
   stripSoulMirrorPii,
+  type AnySoulMirrorInput,
   type SoulMirrorDossier,
-  type SoulMirrorInput,
+  type SoulMirrorMode,
+  type SoulMirrorTier,
 } from '../../edge/lib/soulMirrorEngine';
+
+export interface SoulMirrorD1Statement {
+  bind(...args: unknown[]): {
+    all<T = Record<string, unknown>>(): Promise<{ results?: T[] }>;
+    first<T = Record<string, unknown>>(): Promise<T | null>;
+  };
+}
+
+export interface SoulMirrorD1Database {
+  prepare(sql: string): SoulMirrorD1Statement;
+}
 
 export interface SoulMirrorContext {
   request: Request;
   env: {
+    DB?: SoulMirrorD1Database;
+    WAFFO_CHECKOUT?: string;
     SOUL_MIRROR_API_KEY?: string;
     SOUL_MIRROR_API_BASE?: string;
     SOUL_MIRROR_MODEL?: string;
+    AI_API_KEY?: string;
+    AI_API_BASE_URL?: string;
+    AI_MODEL?: string;
     OPENAI_API_KEY?: string;
     OPENAI_BASE_URL?: string;
     OPENAI_MODEL?: string;
@@ -23,11 +46,18 @@ export interface SoulMirrorContext {
 }
 
 const MAX_BODY_BYTES = 8192;
-const LLM_TIMEOUT_MS = 18_000;
+const LLM_TIMEOUT_MS = 11_500;
+const SITE_HOST = 'arcanapair.com';
+const PURCHASE_COOKIE = '__Host-purchase';
+const WAFFO_COOKIE = '__Host-waffo';
+const TIER_ORDER = ['personal', 'couples', 'family'] as const;
+const ACTIVE_ORDERS_SQL =
+  "SELECT i.sku FROM waffo_intents i JOIN waffo_entries e ON i.ref=e.ref AND i.scope=e.scope WHERE i.scope=? AND i.owner=? AND e.kind='order.completed' AND e.expires>? AND NOT EXISTS(SELECT 1 FROM waffo_entries r WHERE r.ref=i.ref AND r.kind='refund.succeeded') GROUP BY i.ref";
 
 const NO_STORE_HEADERS = {
-  'Cache-Control': 'no-store',
+  'Cache-Control': 'private, no-store',
   'X-Robots-Tag': 'noindex, nofollow',
+  Vary: 'Origin, Cookie',
 };
 
 const DATE_LEAK_RE =
@@ -73,6 +103,138 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+function isSameOriginAllowed(request: Request): boolean {
+  let expectedOrigin: string;
+  try {
+    expectedOrigin = new URL(request.url).origin;
+  } catch {
+    return false;
+  }
+
+  const origin = request.headers.get('origin');
+  if (origin !== null) {
+    return origin.trim() === expectedOrigin;
+  }
+
+  const referer = request.headers.get('referer');
+  if (referer !== null) {
+    try {
+      return new URL(referer).origin === expectedOrigin;
+    } catch {
+      return false;
+    }
+  }
+
+  return false;
+}
+
+function hasJsonContentType(request: Request): boolean {
+  const raw = request.headers.get('content-type') ?? '';
+  const mime = raw.split(';')[0]?.trim().toLowerCase() ?? '';
+  return mime === 'application/json';
+}
+
+function readCookie(request: Request, name: string): string | null {
+  const header = request.headers.get('cookie') ?? '';
+  if (!header) return null;
+  for (const part of header.split(/;\s*/)) {
+    if (part.startsWith(`${name}=`)) {
+      return part.slice(name.length + 1);
+    }
+  }
+  return null;
+}
+
+async function sha256Hex(value: string): Promise<string> {
+  const bytes = new TextEncoder().encode(value);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * Read-only server-side entitlement verification matching billing/account.mjs & billing/payment.mjs.
+ * Fails closed to 'free-preview' on any missing DB/config/cookie/mismatch.
+ * Never trusts client-supplied tier claims.
+ */
+async function resolveServerEntitlementTier(
+  request: Request,
+  env: SoulMirrorContext['env'],
+  mode: SoulMirrorMode,
+): Promise<SoulMirrorTier> {
+  const db = env.DB;
+  if (!db || !env.WAFFO_CHECKOUT) return 'free-preview';
+
+  const purchaseToken = readCookie(request, PURCHASE_COOKIE);
+  const waffoToken = readCookie(request, WAFFO_COOKIE);
+  const validPurchaseToken = purchaseToken && /^[a-f0-9]{64}$/.test(purchaseToken) ? purchaseToken : null;
+  const validWaffoToken = waffoToken && /^[a-f0-9]{64}$/.test(waffoToken) ? waffoToken : null;
+  if (!validPurchaseToken && !validWaffoToken) return 'free-preview';
+
+  let config: Record<string, unknown>;
+  try {
+    const parsed = JSON.parse(env.WAFFO_CHECKOUT);
+    if (!isRecord(parsed)) return 'free-preview';
+    config = parsed;
+  } catch {
+    return 'free-preview';
+  }
+
+  let url: URL;
+  try {
+    url = new URL(request.url);
+  } catch {
+    return 'free-preview';
+  }
+
+  const production = url.hostname === SITE_HOST;
+  const expectedMode = production ? 'prod' : 'test';
+  if (
+    url.protocol !== 'https:' ||
+    url.origin !== config.origin ||
+    config.mode !== expectedMode ||
+    !config.store ||
+    !config.merchant
+  ) {
+    return 'free-preview';
+  }
+
+  const scope = [SITE_HOST, String(config.mode), String(config.store)].join('|');
+  try {
+    let owner: string | null = null;
+    if (validPurchaseToken) {
+      const sessionHash = await sha256Hex(validPurchaseToken);
+      const sessionRow = await db
+        .prepare('SELECT owner FROM purchase_sessions WHERE id=? AND expires>?')
+        .bind(sessionHash, Date.now())
+        .first<{ owner?: unknown }>();
+      if (sessionRow && typeof sessionRow.owner === 'string' && sessionRow.owner) {
+        owner = sessionRow.owner;
+      }
+    }
+    if (!owner && validWaffoToken) {
+      owner = await sha256Hex(validWaffoToken);
+    }
+    if (!owner) return 'free-preview';
+
+    const result = await db
+      .prepare(ACTIVE_ORDERS_SQL)
+      .bind(scope, owner, Date.now())
+      .all<{ sku?: unknown }>();
+    const rows = Array.isArray(result?.results) ? result.results : [];
+    const highest = rows.reduce((max, row) => {
+      if (typeof row?.sku !== 'string') return max;
+      const baseSku = row.sku.split('_')[0];
+      const idx = TIER_ORDER.indexOf(baseSku as (typeof TIER_ORDER)[number]);
+      return Math.max(max, idx);
+    }, -1);
+
+    const requiredTier = mode === 'personal' ? 0 : 1;
+    return highest >= requiredTier ? 'unlocked' : 'free-preview';
+  } catch {
+    return 'free-preview';
+  }
+}
+
 async function readJsonBody(request: Request): Promise<unknown> {
   if (Number(request.headers.get('content-length')) > MAX_BODY_BYTES) {
     throw new RangeError('payload_too_large');
@@ -100,13 +262,13 @@ async function readJsonBody(request: Request): Promise<unknown> {
 
 function cleanProse(value: unknown, minLen: number, maxLen: number): string | null {
   if (typeof value !== 'string') return null;
-  const cleaned = value
-    .replace(/\u00B7/g, ' / ')
+  const cleaned = stripMiddleDots(value)
     .replace(/[\r\n\t]+/g, ' ')
     .replace(/\s{2,}/g, ' ')
     .trim();
   if (cleaned.length < minLen) return null;
   if (DATE_LEAK_RE.test(cleaned)) return null;
+  if (hasBannedAiCliche(cleaned)) return null;
   for (const re of OUTPUT_REDLINE_PATTERNS) {
     if (re.test(cleaned)) return null;
   }
@@ -116,18 +278,21 @@ function cleanProse(value: unknown, minLen: number, maxLen: number): string | nu
 function resolveLlmConfig(env: SoulMirrorContext['env']) {
   const apiKey = (
     env.SOUL_MIRROR_API_KEY ||
+    env.AI_API_KEY ||
     env.OPENAI_API_KEY ||
     env.LLM_API_KEY ||
     ''
   ).trim();
   const rawBase = (
     env.SOUL_MIRROR_API_BASE ||
+    env.AI_API_BASE_URL ||
     env.OPENAI_BASE_URL ||
     env.LLM_BASE_URL ||
     'https://api.openai.com/v1'
   ).trim();
   const model = (
     env.SOUL_MIRROR_MODEL ||
+    env.AI_MODEL ||
     env.OPENAI_MODEL ||
     env.LLM_MODEL ||
     'gpt-4.1-mini'
@@ -150,7 +315,8 @@ function mergeValidatedLlmDossier(
   fallback: SoulMirrorDossier,
   model: string,
 ): SoulMirrorDossier | null {
-  if (!isRecord(raw) || !Array.isArray(raw.chapters) || raw.chapters.length !== 5) {
+  const expectedCount = fallback.meta.mode === 'personal' ? 4 : 5;
+  if (!isRecord(raw) || !Array.isArray(raw.chapters) || raw.chapters.length !== expectedCount) {
     return null;
   }
 
@@ -164,9 +330,10 @@ function mergeValidatedLlmDossier(
     return null;
   }
 
-  const validatedChapters: SoulMirrorDossier['chapters'] = [...fallback.chapters];
+  const validatedChapters: SoulMirrorDossier['chapters'] = [];
+  const isPersonal = fallback.meta.mode === 'personal';
 
-  for (let i = 0; i < 5; i += 1) {
+  for (let i = 0; i < expectedCount; i += 1) {
     const rawChapter = raw.chapters[i];
     if (!isRecord(rawChapter)) return null;
     const base = fallback.chapters[i];
@@ -176,18 +343,34 @@ function mergeValidatedLlmDossier(
     const dinnerPrompt = cleanProse(rawChapter.dinnerPrompt, 12, 340);
     if (!title || !subtitle || !body || !dinnerPrompt) return null;
 
-    const partnerAVoice = cleanProse(rawChapter.partnerAVoice, 10, 360) ?? base.partnerAVoice;
-    const partnerBVoice = cleanProse(rawChapter.partnerBVoice, 10, 360) ?? base.partnerBVoice;
+    const cleanedTeaser = cleanProse(rawChapter.teaser, 40, 360);
+    const teaser = cleanedTeaser ? capTeaserWords(cleanedTeaser, 45) : base.teaser;
 
-    validatedChapters[i] = {
-      ...base,
-      title,
-      subtitle,
-      body,
-      partnerAVoice,
-      partnerBVoice,
-      dinnerPrompt,
-    };
+    if (isPersonal) {
+      validatedChapters.push({
+        ...base,
+        title,
+        subtitle,
+        body,
+        teaser,
+        dinnerPrompt,
+        partnerAVoice: undefined,
+        partnerBVoice: undefined,
+      });
+    } else {
+      const partnerAVoice = cleanProse(rawChapter.partnerAVoice, 10, 360) ?? base.partnerAVoice;
+      const partnerBVoice = cleanProse(rawChapter.partnerBVoice, 10, 360) ?? base.partnerBVoice;
+      validatedChapters.push({
+        ...base,
+        title,
+        subtitle,
+        body,
+        teaser,
+        partnerAVoice,
+        partnerBVoice,
+        dinnerPrompt,
+      });
+    }
   }
 
   return {
@@ -207,7 +390,7 @@ function mergeValidatedLlmDossier(
 }
 
 async function tryGenerateWithLlm(
-  input: SoulMirrorInput,
+  input: AnySoulMirrorInput,
   fallback: SoulMirrorDossier,
   env: SoulMirrorContext['env'],
 ): Promise<SoulMirrorDossier | null> {
@@ -224,8 +407,8 @@ async function tryGenerateWithLlm(
       },
       body: JSON.stringify({
         model,
-        temperature: 0.72,
-        max_tokens: 2400,
+        temperature: 0.68,
+        max_tokens: 1850,
         response_format: { type: 'json_object' },
         messages,
       }),
@@ -254,11 +437,17 @@ export function onRequest(): Response {
 }
 
 export async function onRequestPost({ request, env }: SoulMirrorContext): Promise<Response> {
-  const origin = request.headers.get('origin');
-  if (origin && origin !== new URL(request.url).origin) {
+  if (!isSameOriginAllowed(request)) {
     return Response.json(
       { ok: false, error: 'invalid_origin' },
       { status: 403, headers: NO_STORE_HEADERS },
+    );
+  }
+
+  if (!hasJsonContentType(request)) {
+    return Response.json(
+      { ok: false, error: 'unsupported_media_type' },
+      { status: 415, headers: NO_STORE_HEADERS },
     );
   }
 
@@ -286,7 +475,7 @@ export async function onRequestPost({ request, env }: SoulMirrorContext): Promis
   }
 
   // Strictly strip any raw birth dates or personal names before validating derived integers.
-  const sanitizedInput = sanitizeSoulMirrorRequest(stripSoulMirrorPii(rawBody));
+  const sanitizedInput = sanitizeAnySoulMirrorRequest(stripSoulMirrorPii(rawBody));
   if (!sanitizedInput) {
     return Response.json(
       { ok: false, error: 'invalid_arcana_vector' },
@@ -294,9 +483,13 @@ export async function onRequestPost({ request, env }: SoulMirrorContext): Promis
     );
   }
 
-  const deterministicDossier = composeDeterministicSoulMirrorDossier(sanitizedInput);
+  const mode: SoulMirrorMode = isPersonalSoulMirrorInput(sanitizedInput) ? 'personal' : 'couples';
+  const serverTier = await resolveServerEntitlementTier(request, env, mode);
+
+  const deterministicDossier = composeDeterministicAnySoulMirrorDossier(sanitizedInput);
   const llmDossier = await tryGenerateWithLlm(sanitizedInput, deterministicDossier, env);
-  const dossier = llmDossier ?? deterministicDossier;
+  const rawDossier = llmDossier ?? deterministicDossier;
+  const dossier = applySoulMirrorPaywall(rawDossier, serverTier);
 
   return Response.json(
     {
@@ -305,7 +498,7 @@ export async function onRequestPost({ request, env }: SoulMirrorContext): Promis
       privacy: {
         rawBirthDatesUsed: false,
         namesUsed: false,
-        inputs: ['derivedArcana', 'tailKeys', 'lens', 'targetYear'],
+        inputs: ['mode', 'derivedArcana', 'tailKeys', 'lens', 'targetYear'],
       },
     },
     { status: 200, headers: NO_STORE_HEADERS },

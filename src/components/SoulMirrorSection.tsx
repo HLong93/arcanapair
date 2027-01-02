@@ -14,7 +14,9 @@ import type { ArcanaNumber, MatrixChart } from '../types/matrix';
 import { getArcana } from '../data/arcana';
 import {
   SOUL_MIRROR_LENSES,
+  applySoulMirrorPaywall,
   buildSoulMirrorInputFromCharts,
+  capTeaserWords,
   composeDeterministicSoulMirrorDossier,
   composeEmotionalMirrorPreview,
   type SoulMirrorDossier,
@@ -39,14 +41,8 @@ export interface SoulMirrorSectionProps {
 
 type DossierStatus = 'idle' | 'loading' | 'ready';
 
-function trimToSentence(text: string, maxChars = 260): string {
-  const clean = text.trim();
-  if (clean.length <= maxChars) return clean;
-  const slice = clean.slice(0, maxChars);
-  const lastPeriod = Math.max(slice.lastIndexOf('. '), slice.lastIndexOf('— '));
-  if (lastPeriod > 120) return `${slice.slice(0, lastPeriod + 1).trim()}`;
-  const lastSpace = slice.lastIndexOf(' ');
-  return `${(lastSpace > 120 ? slice.slice(0, lastSpace) : slice).replace(/[,;:\s]+$/, '')}...`;
+function getGatedTeaser(body: string, teaser?: string): string {
+  return capTeaserWords(teaser || body, 45);
 }
 
 export function SoulMirrorSection({
@@ -180,7 +176,7 @@ export function SoulMirrorSection({
       const response = await fetch('/api/soul-mirror', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'omit',
+        credentials: unlockedCouples ? 'same-origin' : 'omit',
         body: JSON.stringify(mirrorInput),
       });
       const contentType = response.headers.get('content-type') ?? '';
@@ -196,13 +192,19 @@ export function SoulMirrorSection({
     }
 
     if (id !== requestId.current) return;
-    setDossier(result ?? composeDeterministicSoulMirrorDossier(mirrorInput));
+    const localFallback = applySoulMirrorPaywall(
+      composeDeterministicSoulMirrorDossier(mirrorInput),
+      unlockedCouples ? 'unlocked' : 'free-preview',
+    );
+    setDossier(result ?? localFallback);
     setDossierStatus('ready');
     setActiveChapterIdx(1);
   };
 
   const activeChapter = dossier?.chapters[activeChapterIdx] ?? null;
-  const chapterIsGated = Boolean(activeChapter && activeChapter.index >= 3 && !unlockedCouples);
+  const chapterIsGated = Boolean(
+    activeChapter && (activeChapter.locked || (activeChapter.index >= 3 && !unlockedCouples)),
+  );
 
   return (
     <section
@@ -438,60 +440,89 @@ export function SoulMirrorSection({
             </div>
 
             <p className="ap-mirror-chapter-body">
-              {chapterIsGated ? trimToSentence(activeChapter.body, 380) : activeChapter.body}
+              {chapterIsGated
+                ? getGatedTeaser(activeChapter.body, activeChapter.teaser)
+                : activeChapter.body}
             </p>
 
-            {(activeChapter.partnerAVoice || activeChapter.partnerBVoice) && (
+            {!chapterIsGated && (activeChapter.partnerAVoice || activeChapter.partnerBVoice) && (
               <div className="ap-mirror-voices-grid">
                 {activeChapter.partnerAVoice && (
                   <div className="ap-mirror-voice-card is-partner-a">
                     {activeChapter.partnerAVoice}
                   </div>
                 )}
-                {activeChapter.partnerBVoice && !chapterIsGated && (
+                {activeChapter.partnerBVoice && (
                   <div className="ap-mirror-voice-card is-partner-b">
                     {activeChapter.partnerBVoice}
-                  </div>
-                )}
-                {activeChapter.partnerBVoice && chapterIsGated && (
-                  <div className="ap-mirror-voice-card is-partner-b">
-                    Partner B’s paired repair line and shared home-rhythm workbook unlock inside the
-                    full Couples Edition monograph.
                   </div>
                 )}
               </div>
             )}
 
-            <div className="ap-mirror-prompt-strip">
-              <MessageSquareQuote
-                size={18}
-                color="#204a3f"
-                strokeWidth={1.8}
-                style={{ flexShrink: 0, marginTop: '0.1rem' }}
-                aria-hidden="true"
-              />
-              <span>
-                <strong>Conversation prompt:</strong> {activeChapter.dinnerPrompt}
-              </span>
-            </div>
+            {!chapterIsGated && activeChapter.dinnerPrompt && (
+              <div className="ap-mirror-prompt-strip">
+                <MessageSquareQuote
+                  size={18}
+                  color="#204a3f"
+                  strokeWidth={1.8}
+                  style={{ flexShrink: 0, marginTop: '0.1rem' }}
+                  aria-hidden="true"
+                />
+                <span>
+                  <strong>Conversation prompt:</strong> {activeChapter.dinnerPrompt}
+                </span>
+              </div>
+            )}
 
             {chapterIsGated && (
               <div className="ap-mirror-unlock-bar no-print">
-                <div className="ap-mirror-unlock-copy">
-                  <strong>Read All Five Folios + Printable A4 Couples Monograph</strong>
+                <div className="ap-mirror-locked-veil">
+                  <span className="ap-mirror-locked-kicker">
+                    <Lock size={12} strokeWidth={2} aria-hidden="true" />
+                    <span>Locked Folio {activeChapter.folioRoman}</span>
+                  </span>
+                  <strong>
+                    {activeChapter.cliffhangerLabel ||
+                      'Read All Five Folios + Printable A4 Couples Monograph'}
+                  </strong>
                   <p>
-                    Unlock the complete Couples Edition ($19.99 once — includes two 12-chapter
-                    personal folios, all five synastry chapters, and the printable 21-day workbook).
+                    Includes verbatim Partner A and Partner B repair openers, the home and money
+                    bridge, 2027 cadence notes, and the printable A4 Couples monograph.
                   </p>
                 </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
+
+                <ul className="ap-mirror-trust-list" aria-label="Edition details">
+                  <li>
+                    <button
+                      type="button"
+                      className="ap-mirror-inline-link"
+                      onClick={onOpenSample}
+                    >
+                      Read a real sample monograph before deciding
+                    </button>
+                  </li>
+                  <li>
+                    Unlock all 5 folios + printable A4 monograph right here after payment confirms.
+                  </li>
+                  <li>
+                    One-time $19.99 USD before tax (Personal $9.99 / Family up to 5 charts
+                    $29.99). No recurring subscription.
+                  </li>
+                  <li>
+                    Birth dates never leave your browser. Synthesis uses derived Rule v1.1 Arcana
+                    numbers only.
+                  </li>
+                </ul>
+
+                <div className="ap-mirror-unlock-actions">
                   <button
                     type="button"
                     className="ap-btn ap-btn-wax"
                     onClick={onUnlockCouples}
                   >
                     <Sparkles size={15} strokeWidth={1.8} aria-hidden="true" />
-                    <span>Unlock Couples Edition — $19.99</span>
+                    <span>Review Couples Edition — $19.99 once</span>
                   </button>
                   <button
                     type="button"
@@ -500,6 +531,16 @@ export function SoulMirrorSection({
                   >
                     <BookOpen size={15} strokeWidth={1.8} aria-hidden="true" />
                     <span>Inspect Sample Monograph</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="ap-mirror-escape-btn"
+                    onClick={() => {
+                      playSwitchDetent();
+                      setActiveChapterIdx(0);
+                    }}
+                  >
+                    Keep exploring the free chart
                   </button>
                 </div>
               </div>
