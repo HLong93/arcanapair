@@ -134,6 +134,34 @@ function checkPage(path, doc) {
   const primary = schemas.filter(s => s['@type'] === primaryTypes.get(path));
   assert.equal(primary.length, 1, `Expected one ${primaryTypes.get(path)}`);
   assert.equal(primary[0].mainEntityOfPage ?? primary[0].url, canonical, 'Missing self-referencing JSON-LD');
+  if (path === '/') {
+    const orgs = schemas.filter(s => s['@type'] === 'Organization');
+    assert.equal(orgs.length, 1, 'Expected one Organization schema on /');
+    const org = orgs[0];
+    assert.equal(org['@id'], `${origin}/#organization`);
+    assert.equal(org.url, `${origin}/`);
+    assert.equal(org.logo, `${origin}/favicon.svg`);
+    assert.match(String(org.description ?? ''), /for reflection only/i, 'Missing reflection-only disclaimer on Organization');
+    const expectedFounderSameAs = [
+      'https://www.youtube.com/@jamiehubuilds',
+      'https://bsky.app/profile/jamiehubuilds.bsky.social',
+      'https://x.com/jamiehubuilds',
+      'https://dev.to/jamiehubuilds',
+      'https://www.pinterest.com/jamiehubuilds/',
+      'https://github.com/HLong93',
+    ];
+    const expectedOrgSameAs = [...expectedFounderSameAs, 'https://hlongstudio.hashnode.dev/'];
+    assert.deepEqual(org.sameAs, expectedOrgSameAs, 'Homepage Organization sameAs mismatch');
+    assert.equal(org.founder?.['@type'], 'Person');
+    assert.equal(org.founder?.['@id'], `${origin}/#founder`);
+    assert.equal(org.founder?.name, 'Jamie Hu');
+    assert.equal(org.founder?.alternateName, '@jamiehubuilds');
+    assert.deepEqual(org.founder?.sameAs, expectedFounderSameAs, 'Homepage founder sameAs mismatch');
+    assert.equal(org.parentOrganization?.['@type'], 'Organization');
+    assert.equal(org.parentOrganization?.name, 'HLong Studio');
+    assert.deepEqual(org.parentOrganization?.sameAs, expectedOrgSameAs, 'Homepage parentOrganization sameAs mismatch');
+    assert.ok(!JSON.stringify(org).toLowerCase().includes('hlongwebstudio'), 'Legacy Pinterest handle found in Organization JSON-LD');
+  }
   if (path === '/vs-costar/') checkComparison(doc, schemas, heading, primary[0]);
   if (path === '/destiny-matrix-vs-four-pillars/') {
     const faqs = schemas.filter(item => item['@type'] === 'FAQPage');
@@ -205,7 +233,9 @@ const robots = robotsParser(`${origin}/robots.txt`, await request('/robots.txt',
 assert.ok(robots.getSitemaps().includes(`${origin}/sitemap.xml`), 'Missing sitemap in robots.txt');
 const bots = ['Googlebot', 'OAI-SearchBot', 'PerplexityBot'];
 for (const bot of bots) {
-  for (const path of ['/llms.txt', '/sitemap.xml']) assert.equal(robots.isAllowed(origin + path, bot), true, `${bot} blocked from ${path}`);
+  for (const path of ['/llms.txt', '/llms-full.txt', '/pricing.md', '/sitemap.xml']) {
+    assert.equal(robots.isAllowed(origin + path, bot), true, `${bot} blocked from ${path}`);
+  }
   for (const path of ['/api/pay/account', '/vault/example', '/invite/example', '/?dob=example', '/compatibility?x=1&partner=example']) {
     assert.equal(robots.isAllowed(origin + path, bot), false, `Missing ${bot} exclusion: ${path}`);
   }
@@ -223,6 +253,52 @@ for (const link of links) {
   const { pathname } = new URL(link);
   assert.ok(link === origin + pathname && routes.has(pathname), `Invalid llms.txt URL: ${link}`);
 }
+
+const llmsFullResponse = await fetchLocal('/llms-full.txt', 200, 'text/plain');
+assert.match(llmsFullResponse.headers.get('content-type') ?? '', /^text\/plain;\s*charset=utf-8$/i);
+assert.doesNotMatch(llmsFullResponse.headers.get('x-robots-tag') ?? '', /\b(noindex|none)\b/i);
+const llmsFull = new TextDecoder('utf-8', { fatal: true }).decode(await llmsFullResponse.arrayBuffer());
+assert.ok(Buffer.byteLength(llmsFull, 'utf8') >= 400, 'llms-full.txt is unexpectedly thin');
+assert.match(llmsFull, /^# ArcanaPair\b/);
+for (const requiredToken of [
+  '@jamiehubuilds',
+  'https://www.pinterest.com/jamiehubuilds/',
+  'https://hlongstudio.hashnode.dev/',
+  'https://arcanapair.com/matrix-destiny-alternative/',
+  'https://arcanapair.com/destiny-matrix-money-line-calculator/',
+  'https://arcanapair.com/destiny-matrix-vs-four-pillars/',
+  'https://arcanapair.com/karmic-tail/9-9-18/',
+  'https://arcanapair.com/karmic-tail/18-9-9/',
+  'https://arcanapair.com/karmic-tail/18-6-6/',
+  'https://arcanapair.com/karmic-tail/9-21-12/',
+  'https://arcanapair.com/karmic-tail/15-20-5/',
+  'https://arcanapair.com/karmic-tail/6-17-11/',
+  '$9.99',
+  '$19.99',
+  '$29.99',
+  'reflection only',
+]) {
+  assert.ok(llmsFull.includes(requiredToken), `llms-full.txt missing required token: ${requiredToken}`);
+}
+assert.ok(!llmsFull.toLowerCase().includes('hlongwebstudio'), 'llms-full.txt must not use legacy /hlongwebstudio/ handle');
+
+const pricingMdResponse = await fetchLocal('/pricing.md', 200, 'text/markdown');
+assert.match(pricingMdResponse.headers.get('content-type') ?? '', /^text\/markdown;\s*charset=utf-8$/i);
+assert.doesNotMatch(pricingMdResponse.headers.get('x-robots-tag') ?? '', /\b(noindex|none)\b/i);
+const pricingMd = new TextDecoder('utf-8', { fatal: true }).decode(await pricingMdResponse.arrayBuffer());
+assert.match(pricingMd, /^# Pricing\b/);
+for (const requiredToken of [
+  '$9.99',
+  '$19.99',
+  '$29.99',
+  'reflection only',
+  '@jamiehubuilds',
+  'https://www.pinterest.com/jamiehubuilds/',
+]) {
+  assert.ok(pricingMd.includes(requiredToken), `pricing.md missing required token: ${requiredToken}`);
+}
+assert.ok(!pricingMd.includes('$4.99'), 'pricing.md must not include red-line $4.99');
+assert.ok(!pricingMd.toLowerCase().includes('hlongwebstudio'), 'pricing.md must not use legacy /hlongwebstudio/ handle');
 
 const redirect = await fetchLocal('/vs-costar', 308, 'text/html');
 assert.equal(redirect.headers.get('location'), '/vs-costar/', 'Wrong comparison redirect');
@@ -281,4 +357,4 @@ for (const path of probes) {
   assert.ok(!doc.querySelector('link[rel="canonical"], #root, script[type="module"]'), `${path}: unexpected SPA fallback`);
   window.close();
 }
-console.log(`SEO gate passed: ${routes.size} canonical pages, ${probes.length} real 404s, sitemap, robots and llms.txt`);
+console.log(`SEO gate passed: ${routes.size} canonical pages, ${probes.length} real 404s, sitemap, robots, llms.txt, llms-full.txt and pricing.md`);
