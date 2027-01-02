@@ -309,7 +309,7 @@ function getTierBrief(sku: CheckoutSku, mode: 'couples' | 'forecast'): {
       featured: mode === 'couples',
       subline: '2 Folios + Shared Reading',
       valueExplain:
-        'Includes 2 Personal Folios + Shared Reading — both 12-chapter personal monographs, the merged compatibility dossier, and repair scripts for $19.99 once.',
+        'Includes 2 full 12-chapter Personal Folios plus your merged Couples Compatibility Guide — $19.99 once, never a subscription.',
       ctaLabel: `Unlock Couples Edition — ${SKU_CATALOG.couples.formattedPrice}`,
       openedLabel: 'Open unlocked Couples Monograph',
       highlights: [
@@ -326,7 +326,7 @@ function getTierBrief(sku: CheckoutSku, mode: 'couples' | 'forecast'): {
       badge: SKU_CATALOG.family.badge,
       subline: '5 charts + Gift keepsake',
       valueExplain:
-        'Up to 5 charts in your local Vault — unlock Personal, Couples, and Child Matrix folios together plus a printable Gift Keepsake Certificate for $29.99 once.',
+        'Up to 5 charts in your local Vault — Personal, Couples, and non-clinical Child Matrix readings together for $29.99 once.',
       ctaLabel: `Unlock Family Pass — ${SKU_CATALOG.family.formattedPrice}`,
       openedLabel: 'Open unlocked Family Pass',
       highlights: [
@@ -344,7 +344,7 @@ function getTierBrief(sku: CheckoutSku, mode: 'couples' | 'forecast'): {
     mutedBadge: mode === 'couples',
     subline: '12-chapter solo folio',
     valueExplain:
-      'All 12 personalized chapters, 64-point precision age timeline, and printable A4 workbook — $9.99 once, never a subscription.',
+      'All 12 chapters, your 64-point age timeline, and a printable 21-day workbook — $9.99 once, never a subscription.',
     ctaLabel: `Unlock Personal Folio — ${SKU_CATALOG.personal.formattedPrice}`,
     openedLabel: 'Open unlocked Personal Folio',
     highlights: [
@@ -454,17 +454,17 @@ export function MonographDossierPreview(props: MonographDossierPreviewProps) {
 
   const headlineText =
     props.mode === 'couples'
-      ? 'Preview Your Bound Couples Monograph'
+      ? 'See What’s Inside Your Full Couples Guide'
       : props.reading
-        ? 'Preview Your 2027 Collector Folio'
-        : 'See Inside the Printable 12-Chapter Folio';
+        ? 'Turn Your 2027 Card Into a Full Year Guide'
+        : 'See Inside the Full 12-Chapter Guide';
 
   const leadText =
     props.mode === 'couples'
-      ? 'Inspect live specimen pages prepared from your two charts before unlocking. Every edition is a single one-time purchase with instant browser print-to-PDF and a 7-day refund policy.'
+      ? 'Flip through real preview pages built from your two dates before you spend a dollar. Every edition is a single one-time purchase — opens right in your browser to read or save as PDF, backed by a 7-day refund.'
       : props.reading
-        ? 'Your 2027 year card uses birth month and day. Unlock a complete monograph to enter your birth year locally and generate all 39 nodes, 64 age crossings, and printable A4 pages.'
-        : 'Every free 2027 forecast stays open without sign-in. Inspect the tactile archival specimen below to see how your full 12-chapter A4 monograph and 21-day workbook read in print.';
+        ? 'Your free 2027 card uses month and day only. Unlock the full edition to add your birth year privately in your browser — mapping all 39 positions, exact 1.25-year age shifts, and a printable 21-day workbook.'
+        : 'Every free 2027 forecast stays open without sign-in. Flip through real preview pages below to see how the full 12-chapter guide and printable 21-day workbook read in print.';
 
   const jumpToVitrine = () => {
     playSwitchDetent();

@@ -236,27 +236,27 @@ export function build21DayChecklist(
 export const TRUST_PILLARS: { id: string; title: string; detail: string }[] = [
   {
     id: 'instant-pdf',
-    title: 'Instant Browser PDF — Zero Email Wait',
+    title: 'Instant Browser PDF — No Email Wait',
     detail:
-      'Your complete A4 monograph renders deterministically right inside your browser the second you unlock — ready to read immediately or save as a crisp archival PDF.',
+      'Your full reading opens in your browser the moment you unlock — read on screen right away or print/save a clean A4 PDF locally.',
   },
   {
     id: 'one-time',
-    title: 'One-Time Purchase — Never Auto-Renews',
+    title: 'Pay Once — Never Auto-Renews',
     detail:
-      'Every edition is a single flat collector purchase with zero stealth memberships, zero recurring trial charges, and zero per-question credit upsells.',
+      'Flat one-time price ($9.99, $19.99, or $29.99). No monthly subscription, no hidden trial renewals, and no per-question credit upsells.',
   },
   {
     id: 'refund',
-    title: '7-Day No-Hassle Refund',
+    title: '7-Day Straightforward Refund',
     detail:
-      'If your unlocked monograph does not feel deeply considered and useful for your own reflection, write within seven days for a courteous full refund.',
+      'If the unlocked reading doesn’t feel worth it, email hello@arcanapair.com within 7 calendar days for a full refund — no awkward hoops.',
   },
   {
     id: 'privacy',
-    title: '100% Browser-Local Privacy',
+    title: 'Birth Dates Never Leave Your Browser',
     detail:
-      'Birth dates never touch our servers. Saved charts live strictly inside your own browser storage, and partner invite links share only four derived Arcana vertices.',
+      'All chart calculations run locally on your device. Saved charts stay in your browser Vault, and partner invite links share only four derived numbers.',
   },
 ];
 

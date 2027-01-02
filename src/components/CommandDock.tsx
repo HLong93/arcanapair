@@ -310,7 +310,7 @@ function CommandDockImpl({
             }}
           >
             <Sparkles size={12} strokeWidth={1.8} />
-            <span>Preview Plate — Type or paste any birth date below (e.g. 1994-09-23)</span>
+            <span>Sample chart loaded — type or paste your birth date below (e.g. 1994-09-23)</span>
           </button>
         )
       )}

@@ -67,10 +67,11 @@ describe('checkout abstraction & privacy-safe analytics', () => {
       expect(record.savingsLabel).toBeUndefined();
 
       const joined = [def.badge ?? '', def.valueNote ?? '', def.summary, def.billingNote, ...def.includes].join(' ');
-      expect(joined).not.toMatch(/\$29\.97|\$49\.95|Save\s+\$9\.98|Save\s+\$19\.96|Most Chosen by Pairs/i);
+      expect(joined).not.toMatch(/\$29\.97|\$49\.95|\$19\.98|Save\s+\$9\.98|Save\s+\$19\.96|Most\s+Chosen/i);
       expect(joined.toLowerCase()).not.toContain('zero login wall');
       expect(joined.toLowerCase()).not.toContain('no login wall');
     }
+    expect(SKU_CATALOG.couples.includes[0]).toBe('Complete 12-chapter Personal Folios for Partner A and Partner B (2 full readings)');
     expect(SKU_CATALOG.family.includes[4]).toContain('local browser print-to-PDF after unlock');
   });
 
@@ -94,7 +95,7 @@ describe('checkout abstraction & privacy-safe analytics', () => {
       /\$19\.98/,
       /Save\s+\$9\.98/i,
       /Save\s+\$19\.96/i,
-      /Most\s+Chosen\s+by\s+Pairs/i,
+      /Most\s+Chosen/i,
       /\banchorPriceUsd\b/,
       /\bsavingsLabel\b/,
     ];
