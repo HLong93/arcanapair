@@ -10,6 +10,13 @@ import {
   matrixDestinyHeadline,
   matrixDestinyTitle,
 } from '../data/matrixDestinyComparison';
+import {
+  VS_THEMATRIXOFDESTINY_PATH,
+  vsTheMatrixOfDestinyDescription,
+  vsTheMatrixOfDestinyHeadline,
+  vsTheMatrixOfDestinyTitle,
+  whyDifferentNumbersFaq,
+} from '../data/theMatrixOfDestinyComparison';
 import { couplesFaq, helpArticles } from '../data/faq';
 import { HOME_GOLDEN_FAQ } from '../data/homeGoldenCopy';
 import { landingMeta, landings } from '../i18n/landings';
@@ -416,6 +423,38 @@ function englishSeo(path: string): RouteSeoMeta {
           buildBreadcrumbs([
             { name: SITE_NAME, path: '/' },
             { name: 'Matrix-Destiny Alternative', path: MATRIX_DESTINY_PATH },
+          ]),
+        ],
+      };
+    }
+
+    case VS_THEMATRIXOFDESTINY_PATH: {
+      const canonical = `${SITE_ORIGIN}${VS_THEMATRIXOFDESTINY_PATH}`;
+      const publisher = { '@type': 'Organization', name: SITE_NAME, url: SITE_ORIGIN };
+      return {
+        path: VS_THEMATRIXOFDESTINY_PATH,
+        title: vsTheMatrixOfDestinyTitle,
+        description: vsTheMatrixOfDestinyDescription,
+        canonical,
+        ogType: 'article',
+        ogTitle: vsTheMatrixOfDestinyTitle,
+        ogDescription: vsTheMatrixOfDestinyDescription,
+        ogImage: DEFAULT_OG_IMAGE,
+        jsonLd: [
+          {
+            '@context': 'https://schema.org',
+            '@type': 'Article',
+            headline: vsTheMatrixOfDestinyHeadline,
+            description: vsTheMatrixOfDestinyDescription,
+            mainEntityOfPage: canonical,
+            author: publisher,
+            publisher,
+            image: DEFAULT_OG_IMAGE,
+          },
+          buildFaqSchema(whyDifferentNumbersFaq),
+          buildBreadcrumbs([
+            { name: SITE_NAME, path: '/' },
+            { name: 'ArcanaPair vs TheMatrixOfDestiny', path: VS_THEMATRIXOFDESTINY_PATH },
           ]),
         ],
       };

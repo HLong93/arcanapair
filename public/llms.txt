@@ -16,6 +16,7 @@
 - [ArcanaPair vs Co-Star](https://arcanapair.com/vs-costar/): Compare date-based numerology in a browser with astrology in a mobile app.
 - [Destiny Matrix vs Four Pillars of Destiny (BaZi)](https://arcanapair.com/destiny-matrix-vs-four-pillars/): Compare classical Chinese Four Pillars (BaZi) with date-only 22-Arcana Destiny Matrix charts.
 - [Matrix-Destiny alternative](https://arcanapair.com/matrix-destiny-alternative/): Compare open Rule v1.1 Destiny Matrix compatibility math, browser-local privacy, and 26 Karmic Tails with Matrix-Destiny.com.
+- [ArcanaPair vs TheMatrixOfDestiny](https://arcanapair.com/vs-thematrixofdestiny/): Audit why Destiny Matrix calculators give different numbers (DD/MM swaps, S vs E ancestral lines, 2027 reduction rules), local privacy, and one-time pricing against TheMatrixOfDestiny.com.
 
 ## Featured Karmic Tail guides
 

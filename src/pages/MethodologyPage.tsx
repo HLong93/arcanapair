@@ -154,7 +154,7 @@ export function MethodologyPage({ onInspectNode }: MethodologyPageProps) {
               </p>
             </div>
 
-            <div style={{ marginTop: '1rem', display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
+            <div style={{ marginTop: '1rem', display: 'flex', flexWrap: 'wrap', gap: '0.6rem', alignItems: 'center' }}>
               <button
                 type="button"
                 className="ap-btn ap-btn-sm ap-btn-gold"
@@ -170,6 +170,9 @@ export function MethodologyPage({ onInspectNode }: MethodologyPageProps) {
               >
                 Inspect compatibility center E
               </button>
+              <a className="ap-hairline-link" href="/vs-thematrixofdestiny/#why-different-numbers">
+                Why Destiny Matrix calculators disagree
+              </a>
             </div>
           </section>
 

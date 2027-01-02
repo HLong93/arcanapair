@@ -17,6 +17,7 @@ const primaryTypes = new Map([
   ['/2027-forecast/', 'SoftwareApplication'], ['/compatibility', 'WebApplication'],
   ['/vs-costar/', 'Article'], ['/destiny-matrix-vs-four-pillars/', 'Article'],
   ['/matrix-destiny-alternative/', 'Article'],
+  ['/vs-thematrixofdestiny/', 'Article'],
   ['/for-couples/', 'WebPage'], ['/help/', 'WebPage'],
   ['/karmic-tail', 'SoftwareApplication'],
   ['/karmic-tail/9-9-18/', 'Article'],
@@ -190,6 +191,20 @@ function checkPage(path, doc) {
     assert.ok(doc.querySelector('main article a[href="/compatibility"]'), 'Missing compatibility CTA');
     assert.ok(doc.querySelector('main article a[href="/karmic-tail"]'), 'Missing karmic-tail CTA');
   }
+  if (path === '/vs-thematrixofdestiny/') {
+    const faqs = schemas.filter(item => item['@type'] === 'FAQPage');
+    assert.equal(primary[0].headline, heading);
+    assert.equal(faqs.length, 1, 'Missing or duplicate FAQPage on /vs-thematrixofdestiny/');
+    const questions = [...doc.querySelectorAll('main article details')].map(row => ({
+      '@type': 'Question', name: one(row, 'summary').textContent.trim(),
+      acceptedAnswer: { '@type': 'Answer', text: one(row, 'p').textContent.trim() },
+    }));
+    assert.equal(questions.length, 8, 'Expected eight visible FAQs on /vs-thematrixofdestiny/');
+    assert.deepEqual(faqs[0].mainEntity, questions, 'FAQ schema differs from visible answers on /vs-thematrixofdestiny/');
+    assert.ok(doc.querySelector('#why-different-numbers'), 'Missing #why-different-numbers anchor on /vs-thematrixofdestiny/');
+    assert.ok(doc.querySelector('main article a[href="/"]'), 'Missing calculator CTA on /vs-thematrixofdestiny/');
+    assert.ok(doc.querySelector('main article a[href="/2027-forecast/"]'), 'Missing 2027 forecast link on /vs-thematrixofdestiny/');
+  }
   if (path === '/destiny-matrix-love-line-calculator/') {
     const faqs = schemas.filter(item => item['@type'] === 'FAQPage');
     assert.equal(faqs.length, 1, 'Missing or duplicate FAQPage on /destiny-matrix-love-line-calculator/');
@@ -306,6 +321,7 @@ await redirect.body?.cancel();
 for (const [fromPath, toPath] of [
   ['/destiny-matrix-vs-four-pillars', '/destiny-matrix-vs-four-pillars/'],
   ['/matrix-destiny-alternative', '/matrix-destiny-alternative/'],
+  ['/vs-thematrixofdestiny', '/vs-thematrixofdestiny/'],
   ['/destiny-matrix-love-line-calculator', '/destiny-matrix-love-line-calculator/'],
   ['/karmic-tail/9-9-18', '/karmic-tail/9-9-18/'],
 ]) {
