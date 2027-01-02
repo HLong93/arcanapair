@@ -210,6 +210,18 @@ export function HomeSpreadSection({
             Browse all 26 Karmic Tails
           </button>
 
+          <a
+            className="ap-hairline-link"
+            href="/destiny-matrix-love-line-calculator/"
+            onClick={(event) => {
+              event.preventDefault();
+              onNavigate('/destiny-matrix-love-line-calculator/');
+            }}
+          >
+            Open dedicated Love Line Calculator
+            <ArrowUpRight size={14} strokeWidth={1.7} />
+          </a>
+
           <button
             type="button"
             className="ap-hairline-link"

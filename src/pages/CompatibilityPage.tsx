@@ -214,6 +214,20 @@ export function CompatibilityPage({
             <p className="no-print" style={{ marginTop: '0.55rem', color: 'var(--ivory-muted)', maxWidth: '64ch', fontSize: '1.02rem' }}>
               Enter two birth dates to see your shared Major Arcana, friction points, and date-night prompts in seconds. Don’t want to type your birthday on someone else’s screen? Send a private invite link that shares only four derived numbers.
             </p>
+            <p className="no-print" style={{ marginTop: '0.45rem', color: 'var(--ivory-muted)', fontSize: '0.94rem' }}>
+              Only have one birth date?{' '}
+              <a
+                className="ap-chart-link"
+                href="/destiny-matrix-love-line-calculator/"
+                onClick={(event) => {
+                  event.preventDefault();
+                  onNavigate('/destiny-matrix-love-line-calculator/');
+                }}
+              >
+                Calculate your personal Love Line first
+              </a>
+              .
+            </p>
             <SamplePairButton onTry={() => {
               setDateA(DEFAULT_A);
               setDateB(DEFAULT_B);

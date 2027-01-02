@@ -90,6 +90,11 @@ function FooterImpl({ onNavigate, isHome = false }: FooterProps) {
                 </a>
               </li>
               <li>
+                <a href="/destiny-matrix-love-line-calculator/" onClick={(e) => go(e, '/destiny-matrix-love-line-calculator/')}>
+                  Love Line Calculator
+                </a>
+              </li>
+              <li>
                 <a href="/child-matrix" onClick={(e) => go(e, '/child-matrix')}>
                   Child Matrix
                 </a>

@@ -26,6 +26,7 @@ const primaryTypes = new Map([
   ['/karmic-tail/15-20-5/', 'Article'],
   ['/karmic-tail/6-17-11/', 'Article'],
   ['/destiny-matrix-money-line-calculator/', 'WebApplication'],
+  ['/destiny-matrix-love-line-calculator/', 'WebApplication'],
   ['/child-matrix', 'WebApplication'],
   ['/arcana', 'CollectionPage'], ['/sample-report', 'CreativeWork'],
   ['/methodology', 'TechArticle'], ['/legal', 'WebPage'],
@@ -161,6 +162,18 @@ function checkPage(path, doc) {
     assert.ok(doc.querySelector('main article a[href="/compatibility"]'), 'Missing compatibility CTA');
     assert.ok(doc.querySelector('main article a[href="/karmic-tail"]'), 'Missing karmic-tail CTA');
   }
+  if (path === '/destiny-matrix-love-line-calculator/') {
+    const faqs = schemas.filter(item => item['@type'] === 'FAQPage');
+    assert.equal(faqs.length, 1, 'Missing or duplicate FAQPage on /destiny-matrix-love-line-calculator/');
+    const questions = [...doc.querySelectorAll('main details')].map(row => ({
+      '@type': 'Question', name: one(row, 'summary').textContent.trim(),
+      acceptedAnswer: { '@type': 'Answer', text: one(row, 'p').textContent.trim() },
+    }));
+    assert.equal(questions.length, 5, 'Expected five visible FAQs on /destiny-matrix-love-line-calculator/');
+    assert.deepEqual(faqs[0].mainEntity, questions, 'FAQ schema differs from visible answers on /destiny-matrix-love-line-calculator/');
+    assert.ok(doc.querySelector('main a[href="/compatibility"]'), 'Missing compatibility disambiguation CTA');
+    assert.ok(doc.querySelector('main a[href="/sample-report"]'), 'Missing sample report link');
+  }
   if (/^\/karmic-tail\/[0-9-]+\/$/.test(path)) {
     const faqs = schemas.filter(item => item['@type'] === 'FAQPage');
     assert.equal(primary[0].headline, heading);
@@ -217,6 +230,7 @@ await redirect.body?.cancel();
 for (const [fromPath, toPath] of [
   ['/destiny-matrix-vs-four-pillars', '/destiny-matrix-vs-four-pillars/'],
   ['/matrix-destiny-alternative', '/matrix-destiny-alternative/'],
+  ['/destiny-matrix-love-line-calculator', '/destiny-matrix-love-line-calculator/'],
   ['/karmic-tail/9-9-18', '/karmic-tail/9-9-18/'],
 ]) {
   const dirRedirect = await fetchLocal(fromPath, 308, 'text/html');

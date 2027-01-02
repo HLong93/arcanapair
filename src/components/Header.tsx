@@ -30,6 +30,7 @@ const PRIMARY_NAV_ITEMS: Array<{ path: StaticAppRoute; label: string }> = [
 
 const SECONDARY_MOBILE_ITEMS: Array<{ path: StaticAppRoute; label: string }> = [
   { path: '/destiny-matrix-money-line-calculator/', label: 'Money Line' },
+  { path: '/destiny-matrix-love-line-calculator/', label: 'Love Line' },
   { path: '/2027-forecast/', label: '2027 Year Card' },
   { path: '/sample-report', label: 'Sample Folio' },
   { path: '/methodology', label: 'Methodology' },

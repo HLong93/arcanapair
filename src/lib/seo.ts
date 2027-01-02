@@ -21,6 +21,7 @@ import {
   type HomeLanguage,
 } from './routes';
 import { MONEY_LINE_FAQ, MONEY_LINE_PATH } from './moneyLine';
+import { LOVE_LINE_FAQ, LOVE_LINE_PATH } from './loveLine';
 
 export const SITE_ORIGIN = 'https://arcanapair.com';
 export const SITE_NAME = 'ArcanaPair';
@@ -510,6 +511,41 @@ function englishSeo(path: string): RouteSeoMeta {
           buildBreadcrumbs([
             { name: 'ArcanaPair', path: '/' },
             { name: 'Money Line Calculator', path: MONEY_LINE_PATH },
+          ]),
+        ],
+      };
+    }
+
+    case LOVE_LINE_PATH: {
+      const canonical = `${SITE_ORIGIN}${LOVE_LINE_PATH}`;
+      const title = 'Destiny Matrix Love Line Calculator — Free Rule v1.1 Math | ArcanaPair';
+      const description =
+        'Calculate your personal Destiny Matrix Love Line (D2, L, M) from one birth date locally in your browser. Inspect Rule v1.1 math, mask your date for privacy, and read 22 Arcana prompts.';
+      return {
+        path: LOVE_LINE_PATH,
+        title,
+        description,
+        canonical,
+        ogTitle: 'Destiny Matrix Love Line Calculator | ArcanaPair',
+        ogDescription: description,
+        ogImage: DEFAULT_OG_IMAGE,
+        jsonLd: [
+          buildWebAppSchema({
+            name: 'ArcanaPair Destiny Matrix Love Line Calculator',
+            url: canonical,
+            description,
+            featureList: [
+              'Local single-date Rule v1.1 calculation of Personal Love Line nodes D2, L, and M',
+              'Transparent 9-step digit-to-22 reduction ledger verified against the 39-node matrix',
+              'One-click on-screen Privacy Mask and zero-PII triad summary copy',
+              'Zero birth date upload with 100% browser-local execution',
+              'Explicit distinction between Personal Love Line (1 date) and Couples Compatibility (2 dates)',
+            ],
+          }),
+          buildFaqSchema(LOVE_LINE_FAQ),
+          buildBreadcrumbs([
+            { name: 'ArcanaPair', path: '/' },
+            { name: 'Love Line Calculator', path: LOVE_LINE_PATH },
           ]),
         ],
       };
