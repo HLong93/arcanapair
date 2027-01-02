@@ -1176,7 +1176,7 @@ textarea {
   .ap-hero-placard > div:first-child { justify-content: center; }
   .ap-calculator-page .ap-split-2 > div { min-width: 0; }
   .ap-calculator-page .ap-smart-date-wrap { max-width: 100%; min-width: 0; }
-  .ap-calculator-page .ap-smart-month-input { width: min(100px, 28vw); }
+  .ap-calculator-page .ap-smart-month-input { width: 100%; }
   .ap-compare-page .ap-route-hero { display: contents; }
   .ap-compare-page .ap-route-hero > div:last-child { order: 2; }
   .ap-compare-page .ap-pair-input-grid { order: 1; }
@@ -1617,9 +1617,26 @@ textarea {
 
 .ap-dock-date-group {
   display: inline-flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 0.34rem;
   position: relative;
+}
+
+.ap-dock-field {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.04rem;
+}
+
+.ap-dock-field-label {
+  font-size: 0.58rem;
+  line-height: 1;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(196, 186, 168, 0.72);
+  font-weight: 600;
+  user-select: none;
 }
 
 .ap-dock-partner-slot {
@@ -1693,11 +1710,22 @@ textarea {
   border-bottom-color: var(--gold-bright);
 }
 
+.ap-dock-num-input::placeholder {
+  color: rgba(184, 176, 160, 0.48);
+}
+
+.ap-dock-num-input.is-invalid,
+.ap-dock-month-input.is-invalid {
+  color: #ffd4c2;
+  border-bottom-color: #f6b092;
+}
+
 .ap-dock-slash {
   color: rgba(217, 179, 114, 0.42);
   font-family: var(--font-display);
   font-size: 1.15rem;
   font-weight: 400;
+  line-height: 1.7;
   user-select: none;
 }
 
@@ -1871,10 +1899,11 @@ textarea {
 
 /* Floating Popovers ABOVE the Command Dock (12-Month Grid & Archive Presets) */
 .ap-dock-popover {
+  --ap-popover-tx: -50%;
   position: absolute;
   bottom: calc(100% + 12px);
   left: 50%;
-  transform: translateX(-50%);
+  transform: translateX(var(--ap-popover-tx));
   z-index: 45;
   width: min(320px, calc(100vw - 2rem));
   padding: 0.9rem;
@@ -1888,9 +1917,10 @@ textarea {
 }
 
 .ap-dock-popover.is-right {
+  --ap-popover-tx: 0px;
   left: auto;
   right: 0;
-  transform: none;
+  transform: translateX(0);
   width: min(350px, calc(100vw - 2rem));
 }
 
@@ -2576,7 +2606,7 @@ dialog.ap-backdrop::backdrop { background: transparent; }
   .ap-dock-month-trigger,
   .ap-dock-month-input {
     min-height: 40px;
-    padding: 0.24rem 0.34rem;
+    padding: 0.24rem 1.45rem 0.24rem 0.34rem;
   }
 
   .ap-dock-mode-btn {
@@ -2672,11 +2702,11 @@ dialog.ap-backdrop::backdrop { background: transparent; }
 @keyframes ap-popover-rise {
   from {
     opacity: 0;
-    transform: translateX(-50%) translateY(6px);
+    transform: translateX(var(--ap-popover-tx, -50%)) translateY(6px);
   }
   to {
     opacity: 1;
-    transform: translateX(-50%) translateY(0);
+    transform: translateX(var(--ap-popover-tx, -50%)) translateY(0);
   }
 }
 
@@ -2841,31 +2871,59 @@ dialog.ap-backdrop::backdrop { background: transparent; }
   }
 }
 
-/* Zero-Friction Smart Date Bar (Auto-select, Auto-advance, Pasteable, Roman Popover) */
+/* Zero-Friction Smart Date Bar (Auto-select, Auto-advance, Pasteable, Month Picker) */
 .ap-smart-date-wrap {
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
+  gap: 0.35rem;
   width: 100%;
 }
 
 .ap-smart-date-pill {
   position: relative;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
   gap: 0.35rem;
-  padding: 0.28rem 0.72rem;
-  min-height: 46px;
-  border-radius: 999px;
+  padding: 0.34rem 0.72rem 0.24rem;
+  min-height: 50px;
+  border-radius: 16px;
   border: 1px solid rgba(217, 179, 114, 0.36);
   background: rgba(5, 10, 9, 0.88);
   box-shadow: var(--shadow-well);
+  transition: border-color 150ms ease;
+}
+
+.ap-smart-date-pill.has-error {
+  border-color: rgba(246, 176, 146, 0.65);
 }
 
 .ap-smart-date-pill.is-compact {
-  min-height: 42px;
-  padding: 0.14rem 0.52rem;
+  min-height: 46px;
+  padding: 0.26rem 0.52rem 0.18rem;
+}
+
+.ap-smart-field {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.04rem;
+  min-width: 0;
+}
+
+.ap-smart-field.is-month-field {
+  flex: 1 1 auto;
+  max-width: 196px;
+}
+
+.ap-smart-field-label {
+  font-size: 0.6rem;
+  line-height: 1;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: rgba(196, 186, 168, 0.74);
+  font-weight: 600;
+  user-select: none;
 }
 
 .ap-smart-num {
@@ -2875,12 +2933,16 @@ dialog.ap-backdrop::backdrop { background: transparent; }
   background: transparent;
   color: #f5ebd8;
   font-family: var(--font-display);
-  font-size: 1.24rem;
+  font-size: 1.2rem;
   font-weight: 500;
   text-align: center;
   min-height: 40px;
-  padding: 0.1rem 0.15rem;
+  padding: 0.06rem 0.12rem;
   font-variant-numeric: lining-nums tabular-nums;
+}
+
+.ap-smart-num::placeholder {
+  color: rgba(184, 176, 160, 0.5);
 }
 
 .ap-smart-num.is-day {
@@ -2888,7 +2950,7 @@ dialog.ap-backdrop::backdrop { background: transparent; }
 }
 
 .ap-smart-num.is-year {
-  width: 68px;
+  width: 66px;
 }
 
 .ap-smart-num:focus {
@@ -2897,10 +2959,17 @@ dialog.ap-backdrop::backdrop { background: transparent; }
   border-bottom-color: var(--gold-bright);
 }
 
+.ap-smart-num.is-invalid,
+.ap-smart-month-input.is-invalid {
+  color: #ffd4c2;
+  border-bottom-color: #f6b092;
+}
+
 .ap-smart-month-box {
   position: relative;
   display: flex;
   align-items: center;
+  width: 100%;
 }
 
 .ap-smart-month-input {
@@ -2910,20 +2979,26 @@ dialog.ap-backdrop::backdrop { background: transparent; }
   background: transparent;
   color: #f5ebd8;
   font-family: var(--font-display);
-  font-size: 1.18rem;
+  font-size: 1.06rem;
   font-weight: 500;
   text-align: center;
   min-height: 40px;
-  width: 132px;
-  min-width: 128px;
-  padding: 0.1rem 0.2rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  width: 100%;
+  min-width: 112px;
+  padding: 0.06rem 2.1rem 0.06rem 0.25rem;
+  letter-spacing: 0.02em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.ap-smart-month-input::placeholder {
+  color: rgba(184, 176, 160, 0.5);
+  font-size: 0.92rem;
 }
 
 .ap-smart-month-input.is-compact {
-  width: 84px;
-  font-size: 1.1rem;
+  min-width: 108px;
+  font-size: 0.98rem;
+  padding-right: 2.1rem;
 }
 
 .ap-smart-month-input:focus {
@@ -2932,12 +3007,74 @@ dialog.ap-backdrop::backdrop { background: transparent; }
   border-bottom-color: var(--gold-bright);
 }
 
+.ap-smart-month-toggle {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: rgba(217, 179, 114, 0.82);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 40px;
+  padding: 0;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: color 150ms ease, background 150ms ease;
+}
+
+.ap-smart-month-toggle:hover,
+.ap-smart-month-toggle:focus-visible {
+  color: var(--gold-bright);
+  background: rgba(217, 179, 114, 0.14);
+}
+
+.ap-month-cell-code {
+  font-size: 0.72rem;
+  color: var(--gold);
+  opacity: 0.85;
+  letter-spacing: 0.06em;
+}
+
+.ap-smart-feedback-slot {
+  min-height: 1.3rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.ap-smart-feedback-hint {
+  font-size: 0.74rem;
+  line-height: 1.3;
+  color: var(--ivory-subtle);
+  margin: 0;
+}
+
+.ap-smart-feedback-error {
+  font-size: 0.79rem;
+  line-height: 1.3;
+  color: #f6b092;
+  font-weight: 500;
+  margin: 0;
+}
+
 .ap-dock-popover.is-below {
   bottom: auto;
   top: calc(100% + 10px);
 }
 
-/* CommandDock V5 Typeable Month & Side-by-Side Pair Chips */
+/* CommandDock V5 Month Combobox & Side-by-Side Pair Chips */
+.ap-dock-month-box {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
 .ap-dock-month-input {
   appearance: none;
   border: none;
@@ -2945,16 +3082,21 @@ dialog.ap-backdrop::backdrop { background: transparent; }
   background: transparent;
   color: #f5ebd8;
   font-family: var(--font-display);
-  font-size: 1.2rem;
+  font-size: 1.08rem;
   font-weight: 500;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
   text-align: center;
-  width: 138px;
-  min-width: 134px;
-  min-height: 36px;
-  padding: 0.12rem 0.2rem;
+  width: 152px;
+  min-width: 144px;
+  min-height: 30px;
+  padding: 0.06rem 1.45rem 0.06rem 0.2rem;
+  font-variant-numeric: lining-nums tabular-nums;
   transition: color 150ms ease, border-color 150ms ease;
+}
+
+.ap-dock-month-input::placeholder {
+  color: rgba(184, 176, 160, 0.48);
+  font-size: 0.92rem;
 }
 
 .ap-dock-month-input:hover,
@@ -2962,6 +3104,32 @@ dialog.ap-backdrop::backdrop { background: transparent; }
   outline: none;
   color: var(--gold-bright);
   border-bottom-color: var(--gold-bright);
+}
+
+.ap-dock-month-toggle {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: rgba(217, 179, 114, 0.82);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 28px;
+  padding: 0;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: color 150ms ease, background 150ms ease;
+}
+
+.ap-dock-month-toggle:hover,
+.ap-dock-month-toggle:focus-visible {
+  color: var(--gold-bright);
+  background: rgba(217, 179, 114, 0.14);
 }
 
 .ap-dock-pair-chips {
@@ -3176,10 +3344,11 @@ dialog.ap-backdrop::backdrop { background: transparent; }
   .ap-mobile-header-controls { gap: 0.2rem; }
   .ap-mobile-vault-btn { padding-inline: 0.35rem; }
   .ap-route-panel { padding-inline: 0.75rem; }
-  .ap-smart-date-pill { gap: 0.15rem; padding-inline: 0.32rem; }
-  .ap-smart-num { font-size: 1.06rem; }
+  .ap-smart-date-pill { gap: 0.18rem; padding-inline: 0.34rem; }
+  .ap-smart-num { font-size: 1.04rem; }
+  .ap-smart-num.is-day { width: 38px; }
   .ap-smart-num.is-year { width: 56px; }
-  .ap-smart-month-input { width: 112px; min-width: 0; font-size: 1rem; letter-spacing: 0.01em; }
+  .ap-smart-month-input { min-width: 104px; font-size: 0.92rem; letter-spacing: 0.01em; padding-right: 2.05rem; }
 }
 
 @media (max-width: 1020px) {

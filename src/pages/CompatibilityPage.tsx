@@ -16,8 +16,8 @@ import type { MatrixChart, NodeId, SavedChartRecord } from '../types/matrix';
 import {
   computeCompatibilityFromCharts,
   computeSoloMatrix,
-  validateBirthDate,
 } from '../lib/matrix';
+import { validateDateFields } from '../lib/dateFields';
 import { synthesizePairDossier } from '../lib/synthesis';
 import { listSavedCharts } from '../lib/vault';
 import { getArcana } from '../data/arcana';
@@ -63,12 +63,15 @@ function matchesDate(fields: DateFields, sample: DateFields) {
 }
 
 function parseDate(fields: DateFields) {
-  const day = Number(fields.day);
-  const month = Number(fields.month);
-  const year = Number(fields.year);
-  const check = validateBirthDate(year, month, day);
-  if (!check.valid) return { valid: false as const, error: check.error ?? 'Invalid date.' };
-  return { valid: true as const, day, month, year, label: fields.name.trim() || undefined };
+  const check = validateDateFields(fields);
+  if (!check.valid) return { valid: false as const, error: check.error };
+  return {
+    valid: true as const,
+    day: check.day,
+    month: check.month,
+    year: check.year,
+    label: fields.name.trim() || undefined,
+  };
 }
 
 export function CompatibilityPage({

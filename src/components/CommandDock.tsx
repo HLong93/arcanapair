@@ -3,6 +3,7 @@ import type { ClipboardEvent as ReactClipboardEvent } from 'react';
 import {
   Archive,
   BookOpen,
+  ChevronDown,
   Compass,
   Download,
   Play,
@@ -17,10 +18,13 @@ import {
   ARCHIVE_PRESETS,
   clampInt,
   daysInMonth,
+  formatMonthOption,
   matchMonthQuery,
   MONTHS,
   parsePastedBirthDate,
+  validateDateFields,
   type ArchivePreset,
+  type DateFieldName,
   type DateFields,
 } from '../lib/dateFields';
 
@@ -99,15 +103,26 @@ function CommandDockImpl({
   inviteError,
 }: CommandDockProps) {
   const [editingSlot, setEditingSlot] = useState<'A' | 'B'>('A');
+  const [focusedField, setFocusedField] = useState<DateFieldName | null>(null);
+  const [blurredFields, setBlurredFields] = useState<Partial<Record<DateFieldName, boolean>>>({});
   const [monthOpen, setMonthOpen] = useState(false);
   const [monthDraft, setMonthDraft] = useState<string | null>(null);
   const [archiveOpen, setArchiveOpen] = useState(false);
 
   const dockRef = useRef<HTMLDivElement | null>(null);
+  const monthBoxRef = useRef<HTMLDivElement | null>(null);
   const dayInputRef = useRef<HTMLInputElement | null>(null);
   const monthInputRef = useRef<HTMLInputElement | null>(null);
   const yearInputRef = useRef<HTMLInputElement | null>(null);
   const monthPopoverId = useId();
+  const dockErrorId = useId();
+
+  useEffect(() => {
+    setFocusedField(null);
+    setBlurredFields({});
+    setMonthDraft(null);
+    setMonthOpen(false);
+  }, [editingSlot, mode, inviteLockedName]);
 
   useEffect(() => {
     if (!monthOpen && !archiveOpen) return;
@@ -138,11 +153,23 @@ function CommandDockImpl({
       ? dateB
       : dateA;
 
-  const activeError = isInviteLive
+  const parentError = isInviteLive
     ? inviteError
     : mode === 'pair' && editingSlot === 'B'
       ? errorB
       : errorA;
+
+  const validation = validateDateFields(activeFields);
+  const shouldShowValidationError =
+    !validation.valid &&
+    (!validation.isIncomplete ||
+      (Boolean(blurredFields[validation.field]) && focusedField !== validation.field));
+  const activeError = !validation.valid
+    ? shouldShowValidationError
+      ? validation.error
+      : null
+    : (parentError ?? null);
+  const invalidField = !validation.valid && shouldShowValidationError ? validation.field : null;
 
   const commitFields = (next: DateFields) => {
     if (isInviteLive && onInviteDateChange) {
@@ -154,8 +181,9 @@ function CommandDockImpl({
     }
   };
 
-  const monthNum = clampInt(Number(activeFields.month) || 7, 1, 12);
-  const currentMonth = MONTHS[monthNum - 1] ?? MONTHS[6];
+  const matchedMonth = matchMonthQuery(activeFields.month);
+  const monthNum = matchedMonth ?? 7;
+  const currentMonth = matchedMonth ? MONTHS[matchedMonth - 1] : null;
 
   const handlePaste = (event: ReactClipboardEvent<HTMLInputElement>) => {
     const pasted = event.clipboardData?.getData('text') ?? '';
@@ -183,17 +211,10 @@ function CommandDockImpl({
   };
 
   const stepMonth = (delta: number) => {
-    const yearNum = Number(activeFields.year) || 1988;
     const nextMonth = ((monthNum - 1 + delta + 12) % 12) + 1;
-    const maxDay = daysInMonth(yearNum, nextMonth);
-    const curDay = Number(activeFields.day) || 1;
     playDialTick();
     setMonthDraft(null);
-    commitFields({
-      ...activeFields,
-      month: String(nextMonth),
-      day: curDay > maxDay ? String(maxDay) : activeFields.day,
-    });
+    commitFields({ ...activeFields, month: String(nextMonth) });
   };
 
   const stepYear = (delta: number) => {
@@ -207,14 +228,10 @@ function CommandDockImpl({
   };
 
   const handleSelectMonth = (num: number) => {
-    const yearNum = Number(activeFields.year) || 1988;
-    const maxDay = daysInMonth(yearNum, num);
-    const curDay = Number(activeFields.day) || 1;
-    const clampedDay = curDay > maxDay ? String(maxDay) : activeFields.day;
     playDialTick();
     setMonthDraft(null);
-    commitFields({ ...activeFields, month: String(num), day: clampedDay });
     setMonthOpen(false);
+    commitFields({ ...activeFields, month: String(num) });
     window.setTimeout(() => {
       yearInputRef.current?.focus();
       yearInputRef.current?.select();
@@ -226,7 +243,7 @@ function CommandDockImpl({
   return (
     <div className="ap-dock-shell no-print" ref={dockRef}>
       {activeError ? (
-        <div className="ap-dock-error" role="alert">
+        <div id={dockErrorId} className="ap-dock-error" role="alert">
           {activeError}
         </div>
       ) : !isInviteLive && mode === 'pair' ? (
@@ -300,7 +317,7 @@ function CommandDockImpl({
 
       <div className="ap-command-dock" role="region" aria-label="Celestial Orrery Command Dock">
         {/* 1. Zero-Friction Sculptural Birth Date Entry */}
-        <div className="ap-dock-date-group">
+        <div className="ap-dock-date-group" data-clarity-mask="true">
           {!isInviteLive && mode === 'pair' && (
             <div className="ap-dock-partner-slot" role="tablist" aria-label="Choose partner date to edit">
               <button
@@ -332,187 +349,280 @@ function CommandDockImpl({
             </div>
           )}
 
-          <input
-            ref={dayInputRef}
-            type="text"
-            inputMode="numeric"
-            maxLength={2}
-            className="ap-dock-num-input is-day"
-            aria-label={
-              isInviteLive
-                ? 'Your birth day'
-                : mode === 'pair'
-                  ? `Partner ${editingSlot} birth day`
-                  : 'Birth day'
-            }
-            value={activeFields.day}
-            onFocus={(e) => e.currentTarget.select()}
-            onPaste={handlePaste}
-            onChange={(e) => {
-              const cleaned = e.target.value.replace(/\D/g, '').slice(0, 2);
-              commitFields({ ...activeFields, day: cleaned });
-              if (cleaned.length === 2) {
-                playDialTick();
-                monthInputRef.current?.focus();
-                monthInputRef.current?.select();
-              }
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'ArrowUp') {
-                e.preventDefault();
-                stepDay(1);
-              } else if (e.key === 'ArrowDown') {
-                e.preventDefault();
-                stepDay(-1);
-              }
-            }}
-          />
-
-          <span className="ap-dock-slash" aria-hidden="true">/</span>
-
-          <div style={{ position: 'relative' }}>
+          <div className="ap-dock-field">
+            <span className="ap-dock-field-label" aria-hidden="true">Day</span>
             <input
-              ref={monthInputRef}
+              ref={dayInputRef}
               type="text"
-              role="combobox"
-              aria-haspopup="dialog"
-              aria-expanded={monthOpen}
-              aria-controls={monthPopoverId}
-              aria-label={`Birth month ${currentMonth.name}, type month number or name or click to pick`}
-              className="ap-dock-month-input"
-              value={monthDraft !== null ? monthDraft : currentMonth.name}
+              inputMode="numeric"
+              pattern="[0-9]*"
+              autoComplete="off"
+              maxLength={2}
+              min={1}
+              max={31}
+              placeholder="DD"
+              className={
+                invalidField === 'day'
+                  ? 'ap-dock-num-input is-day is-invalid'
+                  : 'ap-dock-num-input is-day'
+              }
+              aria-label={
+                isInviteLive
+                  ? 'Your birth day (1 to 31)'
+                  : mode === 'pair'
+                    ? `Partner ${editingSlot} birth day (1 to 31)`
+                    : 'Birth day (1 to 31)'
+              }
+              aria-invalid={invalidField === 'day' ? 'true' : undefined}
+              aria-describedby={activeError ? dockErrorId : undefined}
+              value={activeFields.day}
               onFocus={(e) => {
+                setFocusedField('day');
+                setMonthOpen(false);
                 e.currentTarget.select();
-                setArchiveOpen(false);
-                setMonthOpen(true);
               }}
-              onClick={() => {
-                setArchiveOpen(false);
-                setMonthOpen(true);
+              onBlur={() => {
+                setFocusedField((cur) => (cur === 'day' ? null : cur));
+                setBlurredFields((prev) => ({ ...prev, day: true }));
               }}
               onPaste={handlePaste}
               onChange={(e) => {
-                const raw = e.target.value;
-                setMonthDraft(raw);
-                const matched = matchMonthQuery(raw);
-                if (matched) {
-                  const yearNum = Number(activeFields.year) || 1988;
-                  const maxDay = daysInMonth(yearNum, matched);
-                  const curDay = Number(activeFields.day) || 1;
-                  commitFields({
-                    ...activeFields,
-                    month: String(matched),
-                    day: curDay > maxDay ? String(maxDay) : activeFields.day,
-                  });
-                  const trimmed = raw.trim();
-                  if (/^\d{2}$/.test(trimmed) || /^[a-zA-Z]{3,}$/.test(trimmed)) {
+                const cleaned = e.target.value.replace(/\D/g, '').slice(0, 2);
+                commitFields({ ...activeFields, day: cleaned });
+                if (cleaned.length === 2) {
+                  const dayNum = Number(cleaned);
+                  if (dayNum >= 1 && dayNum <= 31) {
                     playDialTick();
-                    setMonthDraft(null);
-                    setMonthOpen(false);
-                    yearInputRef.current?.focus();
-                    yearInputRef.current?.select();
+                    monthInputRef.current?.focus();
+                    monthInputRef.current?.select();
                   }
                 }
               }}
-              onBlur={() => setMonthDraft(null)}
               onKeyDown={(e) => {
                 if (e.key === 'ArrowUp') {
                   e.preventDefault();
-                  stepMonth(1);
+                  stepDay(1);
                 } else if (e.key === 'ArrowDown') {
                   e.preventDefault();
-                  stepMonth(-1);
-                } else if (e.key === 'Enter') {
-                  e.preventDefault();
-                  setMonthDraft(null);
-                  setMonthOpen(false);
-                  yearInputRef.current?.focus();
-                  yearInputRef.current?.select();
-                } else if (e.key === 'Escape') {
-                  setMonthDraft(null);
-                  setMonthOpen(false);
+                  stepDay(-1);
                 }
               }}
             />
-
-            {monthOpen && (
-              <div
-                id={monthPopoverId}
-                className="ap-dock-popover"
-                role="dialog"
-                aria-label="Choose birth month"
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'baseline',
-                    marginBottom: '0.58rem',
-                    fontSize: '0.84rem',
-                    color: 'var(--gold)',
-                  }}
-                >
-                  <span className="font-display" style={{ fontStyle: 'italic', fontSize: '0.98rem' }}>
-                    Select or type birth month
-                  </span>
-                  <span style={{ fontSize: '0.78rem', color: 'var(--ivory-subtle)' }}>
-                    {currentMonth.name} ({currentMonth.roman})
-                  </span>
-                </div>
-                <div className="ap-month-grid">
-                  {MONTHS.map((m) => {
-                    const active = m.num === monthNum;
-                    return (
-                      <button
-                        key={m.num}
-                        type="button"
-                        className={active ? 'ap-month-cell is-active' : 'ap-month-cell'}
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => handleSelectMonth(m.num)}
-                      >
-                        <span className="ap-month-cell-name">{m.short}</span>
-                        <span className="ap-month-cell-roman">{m.roman}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
           </div>
 
           <span className="ap-dock-slash" aria-hidden="true">/</span>
 
-          <input
-            ref={yearInputRef}
-            type="text"
-            inputMode="numeric"
-            maxLength={4}
-            className="ap-dock-num-input is-year"
-            aria-label={
-              isInviteLive
-                ? 'Your birth year'
-                : mode === 'pair'
-                  ? `Partner ${editingSlot} birth year`
-                  : 'Birth year'
-            }
-            value={activeFields.year}
-            onFocus={(e) => e.currentTarget.select()}
-            onPaste={handlePaste}
-            onChange={(e) => {
-              const cleaned = e.target.value.replace(/\D/g, '').slice(0, 4);
-              commitFields({ ...activeFields, year: cleaned });
-              if (cleaned.length === 4) playDialTick();
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'ArrowUp') {
-                e.preventDefault();
-                stepYear(1);
-              } else if (e.key === 'ArrowDown') {
-                e.preventDefault();
-                stepYear(-1);
+          <div className="ap-dock-field">
+            <span className="ap-dock-field-label" aria-hidden="true">Month</span>
+            <div ref={monthBoxRef} className="ap-dock-month-box">
+              <input
+                ref={monthInputRef}
+                type="text"
+                inputMode="text"
+                autoComplete="off"
+                role="combobox"
+                aria-haspopup="listbox"
+                aria-expanded={monthOpen}
+                aria-controls={monthPopoverId}
+                aria-label={
+                  isInviteLive
+                    ? 'Your birth month (type 01-12 or month name, or click to pick)'
+                    : mode === 'pair'
+                      ? `Partner ${editingSlot} birth month (type 01-12 or month name, or click to pick)`
+                      : 'Birth month (type 01-12 or month name, or click to pick)'
+                }
+                aria-invalid={invalidField === 'month' ? 'true' : undefined}
+                aria-describedby={activeError ? dockErrorId : undefined}
+                placeholder="01-12 / Jul"
+                className={
+                  invalidField === 'month'
+                    ? 'ap-dock-month-input is-invalid'
+                    : 'ap-dock-month-input'
+                }
+                value={
+                  monthDraft !== null
+                    ? monthDraft
+                    : currentMonth
+                      ? formatMonthOption(currentMonth)
+                      : activeFields.month
+                }
+                onFocus={(e) => {
+                  setFocusedField('month');
+                  e.currentTarget.select();
+                  setArchiveOpen(false);
+                  setMonthOpen(true);
+                }}
+                onClick={() => {
+                  setArchiveOpen(false);
+                  setMonthOpen(true);
+                }}
+                onPaste={handlePaste}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  setMonthDraft(raw);
+                  const matched = matchMonthQuery(raw);
+                  if (matched) {
+                    commitFields({ ...activeFields, month: String(matched) });
+                    const trimmed = raw.trim();
+                    const isCompleteNumeric =
+                      /^\d{2}$/.test(trimmed) || (/^[2-9]$/.test(trimmed) && trimmed.length === 1);
+                    if (isCompleteNumeric) {
+                      playDialTick();
+                      setMonthDraft(null);
+                      setMonthOpen(false);
+                      yearInputRef.current?.focus();
+                      yearInputRef.current?.select();
+                    }
+                  } else {
+                    commitFields({ ...activeFields, month: raw });
+                  }
+                }}
+                onBlur={(e) => {
+                  setFocusedField((cur) => (cur === 'month' ? null : cur));
+                  setBlurredFields((prev) => ({ ...prev, month: true }));
+                  if (matchedMonth) setMonthDraft(null);
+                  if (!monthBoxRef.current?.contains(e.relatedTarget as Node | null)) {
+                    setMonthOpen(false);
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    stepMonth(1);
+                  } else if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    stepMonth(-1);
+                  } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (matchedMonth) setMonthDraft(null);
+                    setMonthOpen(false);
+                    yearInputRef.current?.focus();
+                    yearInputRef.current?.select();
+                  } else if (e.key === 'Escape') {
+                    if (matchedMonth) setMonthDraft(null);
+                    setMonthOpen(false);
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className="ap-dock-month-toggle"
+                aria-label="Choose birth month from 01 January to 12 December"
+                aria-expanded={monthOpen}
+                aria-controls={monthPopoverId}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  setArchiveOpen(false);
+                  setMonthOpen((prev) => !prev);
+                }}
+              >
+                <ChevronDown size={12} strokeWidth={1.9} aria-hidden="true" />
+              </button>
+
+              {monthOpen && (
+                <div
+                  id={monthPopoverId}
+                  className="ap-dock-popover"
+                  role="listbox"
+                  aria-label="Choose birth month"
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'baseline',
+                      marginBottom: '0.58rem',
+                      fontSize: '0.84rem',
+                      color: 'var(--gold)',
+                    }}
+                  >
+                    <span className="font-display" style={{ fontStyle: 'italic', fontSize: '0.98rem' }}>
+                      Select or type birth month
+                    </span>
+                    <span style={{ fontSize: '0.78rem', color: 'var(--ivory-subtle)' }}>
+                      {currentMonth ? formatMonthOption(currentMonth) : '01 - 12'}
+                    </span>
+                  </div>
+                  <div className="ap-month-grid">
+                    {MONTHS.map((m) => {
+                      const active = m.num === matchedMonth;
+                      return (
+                        <button
+                          key={m.num}
+                          type="button"
+                          role="option"
+                          aria-selected={active}
+                          aria-label={formatMonthOption(m)}
+                          className={active ? 'ap-month-cell is-active' : 'ap-month-cell'}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => handleSelectMonth(m.num)}
+                        >
+                          <span className="ap-month-cell-code tabular">{m.code}</span>
+                          <span className="ap-month-cell-name">{m.short}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <span className="ap-dock-slash" aria-hidden="true">/</span>
+
+          <div className="ap-dock-field">
+            <span className="ap-dock-field-label" aria-hidden="true">Year</span>
+            <input
+              ref={yearInputRef}
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              autoComplete="off"
+              maxLength={4}
+              min={MIN_BIRTH_YEAR}
+              max={MAX_BIRTH_YEAR}
+              placeholder="YYYY"
+              className={
+                invalidField === 'year'
+                  ? 'ap-dock-num-input is-year is-invalid'
+                  : 'ap-dock-num-input is-year'
               }
-            }}
-          />
+              aria-label={
+                isInviteLive
+                  ? `Your birth year (4 digits, ${MIN_BIRTH_YEAR} to ${MAX_BIRTH_YEAR})`
+                  : mode === 'pair'
+                    ? `Partner ${editingSlot} birth year (4 digits, ${MIN_BIRTH_YEAR} to ${MAX_BIRTH_YEAR})`
+                    : `Birth year (4 digits, ${MIN_BIRTH_YEAR} to ${MAX_BIRTH_YEAR})`
+              }
+              aria-invalid={invalidField === 'year' ? 'true' : undefined}
+              aria-describedby={activeError ? dockErrorId : undefined}
+              value={activeFields.year}
+              onFocus={(e) => {
+                setFocusedField('year');
+                setMonthOpen(false);
+                e.currentTarget.select();
+              }}
+              onBlur={() => {
+                setFocusedField((cur) => (cur === 'year' ? null : cur));
+                setBlurredFields((prev) => ({ ...prev, year: true }));
+              }}
+              onPaste={handlePaste}
+              onChange={(e) => {
+                const cleaned = e.target.value.replace(/\D/g, '').slice(0, 4);
+                commitFields({ ...activeFields, year: cleaned });
+                if (cleaned.length === 4) playDialTick();
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowUp') {
+                  e.preventDefault();
+                  stepYear(1);
+                } else if (e.key === 'ArrowDown') {
+                  e.preventDefault();
+                  stepYear(-1);
+                }
+              }}
+            />
+          </div>
         </div>
 
         {/* 2. Solo | Pair Switch */}

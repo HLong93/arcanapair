@@ -14,7 +14,8 @@ import {
   Users,
 } from 'lucide-react';
 import type { MatrixChart, NodeId } from '../types/matrix';
-import { computeSoloMatrix, validateBirthDate } from '../lib/matrix';
+import { computeSoloMatrix } from '../lib/matrix';
+import { validateDateFields } from '../lib/dateFields';
 import { synthesizeChildDossier } from '../lib/synthesis';
 import { listSavedCharts } from '../lib/vault';
 import { getArcana } from '../data/arcana';
@@ -35,12 +36,9 @@ const DEFAULT_CHILD: DateFields = { name: 'Leo', day: '18', month: '4', year: '2
 const DEFAULT_PARENT: DateFields = { name: 'Parent', day: '14', month: '7', year: '1988' };
 
 function parseFields(fields: DateFields) {
-  const day = Number(fields.day);
-  const month = Number(fields.month);
-  const year = Number(fields.year);
-  const check = validateBirthDate(year, month, day);
-  if (!check.valid) return { valid: false as const, error: check.error ?? 'Enter a valid date.' };
-  return { valid: true as const, day, month, year };
+  const check = validateDateFields(fields);
+  if (!check.valid) return { valid: false as const, error: check.error };
+  return { valid: true as const, day: check.day, month: check.month, year: check.year };
 }
 
 export function ChildMatrixPage({

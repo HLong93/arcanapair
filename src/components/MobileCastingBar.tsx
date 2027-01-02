@@ -1,8 +1,13 @@
 import { memo, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { playPlateReveal, playSwitchDetent } from '../lib/atelierAudio';
-import type { DateFields } from '../lib/dateFields';
+import { validateDateFields, type DateFields } from '../lib/dateFields';
 import { SmartDateBar } from './SmartDateBar';
+
+export interface MobileCastingCommit {
+  slot: 'A' | 'B';
+  fields: DateFields;
+}
 
 export interface MobileCastingBarProps {
   mode: 'solo' | 'pair';
@@ -13,7 +18,7 @@ export interface MobileCastingBarProps {
   onDateBChange: (next: DateFields) => void;
   errorA?: string | null;
   errorB?: string | null;
-  onCast?: () => void;
+  onCast?: (committed?: MobileCastingCommit) => void;
 }
 
 /**
@@ -33,21 +38,52 @@ function MobileCastingBarImpl({
   onCast,
 }: MobileCastingBarProps) {
   const [slot, setSlot] = useState<'A' | 'B'>('A');
+  const [showErrors, setShowErrors] = useState(false);
+
   const activeFields = mode === 'pair' && slot === 'B' ? dateB : dateA;
   const activeError = mode === 'pair' && slot === 'B' ? errorB : errorA;
-  const handleActiveChange = mode === 'pair' && slot === 'B' ? onDateBChange : onDateAChange;
+  const handleActiveChange = (next: DateFields) => {
+    setShowErrors(false);
+    if (mode === 'pair' && slot === 'B') {
+      onDateBChange(next);
+    } else {
+      onDateAChange(next);
+    }
+  };
 
   const handleCastClick = () => {
-    playPlateReveal();
+    setShowErrors(true);
+    const checkA = validateDateFields(dateA);
+    const checkB = validateDateFields(dateB);
+
+    if (mode === 'pair' && !checkA.valid && slot !== 'A') {
+      setSlot('A');
+    } else if (mode === 'pair' && checkA.valid && !checkB.valid && slot !== 'B') {
+      setSlot('B');
+    }
+
+    const allValid = checkA.valid && (mode !== 'pair' || checkB.valid);
+    if (allValid) {
+      playPlateReveal();
+    }
+
     onCast?.();
-    const orrery = document.querySelector('.ap-orrery-frame');
-    if (orrery) {
-      orrery.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+    if (allValid) {
+      const orrery = document.querySelector('.ap-orrery-frame');
+      if (orrery) {
+        orrery.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
     }
   };
 
   return (
-    <div className="ap-mobile-casting-bar no-print" role="region" aria-label="Quick birth date casting bar">
+    <div
+      className="ap-mobile-casting-bar no-print"
+      role="region"
+      aria-label="Quick birth date casting bar"
+      data-clarity-mask="true"
+    >
       <div className="ap-mobile-casting-top">
         <div className="ap-mobile-mode-pill" role="tablist" aria-label="Casting mode">
           <button
@@ -58,6 +94,7 @@ function MobileCastingBarImpl({
             onClick={() => {
               if (mode !== 'solo') {
                 playSwitchDetent();
+                setShowErrors(false);
                 onModeChange('solo');
               }
             }}
@@ -72,6 +109,7 @@ function MobileCastingBarImpl({
             onClick={() => {
               if (mode !== 'pair') {
                 playSwitchDetent();
+                setShowErrors(false);
                 onModeChange('pair');
               }
             }}
@@ -89,6 +127,7 @@ function MobileCastingBarImpl({
               className={slot === 'A' ? 'ap-mobile-slot-btn is-a' : 'ap-mobile-slot-btn'}
               onClick={() => {
                 playSwitchDetent();
+                setShowErrors(false);
                 setSlot('A');
               }}
             >
@@ -101,6 +140,7 @@ function MobileCastingBarImpl({
               className={slot === 'B' ? 'ap-mobile-slot-btn is-b' : 'ap-mobile-slot-btn'}
               onClick={() => {
                 playSwitchDetent();
+                setShowErrors(false);
                 setSlot('B');
               }}
             >
@@ -127,7 +167,10 @@ function MobileCastingBarImpl({
           error={activeError}
           compact
           popoverPlacement="bottom"
-          onCommitComplete={onCast}
+          showErrorsImmediately={showErrors}
+          onCommitComplete={(nextFields) =>
+            onCast?.({ slot: mode === 'pair' ? slot : 'A', fields: nextFields })
+          }
         />
       </div>
     </div>

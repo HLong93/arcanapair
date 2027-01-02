@@ -88,6 +88,21 @@ export function toRoman(n: number): string {
   return ROMAN_NUMERALS[rounded];
 }
 
+const GREGORIAN_MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+] as const;
+
 export function validateBirthDate(year: number, month: number, day: number): BirthDateValidation {
   if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) {
     return { valid: false, error: 'Enter whole numbers for year, month, and day.' };
@@ -95,14 +110,14 @@ export function validateBirthDate(year: number, month: number, day: number): Bir
   if (year < MIN_BIRTH_YEAR || year > MAX_BIRTH_YEAR) {
     return {
       valid: false,
-      error: `Year must fall between ${MIN_BIRTH_YEAR} and ${MAX_BIRTH_YEAR}.`,
+      error: `Year must be between ${MIN_BIRTH_YEAR} and ${MAX_BIRTH_YEAR}.`,
     };
   }
   if (month < 1 || month > 12) {
-    return { valid: false, error: 'Month must fall between 1 and 12.' };
+    return { valid: false, error: 'Select a month from 01 (January) to 12 (December).' };
   }
   if (day < 1 || day > 31) {
-    return { valid: false, error: 'Day must fall between 1 and 31.' };
+    return { valid: false, error: 'Enter a day between 1 and 31.' };
   }
 
   const candidate = new Date(Date.UTC(year, month - 1, day));
@@ -111,7 +126,15 @@ export function validateBirthDate(year: number, month: number, day: number): Bir
     candidate.getUTCMonth() !== month - 1 ||
     candidate.getUTCDate() !== day
   ) {
-    return { valid: false, error: 'That calendar date does not exist in the Gregorian calendar.' };
+    const maxDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    const monthName = GREGORIAN_MONTH_NAMES[month - 1] ?? 'That month';
+    if (month === 2 && day === 29 && maxDay === 28) {
+      return { valid: false, error: `February ${year} has 28 days (not a leap year).` };
+    }
+    if (month === 2) {
+      return { valid: false, error: `February only has ${maxDay} days in ${year}.` };
+    }
+    return { valid: false, error: `${monthName} only has ${maxDay} days.` };
   }
 
   return { valid: true };
