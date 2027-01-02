@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
-import { act, createElement } from 'react';
+import { act, createElement, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { FormulaDrawer } from '../components/FormulaDrawer';
 import { SKU_CATALOG } from '../lib/checkout';
 import { computeSoloMatrix } from '../lib/matrix';
+import type { MatrixChart, NodeId } from '../types/matrix';
 import {
   LOVE_LINE_CANONICAL,
   LOVE_LINE_FAQ,
@@ -307,6 +309,141 @@ describe('Privacy Mask & zero-PII guarantees', () => {
     expect(nodeIdArg).toBe('D2');
     expect(chartArg.birthDateSummary).toBe(PRIVACY_MASKED_ISO);
     expect(chartArg.birthDateSummary).not.toContain('1988');
+    expect(chartArg.nodes.A.formula).toBe('Day (masked) -> A = 14');
+    expect(chartArg.nodes.B.formula).toBe('Month (masked) -> B = 7');
+    expect(chartArg.nodes.C.formula).toBe('Year (masked) -> C = 8');
+    expect(chartArg.nodes.A.steps).toEqual([]);
+    expect(chartArg.nodes.B.steps).toEqual([]);
+    expect(chartArg.nodes.C.steps).toEqual([]);
+  });
+
+  it('prevents FormulaDrawer traversal (Root D -> Year C and Prev/Next to A/B/C) from leaking raw birth date digits while Privacy Mask is active', async () => {
+    const onInspectNode = vi.fn();
+    const { container } = await mountLoveLinePage({ onInspectNode });
+
+    // Switch to Alan Turing (1912-06-23 -> A=5 from 23, B=6, C=13 from 1912) so both day>22 and year have reduction steps.
+    const turingBtn = [...container.querySelectorAll<HTMLButtonElement>('.ll-preset-btn')].find(
+      (btn) => btn.textContent?.includes('Alan Turing')
+    );
+    expect(turingBtn).toBeDefined();
+    await act(async () => {
+      turingBtn!.click();
+    });
+
+    const toggleBtn = container.querySelector<HTMLButtonElement>('[data-privacy-mask-toggle]')!;
+    await act(async () => {
+      toggleBtn.click();
+    });
+
+    const inspectBtn = [...container.querySelectorAll('button')].find(
+      (btn) => btn.textContent?.trim() === 'Inspect formula'
+    );
+    expect(inspectBtn).toBeDefined();
+    await act(async () => {
+      inspectBtn!.click();
+    });
+
+    expect(onInspectNode).toHaveBeenCalledTimes(1);
+    const [maskedChart, initialNodeId] = onInspectNode.mock.calls[0] as [MatrixChart, NodeId];
+    expect(initialNodeId).toBe('D2');
+    expect(maskedChart.label).toBe('Masked plate');
+    expect(maskedChart.birthDateSummary).toBe(PRIVACY_MASKED_ISO);
+    expect(maskedChart.nodes.A.formula).toBe('Day (masked) -> A = 5');
+    expect(maskedChart.nodes.B.formula).toBe('Month (masked) -> B = 6');
+    expect(maskedChart.nodes.C.formula).toBe('Year (masked) -> C = 13');
+    expect(maskedChart.nodes.A.steps).toEqual([]);
+    expect(maskedChart.nodes.B.steps).toEqual([]);
+    expect(maskedChart.nodes.C.steps).toEqual([]);
+
+    for (const birthNode of [maskedChart.nodes.A, maskedChart.nodes.B, maskedChart.nodes.C]) {
+      const serializedBirthNode = `${birthNode.formula} ${birthNode.note ?? ''} ${JSON.stringify(birthNode.steps)}`;
+      expect(serializedBirthNode).not.toContain('1912');
+      expect(serializedBirthNode).not.toContain('1 + 9 + 1 + 2');
+      expect(serializedBirthNode).not.toContain('23');
+      expect(serializedBirthNode).not.toContain('2 + 3');
+      expect(serializedBirthNode).not.toContain('month = 6');
+    }
+
+    for (const node of Object.values(maskedChart.nodes)) {
+      const serialized = `${node.formula} ${node.note ?? ''} ${JSON.stringify(node.steps)}`;
+      expect(serialized).not.toContain('1912');
+      expect(serialized).not.toContain('reduce22(1912)');
+      expect(serialized).not.toContain('1 + 9 + 1 + 2');
+      expect(serialized).not.toContain('reduce22(23)');
+      expect(serialized).not.toContain('day =');
+      expect(serialized).not.toContain('month = 6');
+    }
+
+    // Mount real FormulaDrawer and trace D2 -> Root D -> Year C -> Prev (B) -> Prev (A)
+    const drawerHost = document.createElement('div');
+    document.body.appendChild(drawerHost);
+    const drawerRoot = createRoot(drawerHost);
+
+    function DrawerHarness() {
+      const [currentId, setCurrentId] = useState<NodeId | null>(initialNodeId);
+      return createElement(FormulaDrawer, {
+        chart: maskedChart,
+        nodeId: currentId,
+        onClose: () => setCurrentId(null),
+        onSelectNode: setCurrentId,
+      });
+    }
+
+    try {
+      await act(async () => {
+        drawerRoot.render(createElement(DrawerHarness));
+      });
+
+      const clickButtonMatching = async (matcher: (btn: HTMLButtonElement) => boolean) => {
+        const target = [...drawerHost.querySelectorAll<HTMLButtonElement>('button')].find(matcher);
+        expect(target).toBeDefined();
+        await act(async () => {
+          target!.click();
+        });
+      };
+
+      // D2 -> Root D -> Year C
+      await clickButtonMatching((btn) => btn.textContent?.includes('Root D') ?? false);
+      await clickButtonMatching((btn) => btn.textContent?.includes('Year C') ?? false);
+
+      const yearText = drawerHost.textContent ?? '';
+      expect(yearText).toContain('Year (masked) -> C = 13');
+      expect(yearText).not.toContain('1912');
+      expect(yearText).not.toContain('1 + 9 + 1 + 2');
+      expect(yearText).not.toContain('reduce22(1912)');
+
+      // Prev (B)
+      await clickButtonMatching((btn) => btn.getAttribute('aria-label') === 'Previous vertex B');
+      const monthText = drawerHost.textContent ?? '';
+      expect(monthText).toContain('Month (masked) -> B = 6');
+      expect(monthText).not.toContain('month = 6');
+
+      // Prev (A)
+      await clickButtonMatching((btn) => btn.getAttribute('aria-label') === 'Previous vertex A');
+      const dayText = drawerHost.textContent ?? '';
+      expect(dayText).toContain('Day (masked) -> A = 5');
+      expect(dayText).not.toContain('reduce22(23)');
+      expect(dayText).not.toContain('2 + 3');
+    } finally {
+      await act(async () => drawerRoot.unmount());
+      drawerHost.remove();
+    }
+
+    // Toggling Privacy Mask back off restores intact unmasked formulas and steps (no chart mutation)
+    await act(async () => {
+      toggleBtn.click();
+    });
+    await act(async () => {
+      inspectBtn!.click();
+    });
+
+    expect(onInspectNode).toHaveBeenCalledTimes(2);
+    const [unmaskedChart] = onInspectNode.mock.calls[1] as [MatrixChart, NodeId];
+    expect(unmaskedChart.nodes.A.formula).toContain('reduce22(23)');
+    expect(unmaskedChart.nodes.A.steps).toEqual([{ from: 23, expression: '2 + 3', to: 5 }]);
+    expect(unmaskedChart.nodes.B.formula).toBe('month = 6');
+    expect(unmaskedChart.nodes.C.formula).toContain('reduce22(1912)');
+    expect(unmaskedChart.nodes.C.steps.length).toBeGreaterThan(0);
   });
 });
 

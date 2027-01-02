@@ -15,17 +15,16 @@
   box-sizing: border-box;
 }
 
-.ll-page p,
-.ll-page li {
+:where(.ll-page p, .ll-page li):where(:not(.ap-soul-mirror *)) {
   color: var(--ivory-muted);
   line-height: 1.62;
 }
 
-.ll-page strong {
+:where(.ll-page strong):where(:not(.ap-soul-mirror *)) {
   color: var(--gold-bright);
 }
 
-.ll-page :focus-visible {
+:where(.ll-page :focus-visible):where(:not(.ap-soul-mirror *)) {
   outline: 2px solid var(--gold-bright);
   outline-offset: 2px;
 }

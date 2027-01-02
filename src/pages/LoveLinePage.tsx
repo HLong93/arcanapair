@@ -172,10 +172,32 @@ export function LoveLinePage({
 
   const inspectableChart = useMemo<MatrixChart>(() => {
     if (!privacyMasked) return reading.chart;
+    const { A, B, C } = reading.chart.nodes;
     return {
       ...reading.chart,
       label: 'Masked plate',
       birthDateSummary: maskIsoDateForPrivacy(reading.isoDate),
+      nodes: {
+        ...reading.chart.nodes,
+        A: {
+          ...A,
+          formula: `Day (masked) -> A = ${A.value}`,
+          steps: [],
+          note: 'Privacy Mask active: raw birth day and digit-reduction steps are hidden.',
+        },
+        B: {
+          ...B,
+          formula: `Month (masked) -> B = ${B.value}`,
+          steps: [],
+          note: 'Privacy Mask active: raw birth month is hidden.',
+        },
+        C: {
+          ...C,
+          formula: `Year (masked) -> C = ${C.value}`,
+          steps: [],
+          note: 'Privacy Mask active: raw birth year and digit-reduction steps are hidden.',
+        },
+      },
     };
   }, [privacyMasked, reading]);
 
