@@ -1739,8 +1739,13 @@ export function HomePage({
           <LazyActBoundary minHeight={260} rootMargin="0px" label="Synthesizing Outer Mask vs. Private Center...">
             <HomeMirrorSection
               displayedChart={displayedChart}
+              soloChart={soloChartA}
+              targetYear={selectedForecastYear === 2027 ? 2027 : 2026}
               printingReport={printingReport}
               readingReady={readingReady}
+              unlockedPersonal={isPersonalUnlocked}
+              onUnlockPersonal={() => openFromChart('personal')}
+              onOpenSample={() => onNavigate('/sample-report')}
               onNavigate={onNavigate}
             />
           </LazyActBoundary>

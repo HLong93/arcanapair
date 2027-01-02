@@ -5,6 +5,8 @@ import { describeKarmicTail } from '../data/karmicTails';
 import { computePersonalYear, reduce22 } from './matrix';
 
 export type SoulMirrorLens = 'romantic' | 'long_term' | 'new_spark' | 'creative';
+export type SoulMirrorMode = 'couples' | 'personal';
+export type SoulMirrorTier = 'free-preview' | 'unlocked';
 
 export interface SoulMirrorLensMeta {
   id: SoulMirrorLens;
@@ -13,7 +15,13 @@ export interface SoulMirrorLensMeta {
   tagline: string;
   openingFrame: string;
   frictionAngle: string;
+  attractionScene: string;
+  attachmentScene: string;
+  loopScene: string;
+  moneyScene: string;
+  seasonScene: string;
   ritualContext: string;
+  personalLensFocus: string;
 }
 
 export const SOUL_MIRROR_LENSES: readonly SoulMirrorLensMeta[] = [
@@ -24,7 +32,13 @@ export const SOUL_MIRROR_LENSES: readonly SoulMirrorLensMeta[] = [
     tagline: 'Tenderness, emotional safety, and candor when feelings rise',
     openingFrame: 'in close romantic devotion',
     frictionAngle: 'when unspoken tenderness turns into quiet self-protection',
+    attractionScene: 'a quiet table after a loud room, where neither person has to perform',
+    attachmentScene: 'reading the pause after an honest text or a soft sigh in the doorway',
+    loopScene: 'a late-night silence where both hearts wait for the other to soften first',
+    moneyScene: 'weighing generous date nights against the quiet comfort of a shared safety cushion',
+    seasonScene: 'keeping warmth deliberate during busy months instead of waiting for a calm weekend',
     ritualContext: 'an unhurried evening conversation after dinner',
+    personalLensFocus: 'closeness, vulnerability, and how you ask for affection without shrinking',
   },
   {
     id: 'long_term',
@@ -33,7 +47,13 @@ export const SOUL_MIRROR_LENSES: readonly SoulMirrorLensMeta[] = [
     tagline: 'Shared household weight, invisible ledgers, and staying warm inside routine',
     openingFrame: 'across the daily choreography of a shared home',
     frictionAngle: 'when ordinary errands and invisible household weight start feeling uneven',
+    attractionScene: 'returning from a long errand and realizing the home already feels steadier together',
+    attachmentScene: 'noticing who remembers the groceries, the school note, or the overdue reply',
+    loopScene: 'a Tuesday kitchen stalemate over unspoken chores and accumulated fatigue',
+    moneyScene: 'splitting recurring bills, home upkeep, and invisible labor with plain numbers',
+    seasonScene: 'refreshing stale routines before quiet resentment writes next quarter’s schedule',
     ritualContext: 'a Sunday kitchen-table reset before the week begins',
+    personalLensFocus: 'daily steadiness, household boundaries, and asking for help before exhaustion hits',
   },
   {
     id: 'new_spark',
@@ -42,7 +62,13 @@ export const SOUL_MIRROR_LENSES: readonly SoulMirrorLensMeta[] = [
     tagline: 'Pacing magnetic chemistry, reading early cues, and building unforced trust',
     openingFrame: 'during the electric early season of getting to know each other',
     frictionAngle: 'when early fascination runs faster than plain spoken expectations',
+    attractionScene: 'a first long walk that stretches past sunset because conversation refuses to stall',
+    attachmentScene: 'watching how each person responds when a plan shifts or a reply comes late',
+    loopScene: 'misreading excitement or caution as distance before clear agreements exist',
+    moneyScene: 'splitting early weekend trips and dinners cleanly without awkward guesswork',
+    seasonScene: 'letting steady consistency catch up with early chemistry across the next few months',
     ritualContext: 'a low-pressure walk or late coffee with phones tucked away',
+    personalLensFocus: 'pacing early attraction, spotting green flags, and keeping your own footing',
   },
   {
     id: 'creative',
@@ -51,7 +77,13 @@ export const SOUL_MIRROR_LENSES: readonly SoulMirrorLensMeta[] = [
     tagline: 'Shared authorship, money clarity, and protecting warmth inside big plans',
     openingFrame: 'when two distinct minds build projects, finances, and a shared future',
     frictionAngle: 'when differing work tempos quietly masquerade as mismatched commitment',
+    attractionScene: 'sketching notes across a crowded desk and finishing each other’s half-built ideas',
+    attachmentScene: 'giving candid feedback on rough drafts without sounding dismissive of the maker',
+    loopScene: 'clashing over deadlines when one wants polish and the other wants momentum',
+    moneyScene: 'separating studio reinvestment, tax reserves, and personal rest budgets cleanly',
+    seasonScene: 'aligning launch sprints with honest recovery weeks so shared work stays joyful',
     ritualContext: 'a ten-minute notebook check-in with zero critique allowed',
+    personalLensFocus: 'creative focus, money confidence, and protecting energy for work that matters',
   },
 ] as const;
 
@@ -68,6 +100,11 @@ export interface PartnerArcanaVector {
   personalYear: ArcanaNumber;
 }
 
+export interface PersonalArcanaVector extends PartnerArcanaVector {
+  repeatingArcana?: ArcanaNumber[];
+  targetYear: 2026 | 2027;
+}
+
 export interface SharedArcanaVector {
   e: ArcanaNumber;
   l: ArcanaNumber;
@@ -80,29 +117,60 @@ export interface SharedArcanaVector {
 }
 
 export interface SoulMirrorInput {
+  mode?: 'couples';
   lens: SoulMirrorLens;
   partnerA: PartnerArcanaVector;
   partnerB: PartnerArcanaVector;
   shared: SharedArcanaVector;
 }
 
+export interface SoulMirrorPersonalInput {
+  mode: 'personal';
+  lens: SoulMirrorLens;
+  self: PersonalArcanaVector;
+}
+
+export type AnySoulMirrorInput = SoulMirrorInput | SoulMirrorPersonalInput;
+
+export function isPersonalSoulMirrorInput(
+  input: AnySoulMirrorInput,
+): input is SoulMirrorPersonalInput {
+  return input.mode === 'personal';
+}
+
+export type SoulMirrorChapterSlug =
+  | 'emotional-mirror'
+  | 'attachment-dance'
+  | 'two-voice-repair'
+  | 'home-money-bridge'
+  | 'shared-season-ritual'
+  | 'mask-vs-core'
+  | 'love-attachment-reflex'
+  | 'karmic-money-channel'
+  | 'personal-season-reset';
+
 export interface SoulMirrorChapter {
   index: 1 | 2 | 3 | 4 | 5;
   folioRoman: 'I' | 'II' | 'III' | 'IV' | 'V';
-  slug: 'emotional-mirror' | 'attachment-dance' | 'two-voice-repair' | 'home-money-bridge' | 'shared-season-ritual';
+  slug: SoulMirrorChapterSlug;
   title: string;
   subtitle: string;
   arcanaRibbon: string;
   body: string;
+  teaser?: string;
+  cliffhangerLabel?: string;
+  locked?: boolean;
   partnerAVoice?: string;
   partnerBVoice?: string;
-  dinnerPrompt: string;
+  dinnerPrompt?: string;
 }
 
 export interface SoulMirrorDossier {
   meta: {
     engine: 'deterministic-atelier' | 'llm-atelier';
     model: string;
+    mode: SoulMirrorMode;
+    tier: SoulMirrorTier;
     lens: SoulMirrorLens;
     lensLabel: string;
     ruleVersion: '1.1';
@@ -114,15 +182,75 @@ export interface SoulMirrorDossier {
   emotionalMirror: string;
   unspokenQuestion: string;
   signatureTokens: string[];
-  chapters: [
-    SoulMirrorChapter,
-    SoulMirrorChapter,
-    SoulMirrorChapter,
-    SoulMirrorChapter,
-    SoulMirrorChapter,
-  ];
+  chapters: SoulMirrorChapter[];
   closingNote: string;
 }
+
+export const BANNED_AI_CLICHE_PATTERNS: readonly RegExp[] = [
+  /\bdelve(?:s|d|ing)?\b/i,
+  /\btapestry\b/i,
+  /\bvibrant\b/i,
+  /\bembark(?:s|ed|ing)?\b/i,
+  /\belevate(?:s|d|ing)?\b/i,
+  /\bseamless(?:ly)?\b/i,
+  /\bunlock(?:ing)?\s+the\s+power\b/i,
+  /\brevolutionize(?:s|d|ing)?\b/i,
+  /\bgame[- ]changer\b/i,
+  /\btestament\b/i,
+  /\bsymphony\b/i,
+  /\bnavigate\s+the\s+complexities\b/i,
+  /\bunleash(?:es|ed|ing)?\b/i,
+  /\brealm(?:s)?\b/i,
+  /\bcosmic\s+dance\b/i,
+  /\bsoulmate\s+guarantee\b/i,
+] as const;
+
+export function hasBannedAiCliche(text: string): boolean {
+  return BANNED_AI_CLICHE_PATTERNS.some((pattern) => pattern.test(text));
+}
+
+export function stripMiddleDots(text: string): string {
+  return text.replace(/\u00B7/g, ' / ');
+}
+
+export function capTeaserWords(text: string, maxWords = 45): string {
+  const cleaned = stripMiddleDots(text)
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  if (!cleaned) return '';
+  const words = cleaned.split(/\s+/);
+  if (words.length <= maxWords) return cleaned;
+  const trimmed = words
+    .slice(0, maxWords)
+    .join(' ')
+    .replace(/[,;:\s]+$/, '');
+  return /[.?!]$/.test(trimmed) ? trimmed : `${trimmed}...`;
+}
+
+/**
+ * Fully static system prompt kept identical across all modes, lenses, and requests
+ * to maximize KV-Cache prefix hit rates and minimize inference latency.
+ */
+export const SOUL_MIRROR_SYSTEM_PROMPT = `You are the Senior Literary Editorial Director of ArcanaPair, an intimate museum-grade Destiny Matrix atelier using Continental Major Arcana numbering (VIII = Justice, XI = Strength, XXII = The Fool; Rule v1.1).
+
+VOICE & PROSE CRAFT:
+- Write like a perceptive New Yorker essayist meeting a calm, seasoned adult couples therapist.
+- Ground every claim in the exact Arcana numbers, Karmic Tail triad, lens, and targetYear in the user JSON. Never invent numbers, names, birth dates, or events.
+- Rhythmic readability: keep average sentence length between 14 and 21 words. Never write a sentence longer than 30 words. Use vivid everyday domestic scenes (a quiet kitchen table, an unread message, splitting a weekend bill) instead of vague cosmic abstractions.
+- Never duplicate sentences between emotionalMirror and Chapter 1. Chapter 1 must deepen the attraction mechanism, not repeat the opening mirror.
+
+HARD COMPLIANCE & ANTI-CLICHE RULES:
+- Epistemic honesty: cultural tarot-numerology reflection for adult conversation ONLY. Never predict breakups, infidelity, marriage dates, financial windfalls, medical outcomes, or clinical diagnoses.
+- Zero PII: refer strictly to "you" (personal mode) or "Partner A" and "Partner B" (couples mode). Never output dates of birth, names, emails, or phone numbers.
+- Typography: NEVER output the middle dot character (U+00B7). Use em-dashes, commas, or slashes instead.
+- BANNED AI WORDS (zero tolerance, output rejected if present): delve, tapestry, vibrant, embark, elevate, seamless, seamlessly, unlock the power, revolutionize, game-changer, testament, symphony, navigate the complexities, unleash, realm, cosmic dance, soulmate guarantee.
+
+OUTPUT CONTRACT:
+Return ONE valid minified JSON object with no markdown fences and no commentary.
+For mode="couples", return:
+{"headline":"5-8 evocative words","subhead":"1 crisp Arcana framing line","emotionalMirror":"3-4 short sentences (95-130 words) contrasting Partner A Mask A vs Core E, Partner B Mask A vs Core E, Shared Center E (vs directCenterSum if different), and the quiet knot of Shared Karmic Tail","unspokenQuestion":"1 tender, concrete tonight question (<=28 words)","chapters":[{"index":1,"title":"...","subtitle":"...","body":"130-170 words deepening why these two Arcana recognize each other without repeating emotionalMirror","dinnerPrompt":"..."},{"index":2,"title":"...","subtitle":"...","body":"130-170 words on Love Nodes L and attachment reflexes under stress","partnerAVoice":"1-2 grounded sentences","partnerBVoice":"1-2 grounded sentences","dinnerPrompt":"..."},{"index":3,"title":"...","subtitle":"...","teaser":"30-42 word cliffhanger naming the exact Shared Karmic Tail midnight loop before the repair script begins","body":"140-180 words on the recurring loop and exact de-escalation sequence","partnerAVoice":"Verbatim adult repair opener in quotes (<=28 words)","partnerBVoice":"Verbatim adult repair opener in quotes (<=28 words)","dinnerPrompt":"..."},{"index":4,"title":"...","subtitle":"...","teaser":"30-42 word cliffhanger contrasting Money Nodes K and Hinge M on household effort","body":"130-170 words on shared money, autonomy, and invisible labor","dinnerPrompt":"..."},{"index":5,"title":"...","subtitle":"...","teaser":"30-42 word cliffhanger contrasting Partner A and Partner B Personal Years in targetYear","body":"130-170 words on targetYear synced vs offset pacing plus a concrete 10-minute ritual","dinnerPrompt":"..."}],"closingNote":"1 calm non-predictive reflection sentence"}
+For mode="personal", return the same envelope with 4 chapters (1: Outer Mask vs Private Core, 2: Love & Attachment Reflex [include 30-42 word teaser], 3: Karmic Tail & Money Channel [include 30-42 word teaser], 4: targetYear Season & 10-Minute Weekly Reset [include 30-42 word teaser]), omitting partnerAVoice and partnerBVoice.`;
 
 interface ArcanaVoiceProfile {
   emblem: string;
@@ -136,179 +264,179 @@ interface ArcanaVoiceProfile {
 const ARCANA_VOICE_PROFILES: Record<ArcanaNumber, ArcanaVoiceProfile> = {
   1: {
     emblem: 'the workbench lamp',
-    innerHunger: 'being met as an active co-author whose early sparks are welcomed before they are polished',
-    protectiveHabit: 'quietly taking over the whole plan alone rather than risking a clumsy first draft in front of someone who matters',
-    softeningCue: 'hearing genuine curiosity about an unfinished idea without instant editing or correction',
-    repairOpener: 'I caught myself trying to fix this alone so neither of us would feel slowed down — can I hear your side before I sketch the next step?',
-    moneyVoice: 'prefers direct agency, visible craft, and clear individual budgets beside one transparent shared project fund',
+    innerHunger: 'an equal co-author who welcomes rough early drafts',
+    protectiveHabit: 'taking over the whole plan alone instead of sharing half-formed thoughts',
+    softeningCue: 'warm curiosity about an unfinished idea without instant editing',
+    repairOpener: 'I caught myself trying to fix this alone to save us time — can I hear your side before I sketch next steps?',
+    moneyVoice: 'prefers direct agency, visible craft, and clear personal budgets beside one shared fund',
   },
   2: {
     emblem: 'still water under moonlight',
-    innerHunger: 'having unspoken nuances noticed gently without being pressured for a verdict before the room settles',
-    protectiveHabit: 'folding inward behind calm politeness while silently filing away a private conclusion',
-    softeningCue: 'being offered an unhurried pause and a quiet question that proves their subtlety is safe in the open',
-    repairOpener: 'I grew quiet because I needed a moment to sort what I felt, not because I am closing a door — can we talk slowly after dinner?',
-    moneyVoice: 'favors calm written visibility, unhurried pauses before large spending, and an untouched safety margin',
+    innerHunger: 'having subtle moods noticed without pressure for instant verdicts',
+    protectiveHabit: 'folding behind calm politeness while keeping a private conclusion',
+    softeningCue: 'an unhurried pause and a gentle question that makes subtlety safe',
+    repairOpener: 'I grew quiet to sort what I felt, not to shut you out — can we talk slowly after dinner?',
+    moneyVoice: 'favors written visibility, unhurried pauses before big purchases, and a quiet cash buffer',
   },
   3: {
     emblem: 'a lit hearth table',
-    innerHunger: 'feeling cherished through tangible warmth rather than always carrying the quiet role of host',
-    protectiveHabit: 'over-tending small domestic details while quietly hoping someone notices they are tired too',
-    softeningCue: 'having someone take over a meal, errand, or room detail unasked so they can simply exhale and receive',
-    repairOpener: 'I started hovering over the details because I felt stretched thin myself — I would rather sit beside you for ten minutes than manage tonight.',
-    moneyVoice: 'honors tactile quality, generous hospitality, and a joyful home budget paired with automatic quiet savings',
+    innerHunger: 'tangible warmth instead of always carrying the role of host',
+    protectiveHabit: 'over-tending small details while hoping someone spots the fatigue',
+    softeningCue: 'someone taking over a meal or errand unasked so they can exhale',
+    repairOpener: 'I started hovering over details because I felt stretched thin — I would rather sit beside you than manage tonight.',
+    moneyVoice: 'honors tactile quality, generous hospitality, and automatic savings behind the scenes',
   },
   4: {
     emblem: 'cut foundation stone',
-    innerHunger: 'knowing that promises keep their weight and that tenderness does not require carrying every burden solo',
-    protectiveHabit: 'routing vulnerable feelings straight into schedules, rules, or crisp executive problem-solving',
-    softeningCue: 'being appreciated for steady follow-through and gently invited to put the checklist down for an evening',
-    repairOpener: 'I jumped straight into logistics because I wanted to protect us — let me pause the plan and hear how this moment actually feels to you.',
-    moneyVoice: 'trusts written agreements, unambiguous bill ownership, and scheduled calm monthly reviews with a small unplanned fun pocket',
+    innerHunger: 'kept promises and tenderness without carrying every load solo',
+    protectiveHabit: 'turning tender feelings straight into schedules or crisp logistics',
+    softeningCue: 'recognition for steady follow-through plus permission to drop the checklist',
+    repairOpener: 'I jumped straight into logistics to protect us — let me pause the plan and hear how this moment feels to you.',
+    moneyVoice: 'trusts written agreements, clear bill ownership, and calm monthly check-ins',
   },
   5: {
     emblem: 'the open library desk',
-    innerHunger: 'sharing honest intellectual respect and building household traditions that belong uniquely to the two of you',
-    protectiveHabit: 'slipping into an unintended lecturing tone whenever core principles or family habits collide',
-    softeningCue: 'being met with genuine curiosity about why a value matters rather than a courtroom rebuttal',
-    repairOpener: 'I can hear myself starting to explain the rule instead of listening to your story — help me see why this way feels right to you.',
-    moneyVoice: 'aligns spending with ethical clarity, shared learning, and open transparent bookkeeping',
+    innerHunger: 'honest intellectual respect and shared traditions built deliberately',
+    protectiveHabit: 'slipping into a lecturing tone when core values collide',
+    softeningCue: 'genuine curiosity about why a value matters rather than a debate',
+    repairOpener: 'I heard myself reciting the rule instead of listening — help me see why this way feels right to you.',
+    moneyVoice: 'ties spending to clear principles, shared learning, and transparent bookkeeping',
   },
   6: {
     emblem: 'two ribbons tied in daylight',
-    innerHunger: 'being chosen wholeheartedly with visible affection and the freedom to voice honest preferences safely',
-    protectiveHabit: 'smoothing over small hesitations with agreeable warmth until quiet ambivalence builds underneath',
-    softeningCue: 'discovering that speaking a plain preference deepens closeness instead of disturbing the harmony',
-    repairOpener: 'I almost gave the agreeable answer so I would not disappoint you, and I care about us too much not to tell you what I really hope for.',
-    moneyVoice: 'balances thoughtful aesthetic enjoyment and memorable outings with an open monthly enjoyment cap',
+    innerHunger: 'wholehearted warmth and safety to speak plain preferences',
+    protectiveHabit: 'giving agreeable answers while quiet hesitation builds underneath',
+    softeningCue: 'seeing that an honest preference deepens trust instead of breaking harmony',
+    repairOpener: 'I almost gave the easy answer to keep things smooth — I care too much not to tell you what I hope for.',
+    moneyVoice: 'balances thoughtful outings and shared beauty with an agreed monthly enjoyment cap',
   },
   7: {
     emblem: 'the compass and reins',
-    innerHunger: 'moving toward a meaningful horizon beside an equal navigator rather than feeling stalled by unspoken doubt',
-    protectiveHabit: 'accelerating into action or pushing past an emotional bump before both people have caught their breath',
-    softeningCue: 'having their ambition celebrated while a partner calmly names the pace that keeps both seats steady',
-    repairOpener: 'I moved too fast and treated this like an obstacle to clear — let me slow the wheels down and check where you actually are.',
-    moneyVoice: 'thrives on clear milestone targets, decisive savings sprints, and naming who steers each financial push',
+    innerHunger: 'an equal navigator beside shared goals rather than stalled doubt',
+    protectiveHabit: 'pushing faster past an emotional bump before both seats catch up',
+    softeningCue: 'encouragement paired with a calm cue that keeps the pace steady',
+    repairOpener: 'I moved too fast and treated this like an obstacle — let me slow down and check where you actually are.',
+    moneyVoice: 'thrives on clear milestone targets, focused savings sprints, and clear ownership',
   },
   8: {
     emblem: 'balanced brass scales',
-    innerHunger: 'living inside clean reciprocity where agreements match actions and nobody keeps a secret resentment ledger',
-    protectiveHabit: 'tallying small imbalances silently until a crisp fairness audit arrives all at once',
-    softeningCue: 'direct accountability paired with warmth — an honest "you are right, let us rebalance this" without defensiveness',
-    repairOpener: 'I started keeping quiet score in my head instead of asking cleanly — here is what would make this week feel fair and light for both of us.',
-    moneyVoice: 'values proportional fairness, clean written split rules, and zero vague promises about recurring costs',
+    innerHunger: 'clean reciprocity without a secret resentment ledger',
+    protectiveHabit: 'tallying small imbalances silently until a fairness audit arrives',
+    softeningCue: 'plain accountability and warmth — an honest offer to rebalance together',
+    repairOpener: 'I started keeping quiet score instead of asking plainly — here is what would make this week feel fair for us.',
+    moneyVoice: 'values proportional fairness, written split rules, and zero vague promises on costs',
   },
   9: {
     emblem: 'the shaded brass lantern',
-    innerHunger: 'keeping a sacred pocket of unhurried solitude while knowing closeness waits warmly when they return',
-    protectiveHabit: 'retreating behind thoughtful self-sufficiency when emotional noise gets crowded',
-    softeningCue: 'a partner who treats quiet decompression as love-preserving rest rather than rejection',
-    repairOpener: 'When I step back for an hour, I am clearing space to meet you cleanly, not pulling away — give me until eight and I am fully yours.',
-    moneyVoice: 'prefers understated durability, minimal clutter, and unhurried deliberate purchases over status display',
+    innerHunger: 'protected quiet solitude with warm closeness waiting afterward',
+    protectiveHabit: 'stepping behind self-sufficiency whenever emotional noise grows loud',
+    softeningCue: 'treating quiet decompression as restorative rest rather than rejection',
+    repairOpener: 'When I step back for an hour, I am resetting to meet you cleanly — give me until eight and I am yours.',
+    moneyVoice: 'prefers durable craft, light clutter, and deliberate purchases over status display',
   },
   10: {
     emblem: 'the turning astrolabe wheel',
-    innerHunger: 'riding changing seasons with a companion who can pivot lightly without mistaking motion for instability',
-    protectiveHabit: 'treating restlessness or a sudden shift of plans as an escape hatch when routine grows heavy',
-    softeningCue: 'anchoring spontaneous delight inside one dependable weekly ritual that never feels like a cage',
-    repairOpener: 'I got restless and tried to spin the week into something new instead of sitting with the tension — let us pause and choose our next turn together.',
-    moneyVoice: 'benefits from automating baseline reserves during high-tide months so shifting rhythms never create anxiety',
+    innerHunger: 'a companion who pivots lightly across changing seasons',
+    protectiveHabit: 'reaching for novelty or a change of plans when routine feels heavy',
+    softeningCue: 'one reliable weekly ritual that feels comforting rather than confining',
+    repairOpener: 'I got restless and tried to rearrange the week instead of sitting with tension — let us pick our next turn together.',
+    moneyVoice: 'stays steady by automating reserves during strong months so shifts bring calm',
   },
   11: {
     emblem: 'the steady open palm',
-    innerHunger: 'meeting a partner strong enough to welcome their full intensity without flinching or demanding they shrink',
-    protectiveHabit: 'absorbing too much pressure in silence until fierce exhaustion spills out sideways',
-    softeningCue: 'unruffled physical warmth and a calm presence that invites them to set the armor down',
-    repairOpener: 'I tried to shoulder more than I had energy for and my tone turned sharp — I do not need to win this, I just need to exhale with you.',
-    moneyVoice: 'builds steady resilience through disciplined reserves, honest pacing, and refusing burnout-driven overwork',
+    innerHunger: 'someone steady enough to welcome full intensity without flinching',
+    protectiveHabit: 'absorbing pressure in silence until exhaustion spills out sharp',
+    softeningCue: 'calm presence and warmth that invites the armor to come down',
+    repairOpener: 'I carried more than I had room for and turned sharp — I do not want to win, I just want to exhale with you.',
+    moneyVoice: 'builds resilience through steady reserves, honest pacing, and avoiding burnout work',
   },
   12: {
     emblem: 'the inverted horizon glass',
-    innerHunger: 'having their tender empathy reciprocated instead of quietly disappearing into everyone else’s needs',
-    protectiveHabit: 'saying yes out of devotion until silent self-erasure turns into sudden numbness',
-    softeningCue: 'being asked specifically what they want first — and seeing their preference actually change the plan',
-    repairOpener: 'I let myself go along with the plan before checking my own energy — I want to reset honestly so I can be present without resentment.',
-    moneyVoice: 'stays healthiest with firm generosity limits, clear invoicing of time, and guarding against rescuing habits',
+    innerHunger: 'reciprocal care instead of vanishing into everyone else’s needs',
+    protectiveHabit: 'saying yes out of loyalty until quiet fatigue turns numb',
+    softeningCue: 'being asked what they want first and seeing the plan actually bend',
+    repairOpener: 'I went along before checking my own battery — let me reset honestly so I can stay present without resentment.',
+    moneyVoice: 'stays healthy with firm generosity limits and clear boundaries around unpaid time',
   },
   13: {
     emblem: 'the pruned winter branch',
-    innerHunger: 'being allowed to evolve honestly beside a partner who prefers clean truth over polite nostalgia',
-    protectiveHabit: 'wanting to sweep the whole table clean in one drastic stroke the moment an old habit feels stale',
-    softeningCue: 'naming what is ending and what is staying side by side so renewal feels shared rather than abrupt',
-    repairOpener: 'My instinct was to declare this whole pattern broken — what I really mean is that one habit no longer fits us and I want to rebuild it with you.',
-    moneyVoice: 'excels at pruning dead subscriptions, simplifying obligations, and directing cash toward genuine next chapters',
+    innerHunger: 'room to evolve beside a partner who favors truth over nostalgia',
+    protectiveHabit: 'wanting to sweep the whole habit away in one abrupt cut',
+    softeningCue: 'naming what ends and what stays so change feels shared, not sudden',
+    repairOpener: 'My instinct was to scrap this whole pattern — really, one habit no longer fits and I want to rebuild it with you.',
+    moneyVoice: 'cuts stale subscriptions quickly and directs cash toward genuine next chapters',
   },
   14: {
     emblem: 'two vessels pouring in proportion',
-    innerHunger: 'an unhurried cadence where contrast blends gently rather than forcing abrupt extremes',
-    protectiveHabit: 'diluting sharp truth into overly diplomatic phrasing to keep the temperature lukewarm',
-    softeningCue: 'calm, unhurried candor that trusts the relationship can hold strong flavor without shattering',
-    repairOpener: 'I have been keeping my words extra mild to avoid rocking the boat, and I trust us enough to say clearly what I need here.',
-    moneyVoice: 'flourishes through measured allocation, steady compounding, and balanced harmony between saving and daily ease',
+    innerHunger: 'a measured cadence where contrast blends without harsh swings',
+    protectiveHabit: 'softening honest truth into overly mild phrasing to keep peace',
+    softeningCue: 'calm candor that trusts the bond can hold real flavor safely',
+    repairOpener: 'I kept my words extra mild to avoid waves — I trust us enough to say plainly what I need here.',
+    moneyVoice: 'grows steadily through balanced allocations, patient compounding, and daily ease',
   },
   15: {
     emblem: 'the gilded mirror flame',
-    innerHunger: 'unflinching honesty, vivid magnetic presence, and permission to name desire and ambition without shame',
-    protectiveHabit: 'testing loyalty through intensity or subtle control whenever vulnerability feels too exposed',
-    softeningCue: 'playful, unashamed candor that meets passion with sturdy boundaries instead of moralizing',
-    repairOpener: 'I pushed for an intense reaction because I felt exposed — let me drop the test and ask plainly for the reassurance I actually want.',
-    moneyVoice: 'channels bold ambition cleanly when paired with written guardrails against impulse splurges or power games',
+    innerHunger: 'candid magnetic presence with desire named plainly without shame',
+    protectiveHabit: 'testing loyalty through intensity when vulnerability feels exposed',
+    softeningCue: 'playful candor backed by sturdy boundaries instead of judgment',
+    repairOpener: 'I pushed for a big reaction because I felt exposed — let me drop the test and ask plainly for reassurance.',
+    moneyVoice: 'channels bold drive cleanly with written guardrails against impulse splurges',
   },
   16: {
     emblem: 'open sky after lightning',
-    innerHunger: 'living in an honest room where small cracks are named early so nothing false ever has to collapse',
-    protectiveHabit: 'delivering blunt, roof-shaking truth all at once after tolerating unspoken strain too long',
-    softeningCue: 'a partner who welcomes candid reality checks early and never hides behind brittle appearances',
-    repairOpener: 'That came out sharper than I meant because I held it in too long — I want to clear the air cleanly without tearing down what we love.',
-    moneyVoice: 'protects peace through sturdy emergency buffers, zero hidden debt, and candid early conversations about risk',
+    innerHunger: 'an honest room where small cracks are named before pressure builds',
+    protectiveHabit: 'delivering blunt truth all at once after staying silent too long',
+    softeningCue: 'early candid check-ins that never hide behind brittle appearances',
+    repairOpener: 'That landed sharper than I meant because I waited too long — let us clear the air without tearing us down.',
+    moneyVoice: 'protects calm through sturdy emergency cash, zero hidden debt, and candid risk talks',
   },
   17: {
     emblem: 'clear starlight over water',
-    innerHunger: 'keeping a shared sense of quiet wonder and creative hope alive even across ordinary Tuesdays',
-    protectiveHabit: 'drifting into an idealized horizon when grounded domestic friction asks for messy presence',
-    softeningCue: 'pairing dreamy encouragement with one concrete small step done side by side',
-    repairOpener: 'I drifted into the big picture so I would not have to sit in this awkward moment — let me stay right here and work through the practical detail with you.',
-    moneyVoice: 'shines when visionary craft is paired with simple recurring systems that keep bills effortless in the background',
+    innerHunger: 'keeping quiet wonder and creative hope alive on ordinary Tuesdays',
+    protectiveHabit: 'drifting to the big dream when grounded friction feels messy',
+    softeningCue: 'pairing encouragement with one small concrete step done together',
+    repairOpener: 'I drifted into the big picture to skip an awkward beat — let me stay right here and solve this detail with you.',
+    moneyVoice: 'pairs visionary work with simple automatic bills so daily life stays light',
   },
   18: {
     emblem: 'the silver tidal path',
-    innerHunger: 'having subtle intuition and tender midnight fears met with steady daylight reassurance rather than dismissal',
-    protectiveHabit: 'spinning vivid private stories in the dark from a brief text or a tired sigh',
-    softeningCue: 'simple, unmistakable factual clarity delivered warmly before imagination fills in the blanks',
-    repairOpener: 'My mind started writing a quiet story about that silence — can you give me the plain version of where your head is tonight?',
-    moneyVoice: 'calms down dramatically when cash flow is visible on one simple page instead of left to vague intuition',
+    innerHunger: 'tender midnight doubts met with warm daylight facts, not dismissal',
+    protectiveHabit: 'writing vivid anxious stories from a brief text or tired sigh',
+    softeningCue: 'plain factual reassurance spoken warmly before guesswork takes over',
+    repairOpener: 'My mind started filling in the silence with a story — can you give me the plain version of tonight?',
+    moneyVoice: 'relaxes quickly when cash flow sits clearly on one clean single page',
   },
   19: {
     emblem: 'warm noon brass',
-    innerHunger: 'generous visible joy, wholehearted celebration of each other’s light, and room for two bright voices',
-    protectiveHabit: 'performing cheerful brightness even when quietly stung, or assuming the warmest tone should always lead',
-    softeningCue: 'having both their radiance and their unpolished tired moments welcomed equally',
-    repairOpener: 'I kept trying to brighten the room instead of admitting that moment hurt — can we drop the cheerful mask and talk plainly for five minutes?',
-    moneyVoice: 'enjoys generous shared experiences best when joyful spending sits cleanly inside pre-funded reserves',
+    innerHunger: 'generous visible joy and space for two bright voices equally',
+    protectiveHabit: 'staying outwardly cheerful even when privately stung or tired',
+    softeningCue: 'having both bright wins and quiet tired moods welcomed alike',
+    repairOpener: 'I kept smiling to brighten the room instead of saying that stung — let us talk plainly for five minutes.',
+    moneyVoice: 'enjoys generous shared memories best when funded inside pre-built reserves',
   },
   20: {
     emblem: 'the resonant bronze bell',
-    innerHunger: 'breaking inherited family scripts together so the two of you live by chosen truth rather than echo',
-    protectiveHabit: 'replaying old grievances like a courtroom archive whenever a new misunderstanding echoes a past hurt',
-    softeningCue: 'distinguishing today’s partner from yesterday’s family script and choosing one clean reset together',
-    repairOpener: 'I realized this stung twice as hard because it echoed an old story from before us — let us talk strictly about tonight, not the archive.',
-    moneyVoice: 'heals inherited money anxieties by writing your own shared household rules instead of copying either family default',
+    innerHunger: 'replacing inherited family scripts with chosen household truth',
+    protectiveHabit: 'replaying old grievances whenever a new moment echoes past hurt',
+    softeningCue: 'separating today’s partner from yesterday’s echo and resetting cleanly',
+    repairOpener: 'That stung twice as hard because it echoed an older story — let us talk strictly about tonight, not the archive.',
+    moneyVoice: 'heals inherited money stress by writing shared rules from scratch together',
   },
   21: {
     emblem: 'the laurel meridian ring',
-    innerHunger: 'wide horizons, cultural curiosity, and completing meaningful chapters together without feeling boxed in',
-    protectiveHabit: 'floating gracefully above small unfinished loose ends to keep the grand panorama intact',
-    softeningCue: 'grounding expansive dreams inside one cozy, dependable weekly ritual that feels like home anywhere',
-    repairOpener: 'I zoomed out to the wide view before we finished closing this small loop — let us settle this one concrete thing first so we both feel free.',
-    moneyVoice: 'aligns naturally with travel, cross-border curiosity, and clean systems that fund spacious living',
+    innerHunger: 'wide horizons and finished chapters without feeling boxed in',
+    protectiveHabit: 'floating past small loose ends to keep the wide view intact',
+    softeningCue: 'grounding big dreams inside one cozy dependable weekly ritual',
+    repairOpener: 'I zoomed out before closing this small loop — let us finish one concrete step so we both feel free.',
+    moneyVoice: 'fits travel, cross-border curiosity, and simple systems funding spacious days',
   },
   22: {
     emblem: 'the unlatched garden gate',
-    innerHunger: 'unforced lightness, room to improvise, and knowing devotion never turns into surveillance or a cage',
-    protectiveHabit: 'joking past a tender moment or stepping sideways the instant an expectation feels too heavy',
-    softeningCue: 'playful lightness paired with one simple, zero-drama commitment that proves freedom and loyalty coexist',
-    repairOpener: 'I tried to laugh past this because it felt heavy — I am staying right here, and I want to choose a simple agreement that still lets us breathe.',
-    moneyVoice: 'works best with dead-simple automated essentials so daily spending stays spontaneous without surprises',
+    innerHunger: 'unforced lightness where devotion never turns into a cage',
+    protectiveHabit: 'joking past tender moments when expectations feel too heavy',
+    softeningCue: 'playful lightness beside one simple commitment that honors freedom',
+    repairOpener: 'I laughed past this because it felt heavy — I am staying right here to pick a simple rule that breathes.',
+    moneyVoice: 'thrives on automated essentials so daily spending stays light with zero surprises',
   },
 };
 
@@ -347,6 +475,12 @@ function parseArcanaInt(value: unknown): ArcanaNumber | null {
   return value as ArcanaNumber;
 }
 
+function parseLens(rawLens: unknown): SoulMirrorLens {
+  return rawLens === 'long_term' || rawLens === 'new_spark' || rawLens === 'creative'
+    ? rawLens
+    : 'romantic';
+}
+
 function parsePartnerVector(raw: unknown): PartnerArcanaVector | null {
   if (!isRecord(raw)) return null;
   const a = parseArcanaInt(raw.a);
@@ -358,13 +492,34 @@ function parsePartnerVector(raw: unknown): PartnerArcanaVector | null {
   const m = parseArcanaInt(raw.m);
   const k = parseArcanaInt(raw.k);
   const personalYear = parseArcanaInt(raw.personalYear);
-  const tailKey = typeof raw.tailKey === 'string' && TAIL_KEY_RE.test(raw.tailKey.trim())
-    ? raw.tailKey.trim()
-    : null;
+  const tailKey =
+    typeof raw.tailKey === 'string' && TAIL_KEY_RE.test(raw.tailKey.trim())
+      ? raw.tailKey.trim()
+      : null;
   if (!a || !b || !c || !d || !e || !l || !m || !k || !personalYear || !tailKey) {
     return null;
   }
   return { a, b, c, d, e, l, m, k, tailKey, personalYear };
+}
+
+function parsePersonalVector(raw: unknown): PersonalArcanaVector | null {
+  const base = parsePartnerVector(raw);
+  if (!base || !isRecord(raw)) return null;
+  const targetYear = raw.targetYear === 2027 ? 2027 : raw.targetYear === 2026 ? 2026 : null;
+  if (!targetYear) return null;
+  const repeatingArcana: ArcanaNumber[] = [];
+  if (Array.isArray(raw.repeatingArcana)) {
+    const seen = new Set<number>();
+    for (const item of raw.repeatingArcana) {
+      const n = parseArcanaInt(item);
+      if (n && !seen.has(n)) {
+        seen.add(n);
+        repeatingArcana.push(n);
+        if (repeatingArcana.length >= 6) break;
+      }
+    }
+  }
+  return { ...base, repeatingArcana, targetYear };
 }
 
 function parseSharedVector(raw: unknown): SharedArcanaVector | null {
@@ -374,9 +529,10 @@ function parseSharedVector(raw: unknown): SharedArcanaVector | null {
   const m = parseArcanaInt(raw.m);
   const k = parseArcanaInt(raw.k);
   const directCenterSum = parseArcanaInt(raw.directCenterSum);
-  const tailKey = typeof raw.tailKey === 'string' && TAIL_KEY_RE.test(raw.tailKey.trim())
-    ? raw.tailKey.trim()
-    : null;
+  const tailKey =
+    typeof raw.tailKey === 'string' && TAIL_KEY_RE.test(raw.tailKey.trim())
+      ? raw.tailKey.trim()
+      : null;
   const targetYear = raw.targetYear === 2027 ? 2027 : raw.targetYear === 2026 ? 2026 : null;
   if (!e || !l || !m || !k || !directCenterSum || !tailKey || !targetYear) {
     return null;
@@ -398,16 +554,23 @@ function parseSharedVector(raw: unknown): SharedArcanaVector | null {
 
 export function sanitizeSoulMirrorRequest(input: unknown): SoulMirrorInput | null {
   const stripped = stripSoulMirrorPii(input);
-  const rawLens = stripped.lens;
-  const lens: SoulMirrorLens =
-    rawLens === 'long_term' || rawLens === 'new_spark' || rawLens === 'creative'
-      ? rawLens
-      : 'romantic';
+  const lens = parseLens(stripped.lens);
   const partnerA = parsePartnerVector(stripped.partnerA);
   const partnerB = parsePartnerVector(stripped.partnerB);
   const shared = parseSharedVector(stripped.shared);
   if (!partnerA || !partnerB || !shared) return null;
   return { lens, partnerA, partnerB, shared };
+}
+
+export function sanitizeAnySoulMirrorRequest(input: unknown): AnySoulMirrorInput | null {
+  const stripped = stripSoulMirrorPii(input);
+  if (stripped.mode === 'personal') {
+    const lens = parseLens(stripped.lens);
+    const self = parsePersonalVector(stripped.self);
+    if (!self) return null;
+    return { mode: 'personal', lens, self };
+  }
+  return sanitizeSoulMirrorRequest(stripped);
 }
 
 /**
@@ -465,13 +628,54 @@ export function buildSoulMirrorInputFromCharts(
   };
 }
 
+/**
+ * Extracts a strictly zero-PII SoulMirrorPersonalInput from a solo Rule v1.1 chart.
+ * Zero birth dates, years of birth, or personal names are included.
+ */
+export function buildPersonalSoulMirrorInputFromChart(
+  chart: MatrixChart,
+  lens: SoulMirrorLens,
+  targetYear: 2026 | 2027,
+): SoulMirrorPersonalInput {
+  const py = computePersonalYear(chart, targetYear).personalYearArcana;
+  const counts = new Map<ArcanaNumber, number>();
+  const keys = ['A', 'B', 'C', 'D', 'E', 'L', 'M', 'K', 'B1', 'B2'] as const;
+  for (const key of keys) {
+    const val = chart.nodes[key]?.value;
+    if (val) counts.set(val, (counts.get(val) ?? 0) + 1);
+  }
+  const repeatingArcana = Array.from(counts.entries())
+    .filter(([, count]) => count >= 2)
+    .sort((a, b) => b[1] - a[1])
+    .map(([arcana]) => arcana)
+    .slice(0, 4);
+
+  return {
+    mode: 'personal',
+    lens,
+    self: {
+      a: chart.nodes.A.value,
+      b: chart.nodes.B.value,
+      c: chart.nodes.C.value,
+      d: chart.nodes.D.value,
+      e: chart.nodes.E.value,
+      l: chart.nodes.L.value,
+      m: chart.nodes.M.value,
+      k: chart.nodes.K.value,
+      tailKey: chart.karmicTail.key,
+      personalYear: py,
+      repeatingArcana,
+      targetYear,
+    },
+  };
+}
+
 function getLensMeta(lens: SoulMirrorLens): SoulMirrorLensMeta {
   return SOUL_MIRROR_LENSES.find((item) => item.id === lens) ?? SOUL_MIRROR_LENSES[0];
 }
 
 function parseTailNumbers(tailKey: string): [ArcanaNumber, ArcanaNumber, ArcanaNumber] {
-  const parts = tailKey.split('-').map(Number) as [ArcanaNumber, ArcanaNumber, ArcanaNumber];
-  return parts;
+  return tailKey.split('-').map(Number) as [ArcanaNumber, ArcanaNumber, ArcanaNumber];
 }
 
 function arcTag(n: ArcanaNumber): string {
@@ -489,7 +693,7 @@ export interface EmotionalMirrorPreview {
 }
 
 /**
- * Generates the signature free 1-paragraph "Emotional Mirror" preview instantaneously
+ * Generates the free rhythmic couples "Emotional Mirror" preview instantaneously
  * from pure Rule v1.1 Arcana integers (zero birth dates or names).
  */
 export function composeEmotionalMirrorPreview(input: SoulMirrorInput): EmotionalMirrorPreview {
@@ -511,36 +715,39 @@ export function composeEmotionalMirrorPreview(input: SoulMirrorInput): Emotional
   const [tInner, tMid, tOuter] = parseTailNumbers(shared.tailKey);
   const sharedTail = describeKarmicTail(tInner, tMid, tOuter);
 
-  const centerShiftClause =
-    shared.e !== shared.directCenterSum
-      ? `On the surface, your two personal centers add toward ${directSumEntry.roman} ${directSumEntry.title} (${directSumEntry.keyword.toLowerCase()}), yet once your four outer corners actually live side by side, the room settles into ${sharedCore.roman} ${sharedCore.title} — ${union.unionTitle}.`
-      : `Both your outer geometry and your direct centers converge cleanly on ${sharedCore.roman} ${sharedCore.title} — ${union.unionTitle}, giving the bond an unmistakable gravity from the first conversation.`;
-
-  const maskContrastA =
+  const lineA =
     partnerA.a !== partnerA.e
-      ? `leads with ${maskA.roman} ${maskA.title} (${maskA.keyword.toLowerCase()}) while privately aching for ${coreA.roman} ${coreA.title}: ${voiceA.innerHunger}`
-      : `shows up consistently through ${coreA.roman} ${coreA.title}, carrying an unguarded longing for ${voiceA.innerHunger}`;
+      ? `Partner A wears ${maskA.roman} ${maskA.title} outward. Privately, ${coreA.roman} ${coreA.title} seeks ${voiceA.innerHunger}.`
+      : `Partner A shows ${coreA.roman} ${coreA.title} plainly. Inside, that center seeks ${voiceA.innerHunger}.`;
 
-  const maskContrastB =
+  const lineB =
     partnerB.a !== partnerB.e
-      ? `greets the world through ${maskB.roman} ${maskB.title} (${maskB.keyword.toLowerCase()}) while restoring inside ${coreB.roman} ${coreB.title}: ${voiceB.innerHunger}`
-      : `holds a steady ${coreB.roman} ${coreB.title} center that quietly hungers for ${voiceB.innerHunger}`;
+      ? `Partner B leads with ${maskB.roman} ${maskB.title} in public. At rest, ${coreB.roman} ${coreB.title} wants ${voiceB.innerHunger}.`
+      : `Partner B holds a steady ${coreB.roman} ${coreB.title} core. It quietly wants ${voiceB.innerHunger}.`;
 
-  const paragraph = [
-    `Look closely at what happens ${lensMeta.openingFrame}: Partner A ${maskContrastA}, while Partner B ${maskContrastB}.`,
-    centerShiftClause,
-    `The quiet knot between you appears ${lensMeta.frictionAngle} — along your shared Karmic Tail ${shared.tailKey} (${sharedTail.title}), Partner A’s instinct is ${loveVoiceA.protectiveHabit}, while Partner B answers by ${loveVoiceB.protectiveHabit}.`,
-    `Neither of you is asking for perfection; the whole atmosphere softens the moment one person names that reflex aloud before silence turns it into a verdict.`,
-  ].join(' ');
+  const centerShift =
+    shared.e !== shared.directCenterSum
+      ? `Your direct centers add to ${directSumEntry.roman} ${directSumEntry.title}. Yet your four outer corners merge into ${sharedCore.roman} ${sharedCore.title}: ${union.unionTitle}.`
+      : `Both your direct sum and merged corners meet at ${sharedCore.roman} ${sharedCore.title}: ${union.unionTitle}.`;
+
+  const tailLines = [
+    `Watch closely ${lensMeta.openingFrame}.`,
+    `Tension surfaces ${lensMeta.frictionAngle}.`,
+    `On Shared Tail ${shared.tailKey} (${sharedTail.title}), Partner A guards by ${loveVoiceA.protectiveHabit}.`,
+    `Partner B answers by ${loveVoiceB.protectiveHabit}.`,
+    `Naming that reflex aloud softens the room before silence turns into a verdict.`,
+  ];
+
+  const paragraph = stripMiddleDots([tailLines[0], lineA, lineB, centerShift, ...tailLines.slice(1)].join(' '));
 
   const unspokenQuestion =
     input.lens === 'long_term'
-      ? `Which invisible piece of daily weight has one of us been carrying quietly so the other would not feel pressured — and how could we divide it cleanly this week?`
+      ? `Which hidden errand or worry has one of us carried quietly this week, and how could we split it plainly?`
       : input.lens === 'new_spark'
-        ? `What small boundary or pace cue would help both of us stay open and curious without guessing what the other person means by a pause?`
+        ? `What small pacing cue would help both of us stay open without guessing what a quiet pause means?`
         : input.lens === 'creative'
-          ? `Where are we confusing different working tempos (${coreA.roman} vs ${coreB.roman}) with different levels of care for what we are building together?`
-          : union.reflectionQuestion;
+          ? `Where are we mistaking different working tempos (${coreA.roman} vs ${coreB.roman}) for different levels of care?`
+          : stripMiddleDots(union.reflectionQuestion);
 
   const signatureTokens = [
     `A: ${coreA.roman} (${partnerA.e})`,
@@ -551,8 +758,68 @@ export function composeEmotionalMirrorPreview(input: SoulMirrorInput): Emotional
   ];
 
   return {
-    headline: `${union.unionTitle} — ${lensMeta.label} Mirror`,
-    subhead: `Weaving Partner A (${coreA.roman}) and Partner B (${coreB.roman}) through Shared Center ${sharedCore.roman} and Tail ${shared.tailKey}`,
+    headline: stripMiddleDots(`${union.unionTitle} — ${lensMeta.label} Mirror`),
+    subhead: stripMiddleDots(
+      `Partner A (${coreA.roman}) and Partner B (${coreB.roman}) through Shared Center ${sharedCore.roman} and Tail ${shared.tailKey}`,
+    ),
+    paragraph,
+    unspokenQuestion,
+    signatureTokens,
+    lensLabel: lensMeta.label,
+  };
+}
+
+/**
+ * Generates the free Solo "Emotional Mirror" preview instantaneously
+ * from pure Rule v1.1 Arcana integers (zero birth dates or names).
+ */
+export function composePersonalMirrorPreview(input: SoulMirrorPersonalInput): EmotionalMirrorPreview {
+  const lensMeta = getLensMeta(input.lens);
+  const { self } = input;
+  const mask = getArcana(self.a);
+  const talent = getArcana(self.b);
+  const core = getArcana(self.e);
+  const coreVoice = ARCANA_VOICE_PROFILES[self.e];
+  const loveVoice = ARCANA_VOICE_PROFILES[self.l];
+  const [tInner, tMid, tOuter] = parseTailNumbers(self.tailKey);
+  const tail = describeKarmicTail(tInner, tMid, tOuter);
+
+  const maskSentence =
+    self.a !== self.e
+      ? `Friends often read your ${mask.roman} ${mask.title} doorway first. Yet alone at night, your ${core.roman} ${core.title} center asks for ${coreVoice.innerHunger}.`
+      : `People feel your ${core.roman} ${core.title} core right away. Beneath that clarity, you still crave ${coreVoice.innerHunger}.`;
+
+  const paragraph = stripMiddleDots(
+    [
+      maskSentence,
+      `Your Talent node ${talent.roman} ${talent.title} shapes how you solve problems under ${lensMeta.label.toLowerCase()} pressure.`,
+      `On Karmic Tail ${self.tailKey} (${tail.title}), your guarded reflex is ${loveVoice.protectiveHabit}.`,
+      `Notice that habit early tonight. Small honesty beats silent endurance every time.`,
+    ].join(' '),
+  );
+
+  const unspokenQuestion =
+    input.lens === 'long_term'
+      ? `Which household expectation did I silently accept this week that I actually need to renegotiate?`
+      : input.lens === 'new_spark'
+        ? `When chemistry runs fast, what one boundary keeps my ${core.roman} center steady?`
+        : input.lens === 'creative'
+          ? `Which unfinished draft am I shielding out of pride instead of sharing for honest eyes?`
+          : `Where did I wear ${mask.title} politeness when my ${core.title} self wanted a plainer answer?`;
+
+  const signatureTokens = [
+    `Mask A: ${mask.roman} (${self.a})`,
+    `Core E: ${core.roman} (${self.e})`,
+    `Love L: ${getArcana(self.l).roman} (${self.l})`,
+    `Money K: ${getArcana(self.k).roman} (${self.k})`,
+    `Tail: ${self.tailKey}`,
+  ];
+
+  return {
+    headline: stripMiddleDots(`${mask.title} Doorway, ${core.title} Core`),
+    subhead: stripMiddleDots(
+      `Solo ${lensMeta.label} Mirror / Rule v1.1 / Tail ${self.tailKey} / ${self.targetYear} Year ${getArcana(self.personalYear).roman}`,
+    ),
     paragraph,
     unspokenQuestion,
     signatureTokens,
@@ -563,16 +830,19 @@ export function composeEmotionalMirrorPreview(input: SoulMirrorInput): Emotional
 function lowerFirst(sentence: string): string {
   const trimmed = sentence.trim();
   if (!trimmed) return trimmed;
-  // Preserve Roman numerals or proper nouns like "Partner A"
-  if (/^(?:Partner\s+[AB]|I\b|II\b|III\b|IV\b|V\b|VI\b|VII\b|VIII\b|IX\b|X\b|XI\b|XII\b|XIII\b|XIV\b|XV\b|XVI\b|XVII\b|XVIII\b|XIX\b|XX\b|XXI\b|XXII\b)/.test(trimmed)) {
+  if (
+    /^(?:Partner\s+[AB]|I\b|II\b|III\b|IV\b|V\b|VI\b|VII\b|VIII\b|IX\b|X\b|XI\b|XII\b|XIII\b|XIV\b|XV\b|XVI\b|XVII\b|XVIII\b|XIX\b|XX\b|XXI\b|XXII\b)/.test(
+      trimmed,
+    )
+  ) {
     return trimmed;
   }
   return trimmed.charAt(0).toLowerCase() + trimmed.slice(1);
 }
 
 /**
- * Generates the complete 5-chapter structured Soul-Mirror Deep-Dive Dossier
- * deterministically from pure Rule v1.1 Arcana integers (zero PII, zero network dependency).
+ * Generates the full 5-chapter Couples Soul-Mirror dossier deterministically
+ * with zero 8-gram duplication between emotionalMirror and Folio I.
  */
 export function composeDeterministicSoulMirrorDossier(
   input: SoulMirrorInput,
@@ -582,6 +852,8 @@ export function composeDeterministicSoulMirrorDossier(
   const lensMeta = getLensMeta(input.lens);
   const { partnerA, partnerB, shared } = input;
 
+  const talentA = getArcana(partnerA.b);
+  const talentB = getArcana(partnerB.b);
   const coreA = getArcana(partnerA.e);
   const coreB = getArcana(partnerB.e);
   const loveA = getArcana(partnerA.l);
@@ -607,17 +879,27 @@ export function composeDeterministicSoulMirrorDossier(
 
   const overlapNote =
     shared.sharedArcanaNumbers.length > 0
-      ? `Across your primary geometry, ${shared.sharedArcanaNumbers.slice(0, 3).map(arcTag).join(', ')} repeat between both charts — explaining why certain habits feel instantly recognizable even when your outward styles differ.`
-      : `Your primary positions carry distinct Arcana with zero literal overlap, which means each partner brings a genuinely fresh room of perception the other could never invent alone.`;
+      ? `Both charts share ${shared.sharedArcanaNumbers.slice(0, 3).map(arcTag).join(', ')}. Familiar habits spark instant shorthand even when your styles differ.`
+      : `Your main positions carry zero literal overlap. Each brings a fresh perceptual lens the other could not invent alone.`;
 
+  // Folio I deepens magnetic recognition and complementarity — zero repetition of preview.paragraph.
   const chapter1: SoulMirrorChapter = {
     index: 1,
     folioRoman: 'I',
     slug: 'emotional-mirror',
-    title: 'The Emotional Mirror',
-    subtitle: `Why ${arcTag(partnerA.e)} and ${arcTag(partnerB.e)} recognize each other inside ${arcTag(shared.e)}`,
-    arcanaRibbon: `A ${coreA.roman} / B ${coreB.roman} -> Shared ${sharedCore.roman}`,
-    body: `${preview.paragraph} ${overlapNote} When you view this bond through the lens of ${lensMeta.label.toLowerCase()}, ${lowerFirst(union.whyYouMet)}`,
+    title: 'Why These Two Archetypes Recognize Each Other',
+    subtitle: `Talent ${talentA.roman} and Talent ${talentB.roman} magnetized inside ${arcTag(shared.e)}`,
+    arcanaRibbon: `Talents ${talentA.roman} + ${talentB.roman} / Union ${sharedCore.roman}`,
+    body: stripMiddleDots(
+      [
+        `Picture ${lensMeta.attractionScene}. That is the setting where attraction between these charts feels unmistakable.`,
+        `Partner A brings the craft of ${talentA.roman} ${talentA.title}. Partner B contributes ${talentB.roman} ${talentB.title}.`,
+        overlapNote,
+        `Seen through ${lensMeta.label.toLowerCase()}, ${lowerFirst(union.whyYouMet)}`,
+        `Mutual curiosity keeps growing whenever neither person mistakes the other’s default gift for stubbornness.`,
+      ].join(' '),
+    ),
+    locked: false,
     dinnerPrompt: preview.unspokenQuestion,
   };
 
@@ -628,16 +910,29 @@ export function composeDeterministicSoulMirrorDossier(
     title: 'The Unspoken Attachment Dance',
     subtitle: `Love Nodes ${loveA.roman} and ${loveB.roman} meeting at Shared Love ${sharedLove.roman}`,
     arcanaRibbon: `Love ${loveA.roman} x ${loveB.roman} -> ${sharedLove.roman}`,
-    body: [
-      `Under calm skies, ${lowerFirst(union.emotionalSafety)}`,
-      `Yet each chart protects a tender spot differently. Partner A’s Love Node (${arcTag(partnerA.l)}, pictured by ${voiceLoveA.emblem}) softens immediately through ${voiceLoveA.softeningCue}, whereas strain triggers ${voiceLoveA.protectiveHabit}.`,
-      `Partner B’s Love Node (${arcTag(partnerB.l)}, pictured by ${voiceLoveB.emblem}) lowers its guard through ${voiceLoveB.softeningCue}, while stress nudges them toward ${voiceLoveB.protectiveHabit}.`,
-      `Together, your merged Love Node (${arcTag(shared.l)}) invites you to trade silent mind-reading for plain, warm cues before either nervous system goes on guard.`,
-    ].join(' '),
-    partnerAVoice: `What steadies Partner A (${loveA.roman}): ${voiceLoveA.softeningCue.charAt(0).toUpperCase()}${voiceLoveA.softeningCue.slice(1)}.`,
-    partnerBVoice: `What steadies Partner B (${loveB.roman}): ${voiceLoveB.softeningCue.charAt(0).toUpperCase()}${voiceLoveB.softeningCue.slice(1)}.`,
-    dinnerPrompt: union.communicationCue,
+    body: stripMiddleDots(
+      [
+        `In calm weeks, ${lowerFirst(union.emotionalSafety)}`,
+        `Stress usually enters through ${lensMeta.attachmentScene}.`,
+        `Partner A’s Love Node (${arcTag(partnerA.l)}, emblem: ${voiceLoveA.emblem}) softens with ${voiceLoveA.softeningCue}.`,
+        `Partner B’s Love Node (${arcTag(partnerB.l)}, emblem: ${voiceLoveB.emblem}) eases with ${voiceLoveB.softeningCue}.`,
+        `Merged Love ${sharedLove.roman} asks for plain warmth before mind-reading begins.`,
+      ].join(' '),
+    ),
+    locked: false,
+    partnerAVoice: stripMiddleDots(
+      `What steadies Partner A (${loveA.roman}): ${voiceLoveA.softeningCue.charAt(0).toUpperCase()}${voiceLoveA.softeningCue.slice(1)}.`,
+    ),
+    partnerBVoice: stripMiddleDots(
+      `What steadies Partner B (${loveB.roman}): ${voiceLoveB.softeningCue.charAt(0).toUpperCase()}${voiceLoveB.softeningCue.slice(1)}.`,
+    ),
+    dinnerPrompt: stripMiddleDots(union.communicationCue),
   };
+
+  const ch3Teaser = capTeaserWords(
+    `Along Shared Tail ${shared.tailKey} (${sharedTail.title}), ${lensMeta.loopScene}. Two protective habits lock gears at once. The full folio reveals the exact de-escalation order and both verbatim repair openers before silence hardens.`,
+    42,
+  );
 
   const chapter3: SoulMirrorChapter = {
     index: 3,
@@ -646,15 +941,27 @@ export function composeDeterministicSoulMirrorDossier(
     title: 'Inside the Shared Karmic Tail — Two-Voice Repair Script',
     subtitle: `Shared Tail ${shared.tailKey} (${sharedTail.title})`,
     arcanaRibbon: `Tail ${shared.tailKey} / ${sharedTail.title}`,
-    body: [
-      `Every couple develops one recurring midnight loop — not because the bond is fragile, but because two protective instincts lock gears at the exact same second.`,
-      `In your merged chart, Shared Karmic Tail ${shared.tailKey} ("${sharedTail.title}") traces this pattern: ${sharedTail.shadowLoop}`,
-      `${union.friction} Breaking the loop rarely requires a two-hour post-mortem; it starts when whichever partner notices the script first speaks one disarming, non-blaming opening line.`,
-    ].join(' '),
-    partnerAVoice: `Partner A (${coreA.roman}) repair opener: "${voiceCoreA.repairOpener}"`,
-    partnerBVoice: `Partner B (${coreB.roman}) repair opener: "${voiceCoreB.repairOpener}"`,
-    dinnerPrompt: union.conflictRepairScript,
+    teaser: ch3Teaser,
+    cliffhangerLabel: `Shared Tail ${shared.tailKey} midnight loop & verbatim Partner A / B repair scripts`,
+    locked: false,
+    body: stripMiddleDots(
+      [
+        `Every pair repeats one signature loop during ${lensMeta.loopScene}.`,
+        `Your Shared Karmic Tail ${shared.tailKey} ("${sharedTail.title}") traces the pattern: ${sharedTail.shadowLoop}`,
+        `${union.friction}`,
+        `Breaking that cycle takes one calm opening line, not a midnight courtroom replay.`,
+        `Speak the matching opener below before either tone sharpens.`,
+      ].join(' '),
+    ),
+    partnerAVoice: stripMiddleDots(`Partner A (${coreA.roman}) repair opener: "${voiceCoreA.repairOpener}"`),
+    partnerBVoice: stripMiddleDots(`Partner B (${coreB.roman}) repair opener: "${voiceCoreB.repairOpener}"`),
+    dinnerPrompt: stripMiddleDots(union.conflictRepairScript),
   };
+
+  const ch4Teaser = capTeaserWords(
+    `Money Node ${moneyA.roman} meets ${moneyB.roman} across Hinge ${sharedBridge.roman} ${sharedBridge.title} while ${lensMeta.moneyScene}. Unlock to read how both charts divide autonomy, shared bills, and invisible effort without quiet scorekeeping.`,
+    42,
+  );
 
   const chapter4: SoulMirrorChapter = {
     index: 4,
@@ -663,18 +970,31 @@ export function composeDeterministicSoulMirrorDossier(
     title: 'Shared Home, Effort & Money Bridge',
     subtitle: `Resource Nodes ${moneyA.roman} and ${moneyB.roman} hinged on ${sharedBridge.roman} ${sharedBridge.title}`,
     arcanaRibbon: `Money ${moneyA.roman} x ${moneyB.roman} / Hinge ${sharedBridge.roman} / Shared ${sharedMoney.roman}`,
-    body: [
-      `Money and household effort are rarely about spreadsheets alone — they are how two temperaments negotiate safety, generosity, and autonomy in daylight.`,
-      `Partner A (${arcTag(partnerA.k)}) ${voiceMoneyA.moneyVoice}. Partner B (${arcTag(partnerB.k)}) ${voiceMoneyB.moneyVoice}.`,
-      `Your shared Love-and-Money Hinge (${arcTag(shared.m)}) translates those two rhythms through ${sharedMoney.roman} ${sharedMoney.title} (${sharedMoney.keyword.toLowerCase()}): ${union.sharedMoneyRhythm}`,
-    ].join(' '),
-    dinnerPrompt: `Compare one recurring expense that feels like quiet oxygen to Partner A (${moneyA.roman}) with one that feels like solid shelter to Partner B (${moneyB.roman}).`,
+    teaser: ch4Teaser,
+    cliffhangerLabel: `Money Nodes ${moneyA.roman} x ${moneyB.roman} & Hinge ${sharedBridge.roman} household effort rules`,
+    locked: false,
+    body: stripMiddleDots(
+      [
+        `Real compatibility gets tested while ${lensMeta.moneyScene}.`,
+        `Partner A (${arcTag(partnerA.k)}) ${voiceMoneyA.moneyVoice}.`,
+        `Partner B (${arcTag(partnerB.k)}) ${voiceMoneyB.moneyVoice}.`,
+        `Your Hinge ${arcTag(shared.m)} filters both habits through ${sharedMoney.roman} ${sharedMoney.title}: ${union.sharedMoneyRhythm}`,
+      ].join(' '),
+    ),
+    dinnerPrompt: `Name one expense that feels like breathing room for Partner A (${moneyA.roman}) and one that feels like shelter for Partner B (${moneyB.roman}).`,
   };
 
   const sameYear = partnerA.personalYear === partnerB.personalYear;
   const yearInterplay = sameYear
-    ? `In ${shared.targetYear}, both charts walk through Personal Year ${arcTag(partnerA.personalYear)} simultaneously — a rare synced cadence where joint milestones and quiet resets feel naturally timed.`
-    : `In ${shared.targetYear}, Partner A moves through Personal Year ${arcTag(partnerA.personalYear)} (${pyA.keyword.toLowerCase()}) while Partner B navigates Personal Year ${arcTag(partnerB.personalYear)} (${pyB.keyword.toLowerCase()}). Naming that one of you is in a season of ${pyA.keyword.toLowerCase()} while the other leans into ${pyB.keyword.toLowerCase()} turns mismatched timing into deliberate teamwork.`;
+    ? `In ${shared.targetYear}, both walk through Personal Year ${arcTag(partnerA.personalYear)}. Your pacing stays naturally synced.`
+    : `In ${shared.targetYear}, Partner A walks ${arcTag(partnerA.personalYear)} while Partner B walks ${arcTag(partnerB.personalYear)}. Naming that offset turns mismatched energy into teamwork.`;
+
+  const ch5Teaser = capTeaserWords(
+    sameYear
+      ? `In ${shared.targetYear}, both charts share Personal Year ${arcTag(partnerA.personalYear)}. Unlock your matched annual cadence and a concrete ten-minute ritual tailored to ${lensMeta.ritualContext}.`
+      : `In ${shared.targetYear}, Partner A steps into ${arcTag(partnerA.personalYear)} while Partner B enters ${arcTag(partnerB.personalYear)}. Unlock the offset-season playbook and your ten-minute reset ritual.`,
+    42,
+  );
 
   const chapter5: SoulMirrorChapter = {
     index: 5,
@@ -683,18 +1003,26 @@ export function composeDeterministicSoulMirrorDossier(
     title: `The ${shared.targetYear} Shared Season & Tonight’s Ritual`,
     subtitle: `${shared.targetYear} Cadence: A ${pyA.roman} / B ${pyB.roman} — ${lensMeta.label}`,
     arcanaRibbon: `${shared.targetYear}: ${pyA.roman} x ${pyB.roman}`,
-    body: [
-      yearInterplay,
-      `Across multi-year chapters, ${lowerFirst(union.longTermHorizon)}`,
-      `Try this in ${lensMeta.ritualContext}: ${union.tenMinuteRitual}`,
-    ].join(' '),
-    dinnerPrompt: union.dateNightPrompt,
+    teaser: ch5Teaser,
+    cliffhangerLabel: `${shared.targetYear} synced vs offset pacing & 10-minute reset ritual`,
+    locked: false,
+    body: stripMiddleDots(
+      [
+        yearInterplay,
+        `Your priority right now is ${lensMeta.seasonScene}.`,
+        `Longer term, ${lowerFirst(union.longTermHorizon)}`,
+        `Try this during ${lensMeta.ritualContext}: ${union.tenMinuteRitual}`,
+      ].join(' '),
+    ),
+    dinnerPrompt: stripMiddleDots(union.dateNightPrompt),
   };
 
   return {
     meta: {
       engine: 'deterministic-atelier',
       model: 'arcanapair-soul-mirror-v1.1',
+      mode: 'couples',
+      tier: 'unlocked',
       lens: input.lens,
       lensLabel: lensMeta.label,
       ruleVersion: '1.1',
@@ -713,91 +1041,297 @@ export function composeDeterministicSoulMirrorDossier(
   };
 }
 
+/**
+ * Generates the full 4-chapter Personal Soul-Mirror dossier deterministically
+ * for Solo visitors ($9.99 Personal Folio funnel) with zero 8-gram overlap on Folio I.
+ */
+export function composeDeterministicPersonalDossier(
+  input: SoulMirrorPersonalInput,
+  generatedAt: string = new Date().toISOString(),
+): SoulMirrorDossier {
+  const preview = composePersonalMirrorPreview(input);
+  const lensMeta = getLensMeta(input.lens);
+  const { self } = input;
+
+  const mask = getArcana(self.a);
+  const talent = getArcana(self.b);
+  const core = getArcana(self.e);
+  const love = getArcana(self.l);
+  const hinge = getArcana(self.m);
+  const money = getArcana(self.k);
+  const py = getArcana(self.personalYear);
+  const [tInner, tMid, tOuter] = parseTailNumbers(self.tailKey);
+  const tail = describeKarmicTail(tInner, tMid, tOuter);
+
+  const voiceCore = ARCANA_VOICE_PROFILES[self.e];
+  const voiceLove = ARCANA_VOICE_PROFILES[self.l];
+  const voiceMoney = ARCANA_VOICE_PROFILES[self.k];
+
+  const repeatLine =
+    self.repeatingArcana && self.repeatingArcana.length > 0
+      ? `Repeating nodes highlight ${self.repeatingArcana.slice(0, 3).map(arcTag).join(', ')}. That echo doubles both the gift and the blind spot.`
+      : `Your key vertices span distinct Arcana with no heavy repetition. Flexibility comes easily when you keep one clear anchor.`;
+
+  const chapter1: SoulMirrorChapter = {
+    index: 1,
+    folioRoman: 'I',
+    slug: 'mask-vs-core',
+    title: 'Outer Mask vs. Private Core',
+    subtitle: `How ${mask.roman} ${mask.title}, ${talent.roman} ${talent.title}, and ${core.roman} ${core.title} shape trust`,
+    arcanaRibbon: `A ${mask.roman} / B ${talent.roman} / E ${core.roman}`,
+    locked: false,
+    body: stripMiddleDots(
+      [
+        `In everyday rooms, your ${mask.roman} doorway creates the first impression while ${core.roman} sets your true pace.`,
+        `This shapes ${lensMeta.personalLensFocus}.`,
+        repeatLine,
+        `Your natural gift (${talent.title}) works cleanly once you stop hiding behind ${mask.title} polish.`,
+        `Plain words save more energy than guessing how others interpret your mood.`,
+      ].join(' '),
+    ),
+    dinnerPrompt: preview.unspokenQuestion,
+  };
+
+  const chapter2: SoulMirrorChapter = {
+    index: 2,
+    folioRoman: 'II',
+    slug: 'love-attachment-reflex',
+    title: 'Love Node & Attachment Reflex',
+    subtitle: `Love Node ${love.roman} ${love.title} (${voiceLove.emblem})`,
+    arcanaRibbon: `Love ${love.roman} / Emblem: ${voiceLove.emblem}`,
+    teaser: capTeaserWords(
+      `Under stress, Love Node ${love.roman} ${love.title} reaches for ${voiceLove.emblem}. Unlock to see the exact cue that lowers your guard plus a plain adult script for asking clearly.`,
+      42,
+    ),
+    cliffhangerLabel: `Love Node ${love.roman} attachment reflex & adult softening cue`,
+    locked: false,
+    body: stripMiddleDots(
+      [
+        `Love Node ${love.roman} ${love.title} governs how you react during ${lensMeta.attachmentScene}.`,
+        `Under calm skies, you relax quickly through ${voiceLove.softeningCue}.`,
+        `When tension climbs, your instinct slips into ${voiceLove.protectiveHabit}.`,
+        `Try speaking this line early: "${voiceCore.repairOpener}"`,
+      ].join(' '),
+    ),
+    dinnerPrompt: `Name one quiet reassurance you hesitate to ask for until you feel depleted.`,
+  };
+
+  const chapter3: SoulMirrorChapter = {
+    index: 3,
+    folioRoman: 'III',
+    slug: 'karmic-money-channel',
+    title: 'Karmic Tail Blind Spot & Money Channel',
+    subtitle: `Tail ${self.tailKey} (${tail.title}) meeting Money ${money.roman} via Hinge ${hinge.roman}`,
+    arcanaRibbon: `Tail ${self.tailKey} / Money ${money.roman} / Hinge ${hinge.roman}`,
+    teaser: capTeaserWords(
+      `Tail ${self.tailKey} (${tail.title}) tugs quietly on Money Node ${money.roman} through Hinge ${hinge.roman}. Unlock the blind-spot map connecting self-worth, energy pacing, and clean spending boundaries.`,
+      42,
+    ),
+    cliffhangerLabel: `Tail ${self.tailKey} blind spot & Money Channel ${money.roman} rhythm`,
+    locked: false,
+    body: stripMiddleDots(
+      [
+        `Karmic Tail ${self.tailKey} ("${tail.title}") reveals a familiar tug: ${tail.shadowLoop}`,
+        `That reflex shows up most sharply when ${lensMeta.moneyScene}.`,
+        `Your Money Node ${arcTag(self.k)} ${voiceMoney.moneyVoice}.`,
+        `Hinge ${arcTag(self.m)} keeps income and self-respect aligned when you simplify recurring commitments early.`,
+      ].join(' '),
+    ),
+    dinnerPrompt: `Pick one recurring expense or obligation that drains focus and decide what cleaner rule replaces it.`,
+  };
+
+  const chapter4: SoulMirrorChapter = {
+    index: 4,
+    folioRoman: 'IV',
+    slug: 'personal-season-reset',
+    title: `${self.targetYear} Season & Ten-Minute Weekly Reset`,
+    subtitle: `Personal Year ${py.roman} ${py.title} — ${lensMeta.label}`,
+    arcanaRibbon: `${self.targetYear} Year ${py.roman} / ${py.keyword}`,
+    teaser: capTeaserWords(
+      `Your ${self.targetYear} Personal Year runs through ${py.roman} ${py.title}. Unlock how this annual theme rewrites your weekly pace plus one ten-minute reset ritual to anchor the season.`,
+      42,
+    ),
+    cliffhangerLabel: `${self.targetYear} Personal Year ${py.roman} cadence & 10-minute weekly reset`,
+    locked: false,
+    body: stripMiddleDots(
+      [
+        `In ${self.targetYear}, Personal Year ${arcTag(self.personalYear)} spotlights ${py.keyword.toLowerCase()}.`,
+        `Through ${lensMeta.label.toLowerCase()}, focus on ${lensMeta.seasonScene}.`,
+        `Set a ten-minute ritual during ${lensMeta.ritualContext}.`,
+        `Write one boundary to keep, one small draft to finish, and one person to thank plainly.`,
+      ].join(' '),
+    ),
+    dinnerPrompt: `Which single habit from last year no longer deserves a seat in your ${self.targetYear} calendar?`,
+  };
+
+  return {
+    meta: {
+      engine: 'deterministic-atelier',
+      model: 'arcanapair-soul-mirror-v1.1',
+      mode: 'personal',
+      tier: 'unlocked',
+      lens: input.lens,
+      lensLabel: lensMeta.label,
+      ruleVersion: '1.1',
+      generatedAt,
+      privacyAttestation:
+        'This report uses derived Arcana numbers, tail codes, lens and target year, not names or raw birth dates.',
+    },
+    headline: preview.headline,
+    subhead: preview.subhead,
+    emotionalMirror: preview.paragraph,
+    unspokenQuestion: preview.unspokenQuestion,
+    signatureTokens: preview.signatureTokens,
+    chapters: [chapter1, chapter2, chapter3, chapter4],
+    closingNote:
+      'Offered as cultural tarot-numerology symbolism and an invitation to quiet self-reflection — never as prediction, verdict, or clinical counsel.',
+  };
+}
+
+export function composeDeterministicAnySoulMirrorDossier(
+  input: AnySoulMirrorInput,
+  generatedAt: string = new Date().toISOString(),
+): SoulMirrorDossier {
+  return isPersonalSoulMirrorInput(input)
+    ? composeDeterministicPersonalDossier(input, generatedAt)
+    : composeDeterministicSoulMirrorDossier(input, generatedAt);
+}
+
+/**
+ * Projects a dossier into either full unlocked form or server-enforced free-preview form.
+ * Couples free-preview: Folios I-II full, Folios III-V teaser only (<=45 words, zero body/scripts).
+ * Personal free-preview: Folio I full, Folios II-IV teaser only (<=45 words, zero body/scripts).
+ */
+export function applySoulMirrorPaywall(
+  dossier: SoulMirrorDossier,
+  tier: SoulMirrorTier,
+): SoulMirrorDossier {
+  if (tier === 'unlocked') {
+    return {
+      ...dossier,
+      meta: { ...dossier.meta, tier: 'unlocked' },
+      chapters: dossier.chapters.map((chapter) => ({
+        ...chapter,
+        locked: false,
+      })),
+    };
+  }
+
+  const gatedFromIndex = dossier.meta.mode === 'personal' ? 2 : 3;
+  return {
+    ...dossier,
+    meta: { ...dossier.meta, tier: 'free-preview' },
+    chapters: dossier.chapters.map((chapter) => {
+      if (chapter.index < gatedFromIndex) {
+        return { ...chapter, locked: false };
+      }
+      const teaser = capTeaserWords(chapter.teaser || chapter.body, 45);
+      return {
+        index: chapter.index,
+        folioRoman: chapter.folioRoman,
+        slug: chapter.slug,
+        title: chapter.title,
+        subtitle: chapter.subtitle,
+        arcanaRibbon: chapter.arcanaRibbon,
+        body: '',
+        teaser,
+        cliffhangerLabel:
+          chapter.cliffhangerLabel || `Full Folio ${chapter.folioRoman} unlocks inside the complete monograph`,
+        locked: true,
+      };
+    }),
+  };
+}
+
 export interface LlmPromptMessage {
   role: 'system' | 'user';
   content: string;
 }
 
 /**
- * Builds pluggable OpenAI-compatible system + user messages strictly from
- * derived Rule v1.1 Arcana integers (zero birth dates or personal names).
+ * Builds KV-Cache-friendly OpenAI-compatible messages:
+ * - messages[0] is the byte-identical static SOUL_MIRROR_SYSTEM_PROMPT
+ * - messages[1] contains compact derived Rule v1.1 integers only (zero PII)
  */
-export function buildSoulMirrorLlmMessages(input: SoulMirrorInput): LlmPromptMessage[] {
+export function buildSoulMirrorLlmMessages(input: AnySoulMirrorInput): LlmPromptMessage[] {
   const lensMeta = getLensMeta(input.lens);
+
+  if (isPersonalSoulMirrorInput(input)) {
+    const { self } = input;
+    const [tInner, tMid, tOuter] = parseTailNumbers(self.tailKey);
+    const tail = describeKarmicTail(tInner, tMid, tOuter);
+    const payload = {
+      mode: 'personal',
+      ruleVersion: '1.1',
+      lens: { id: lensMeta.id, label: lensMeta.label, focus: lensMeta.personalLensFocus },
+      targetYear: self.targetYear,
+      self: {
+        maskA: `${arcTag(self.a)} (${getArcana(self.a).keyword})`,
+        talentB: arcTag(self.b),
+        coreE: `${arcTag(self.e)} (${getArcana(self.e).keyword})`,
+        loveL: arcTag(self.l),
+        hingeM: arcTag(self.m),
+        moneyK: arcTag(self.k),
+        karmicTail: `${self.tailKey} (${tail.title})`,
+        personalYear: `${self.targetYear}: ${arcTag(self.personalYear)}`,
+        repeatingArcana: (self.repeatingArcana ?? []).map(arcTag),
+      },
+    };
+    return [
+      { role: 'system', content: SOUL_MIRROR_SYSTEM_PROMPT },
+      {
+        role: 'user',
+        content: `Compose the ArcanaPair Soul-Mirror JSON dossier strictly from this zero-PII Rule v1.1 vector:\n${JSON.stringify(payload)}`,
+      },
+    ];
+  }
+
   const { partnerA, partnerB, shared } = input;
   const [tInner, tMid, tOuter] = parseTailNumbers(shared.tailKey);
   const sharedTail = describeKarmicTail(tInner, tMid, tOuter);
   const union = getCompatibilityArchetype(shared.e);
 
-  const system = [
-    'You are the Senior Literary Editorial Director for ArcanaPair, a warm, tactile, museum-grade Destiny Matrix and 22 Major Arcana relationship atelier.',
-    'Voice: intimate literary essayist meets grounded adult relationship counselor — warm, startlingly perceptive, emotionally empathetic, vivid, and specific to continental Major Arcana symbolism (VIII = Justice, XI = Strength, XXII = The Fool).',
-    'Hard editorial rules:',
-    '- NEVER use generic horoscope clichés, mystical fluff, emoji, or AI buzzwords.',
-    '- NEVER make predictions about outcomes, breakups, wealth, or health; frame everything as cultural self-reflection and adult dialogue.',
-    '- NEVER invent birth dates, real names, or clinical/medical claims; refer cleanly to Partner A and Partner B.',
-    '- NEVER use the middle dot character (U+00B7). Use em-dashes, commas, or slashes instead.',
-    '- Return valid JSON matching the exact requested schema with rich, distinct, deeply moving prose across all 5 chapters.',
-  ].join('\n');
-
-  const payloadSummary = {
+  const payload = {
+    mode: 'couples',
     ruleVersion: '1.1',
     lens: { id: lensMeta.id, label: lensMeta.label, focus: lensMeta.tagline },
+    targetYear: shared.targetYear,
     partnerA: {
-      outerMaskA: `${arcTag(partnerA.a)} (${getArcana(partnerA.a).keyword})`,
+      maskA: `${arcTag(partnerA.a)} (${getArcana(partnerA.a).keyword})`,
       talentB: arcTag(partnerA.b),
-      coreCenterE: `${arcTag(partnerA.e)} (${getArcana(partnerA.e).keyword})`,
-      loveNodeL: arcTag(partnerA.l),
-      bridgeM: arcTag(partnerA.m),
-      moneyNodeK: arcTag(partnerA.k),
+      coreE: `${arcTag(partnerA.e)} (${getArcana(partnerA.e).keyword})`,
+      loveL: arcTag(partnerA.l),
+      hingeM: arcTag(partnerA.m),
+      moneyK: arcTag(partnerA.k),
       karmicTail: partnerA.tailKey,
       personalYear: `${shared.targetYear}: ${arcTag(partnerA.personalYear)}`,
     },
     partnerB: {
-      outerMaskA: `${arcTag(partnerB.a)} (${getArcana(partnerB.a).keyword})`,
+      maskA: `${arcTag(partnerB.a)} (${getArcana(partnerB.a).keyword})`,
       talentB: arcTag(partnerB.b),
-      coreCenterE: `${arcTag(partnerB.e)} (${getArcana(partnerB.e).keyword})`,
-      loveNodeL: arcTag(partnerB.l),
-      bridgeM: arcTag(partnerB.m),
-      moneyNodeK: arcTag(partnerB.k),
+      coreE: `${arcTag(partnerB.e)} (${getArcana(partnerB.e).keyword})`,
+      loveL: arcTag(partnerB.l),
+      hingeM: arcTag(partnerB.m),
+      moneyK: arcTag(partnerB.k),
       karmicTail: partnerB.tailKey,
       personalYear: `${shared.targetYear}: ${arcTag(partnerB.personalYear)}`,
     },
-    sharedMatrix: {
+    shared: {
       mergedCenterE: `${arcTag(shared.e)} — ${union.unionTitle}`,
-      directCenterSumComparison: `${partnerA.e} + ${partnerB.e} -> ${arcTag(shared.directCenterSum)}`,
-      sharedLoveL: arcTag(shared.l),
-      sharedBridgeM: arcTag(shared.m),
-      sharedMoneyK: arcTag(shared.k),
-      sharedKarmicTail: `${shared.tailKey} (${sharedTail.title})`,
+      directCenterSum: `${partnerA.e} + ${partnerB.e} -> ${arcTag(shared.directCenterSum)}`,
+      loveL: arcTag(shared.l),
+      hingeM: arcTag(shared.m),
+      moneyK: arcTag(shared.k),
+      karmicTail: `${shared.tailKey} (${sharedTail.title})`,
       overlappingArcana: shared.sharedArcanaNumbers.map(arcTag),
-      targetYear: shared.targetYear,
     },
   };
 
-  const user = [
-    'Compose a personalized ArcanaPair "Soul-Mirror" 5-chapter relationship dossier strictly from this zero-PII Rule v1.1 geometry:',
-    JSON.stringify(payloadSummary, null, 2),
-    '',
-    'Return ONLY a JSON object with this exact shape:',
-    '{',
-    '  "headline": "Short evocative editorial title (5-9 words)",',
-    '  "subhead": "One-sentence arcana framing subtitle",',
-    '  "emotionalMirror": "ONE unforgettable, deeply specific 120-165 word literary paragraph that feels uncannily accurate about Partner A (Mask A vs Core E), Partner B (Mask A vs Core E), their Shared Center E (and contrast with direct sum if different), and their Shared Karmic Tail.",',
-    '  "unspokenQuestion": "One tender, concrete dinner-table question they can ask tonight",',
-    '  "chapters": [',
-    '    { "index": 1, "title": "...", "subtitle": "...", "body": "160-220 words", "dinnerPrompt": "..." },',
-    '    { "index": 2, "title": "...", "subtitle": "...", "body": "160-220 words", "partnerAVoice": "1-2 sentences", "partnerBVoice": "1-2 sentences", "dinnerPrompt": "..." },',
-    '    { "index": 3, "title": "...", "subtitle": "...", "body": "160-220 words", "partnerAVoice": "Verbatim adult repair script for Partner A in quotes", "partnerBVoice": "Verbatim adult repair script for Partner B in quotes", "dinnerPrompt": "..." },',
-    '    { "index": 4, "title": "...", "subtitle": "...", "body": "150-210 words", "dinnerPrompt": "..." },',
-    '    { "index": 5, "title": "...", "subtitle": "...", "body": "150-210 words including a concrete 10-minute ritual", "dinnerPrompt": "..." }',
-    '  ],',
-    '  "closingNote": "1 warm non-predictive reflection sentence"',
-    '}',
-  ].join('\n');
-
   return [
-    { role: 'system', content: system },
-    { role: 'user', content: user },
+    { role: 'system', content: SOUL_MIRROR_SYSTEM_PROMPT },
+    {
+      role: 'user',
+      content: `Compose the ArcanaPair Soul-Mirror JSON dossier strictly from this zero-PII Rule v1.1 vector:\n${JSON.stringify(payload)}`,
+    },
   ];
 }

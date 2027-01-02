@@ -5,19 +5,30 @@ import type { MatrixChart } from '../types/matrix';
 import { getArcana } from '../data/arcana';
 import { synthesizeHomeSummary } from '../lib/homeSynthesis';
 import { PrintButton } from './Print';
+import { PersonalSoulMirrorCard } from './PersonalSoulMirrorCard';
 import type { AppRoute } from './Header';
 
 export interface HomeMirrorSectionProps {
   displayedChart: MatrixChart;
+  soloChart?: MatrixChart;
+  targetYear?: 2026 | 2027;
   printingReport: boolean;
   readingReady: boolean;
+  unlockedPersonal?: boolean;
+  onUnlockPersonal?: () => void;
+  onOpenSample?: () => void;
   onNavigate: (path: AppRoute) => void;
 }
 
 export function HomeMirrorSection({
   displayedChart,
+  soloChart,
+  targetYear = 2026,
   printingReport,
   readingReady,
+  unlockedPersonal = false,
+  onUnlockPersonal,
+  onOpenSample,
   onNavigate,
 }: HomeMirrorSectionProps) {
   const coreEntry = getArcana(displayedChart.nodes.E.value);
@@ -27,6 +38,7 @@ export function HomeMirrorSection({
   );
 
   return (
+    <>
     <div className="ap-mirror-callout">
       <div className="ap-mirror-grid">
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
@@ -82,5 +94,16 @@ export function HomeMirrorSection({
         </div>
       </div>
     </div>
+    {!printingReport && onUnlockPersonal && (
+      <PersonalSoulMirrorCard
+        chart={soloChart ?? displayedChart}
+        targetYear={targetYear}
+        readingReady={readingReady}
+        unlockedPersonal={unlockedPersonal}
+        onUnlockPersonal={onUnlockPersonal}
+        onOpenSample={onOpenSample ?? (() => onNavigate('/sample-report'))}
+      />
+    )}
+    </>
   );
 }
