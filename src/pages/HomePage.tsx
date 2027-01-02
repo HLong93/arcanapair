@@ -1967,6 +1967,29 @@ export function HomePage({
                 );
               })}
             </div>
+            <p
+              className="no-print"
+              style={{
+                marginTop: '1rem',
+                paddingTop: '0.85rem',
+                borderTop: '1px solid rgba(217, 179, 114, 0.16)',
+                fontSize: '0.9rem',
+                color: 'var(--ivory-muted)',
+              }}
+            >
+              Wondering how 22-Arcana numerology differs from Chinese BaZi? Read{' '}
+              <a
+                href="/destiny-matrix-vs-four-pillars/"
+                className="ap-chart-link"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate('/destiny-matrix-vs-four-pillars/');
+                }}
+              >
+                Destiny Matrix vs. Four Pillars of Destiny
+              </a>
+              .
+            </p>
           </aside>
           <LazyActBoundary minHeight={340} label="Preparing archetype email digest...">
             <HomeEmailSummarySection

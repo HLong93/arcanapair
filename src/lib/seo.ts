@@ -1,9 +1,18 @@
 import { getArcana } from '../data/arcana';
 import { FORECAST_FAQ, FORECAST_PATH } from '../data/forecast';
 import { comparisonFaq, comparisonHeadline } from '../data/costarComparison';
+import { FOUR_PILLARS_FAQ, FOUR_PILLARS_SEO } from '../data/fourPillarsComparison';
+import { KARMIC_TAIL_GUIDES } from '../data/karmicTailGuides';
 import { couplesFaq, helpArticles } from '../data/faq';
 import { landingMeta, landings } from '../i18n/landings';
-import { homeLanguage, homePaths, resolveRoute, type HomeLanguage } from './routes';
+import {
+  FOUR_PILLARS_PATH,
+  homeLanguage,
+  homePaths,
+  parseKarmicTailGuideCode,
+  resolveRoute,
+  type HomeLanguage,
+} from './routes';
 import { MONEY_LINE_FAQ, MONEY_LINE_PATH } from './moneyLine';
 
 export const SITE_ORIGIN = 'https://arcanapair.com';
@@ -12,16 +21,24 @@ export const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/og-cover.svg`;
 
 export const KARMIC_FAQ = [
   {
-    q: 'How do I calculate my three karmic tail numbers?',
-    a: 'Under ArcanaPair Rule v1.1, reduce numbers above 22 by adding their digits until they reach 1–22. Reduce the day, month and birth year separately, then add them to get a total. Reduce that total for the outer number D. Reduce the original total plus D for the center E. Reduce D + E for the inner number and D + inner for the middle. Read inner, middle, outer in that order.',
+    q: 'How does ArcanaPair calculate my three karmic tail numbers?',
+    a: 'Under ArcanaPair Rule v1.1, any number above 22 is reduced by summing its digits until it falls between 1 and 22. We reduce your birth day (A), month (B), and year (C), sum A + B + C and reduce to get the outer number D, sum A + B + C + D and reduce to get the core center E, then compute the inner number D2 = reduce22(D + E) and the middle number D1 = reduce22(D + D2). We read the triad inward to outward as D2-D1-D.',
   },
   {
-    q: 'Can I look up a karmic tail without a birth date?',
-    a: 'Yes. Choose “I know my numbers” and enter the three numbers in order, or browse all 26 solo patterns below. The calculator works in your browser and does not send or save your birth date.',
+    q: 'Why does order matter between codes like 9-9-18 and 18-9-9?',
+    a: 'Each position plays a distinct symbolic role: the inner number (D2) marks an ingrained private tendency and also opens your relationship line, the middle number (D1) highlights the recurring friction point, and the outer number (D) shows the visible pattern other people notice first. Swapping positions changes which habit sits on the surface and which sits underneath.',
   },
   {
-    q: 'Does my karmic tail predict a relationship outcome?',
-    a: 'No. The numbers are symbols for reflection and entertainment. Use the questions to start a conversation, not to decide whether two people belong together.',
+    q: 'Why did another calculator give me 9-21-12 while ArcanaPair shows 18-3-12?',
+    a: 'Some sites pre-reduce A + B and C + D separately before summing core center E. For a narrow set of birth dates with D = 12, pairwise pre-reduction produces E = 15 (giving karmic tail 9-21-12), while single-pass Rule v1.1 addition produces E = 6 (giving 18-3-12). Both share the same mod-9 root. In ArcanaPair, 9-21-12 also appears naturally in merged Couples Compatibility charts.',
+  },
+  {
+    q: 'Can I look up a karmic tail without entering my birth date?',
+    a: 'Yes. Switch to “I know my numbers” and enter any three numbers from 1 to 22 separated by dashes or spaces, or browse all 26 canonical solo triads below. Even when you use a birth date, calculation runs 100% inside your browser and nothing is sent to our servers.',
+  },
+  {
+    q: 'Does a karmic tail describe past-life guilt or forecast my love life?',
+    a: 'No. All ArcanaPair readings are for reflection only. Treat the three numbers as a structured set of conversation and journaling prompts for noticing everyday habits — never as evidence of a past life, a clinical evaluation, financial guidance, or a verdict on a relationship.',
   },
 ];
 
@@ -174,6 +191,41 @@ function englishSeo(path: string): RouteSeoMeta {
     }
   }
 
+  const karmicGuideCode = parseKarmicTailGuideCode(path);
+  if (karmicGuideCode) {
+    const guide = KARMIC_TAIL_GUIDES[karmicGuideCode];
+    const canonical = `${SITE_ORIGIN}${guide.path}`;
+    const publisher = { '@type': 'Organization', name: SITE_NAME, url: SITE_ORIGIN };
+    return {
+      path: guide.path,
+      title: guide.title,
+      description: guide.metaDescription,
+      canonical,
+      ogType: 'article',
+      ogTitle: guide.title,
+      ogDescription: guide.metaDescription,
+      ogImage: DEFAULT_OG_IMAGE,
+      jsonLd: [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'Article',
+          headline: guide.h1,
+          description: guide.metaDescription,
+          mainEntityOfPage: canonical,
+          image: DEFAULT_OG_IMAGE,
+          author: publisher,
+          publisher,
+        },
+        buildFaqSchema(guide.faqs),
+        buildBreadcrumbs([
+          { name: SITE_NAME, path: '/' },
+          { name: 'Karmic Tail Calculator', path: '/karmic-tail' },
+          { name: guide.code, path: guide.path },
+        ]),
+      ],
+    };
+  }
+
   switch (path) {
     case '/': {
       const canonical = `${SITE_ORIGIN}/`;
@@ -267,6 +319,38 @@ function englishSeo(path: string): RouteSeoMeta {
       };
     }
 
+    case FOUR_PILLARS_PATH: {
+      const canonical = `${SITE_ORIGIN}${FOUR_PILLARS_PATH}`;
+      const publisher = { '@type': 'Organization', name: SITE_NAME, url: SITE_ORIGIN };
+      return {
+        path: FOUR_PILLARS_PATH,
+        title: FOUR_PILLARS_SEO.title,
+        description: FOUR_PILLARS_SEO.description,
+        canonical,
+        ogType: 'article',
+        ogTitle: FOUR_PILLARS_SEO.title,
+        ogDescription: FOUR_PILLARS_SEO.description,
+        ogImage: DEFAULT_OG_IMAGE,
+        jsonLd: [
+          {
+            '@context': 'https://schema.org',
+            '@type': 'Article',
+            headline: FOUR_PILLARS_SEO.headline,
+            description: FOUR_PILLARS_SEO.description,
+            mainEntityOfPage: canonical,
+            author: publisher,
+            publisher,
+            image: DEFAULT_OG_IMAGE,
+          },
+          buildFaqSchema(FOUR_PILLARS_FAQ),
+          buildBreadcrumbs([
+            { name: SITE_NAME, path: '/' },
+            { name: FOUR_PILLARS_SEO.headline, path: FOUR_PILLARS_PATH },
+          ]),
+        ],
+      };
+    }
+
     case '/help/':
     case '/for-couples/': {
       const help = path === '/help/';
@@ -331,9 +415,9 @@ function englishSeo(path: string): RouteSeoMeta {
 
     case '/karmic-tail': {
       const canonical = `${SITE_ORIGIN}/karmic-tail`;
-      const title = 'Karmic Tail Calculator: Decode Your 3 Numbers | ArcanaPair';
+      const title = 'Karmic Tail Calculator: Free 3-Number Lookup | ArcanaPair';
       const description =
-        'Decode your three Destiny Matrix karmic tail numbers from a birth date or look up a known code. Explore 26 meanings, reflection questions and free practices.';
+        'Find your 3-number Destiny Matrix karmic tail from your birth date or look up codes like 9-9-18 and 18-6-6. Free, browser-local, for reflection only.';
       return {
         path: '/karmic-tail',
         title,

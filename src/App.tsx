@@ -11,7 +11,14 @@ import { parseBirthDateIso } from './lib/matrix';
 import { getDefaultPreviewChart } from './lib/defaultChart';
 import { parseInviteHash, type ParseInviteResult } from './lib/invite';
 import { reportPageView, trackEvent } from './lib/analytics';
-import { FORECAST_PATH, homeLanguage, localizedLanguage, resolveRoute } from './lib/routes';
+import {
+  FORECAST_PATH,
+  FOUR_PILLARS_PATH,
+  homeLanguage,
+  localizedLanguage,
+  parseKarmicTailGuideCode,
+  resolveRoute,
+} from './lib/routes';
 import { LocaleHint } from './components/LanguageLinks';
 import { listSavedCharts } from './lib/vault';
 import { Header, type AppRoute } from './components/Header';
@@ -41,8 +48,14 @@ const CompatibilityPage = lazy(() =>
 const CostarComparisonPage = lazy(() =>
   import('./pages/CostarComparisonPage').then((m) => ({ default: m.CostarComparisonPage }))
 );
+const FourPillarsComparisonPage = lazy(() =>
+  import('./pages/FourPillarsComparisonPage').then((m) => ({ default: m.FourPillarsComparisonPage }))
+);
 const KarmicTailPage = lazy(() =>
   import('./pages/KarmicTailPage').then((m) => ({ default: m.KarmicTailPage }))
+);
+const KarmicTailGuidePage = lazy(() =>
+  import('./pages/KarmicTailGuidePage').then((m) => ({ default: m.KarmicTailGuidePage }))
 );
 const MoneyLinePage = lazy(() =>
   import('./pages/MoneyLinePage').then((m) => ({ default: m.MoneyLinePage }))
@@ -413,6 +426,7 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
     : null;
 
   const arcanaDetailNum = parseArcanaRouteNumber(route);
+  const karmicGuideCode = parseKarmicTailGuideCode(route);
 
   return (
     <div data-clarity-mask={route === '/karmic-tail' ? 'true' : undefined}
@@ -480,11 +494,20 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
 
             {route === '/vs-costar/' && <CostarComparisonPage />}
 
+            {route === FOUR_PILLARS_PATH && (
+              <FourPillarsComparisonPage onNavigate={navigate} />
+            )}
+
             {route === '/karmic-tail' && (
               <KarmicTailPage
+                onNavigate={navigate}
                 onInspectNode={handleInspectNode}
                 onOpenPoster={handleOpenPoster}
               />
+            )}
+
+            {karmicGuideCode !== null && (
+              <KarmicTailGuidePage code={karmicGuideCode} onNavigate={navigate} />
             )}
 
             {route === '/destiny-matrix-money-line-calculator/' && (

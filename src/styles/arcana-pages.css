@@ -377,6 +377,70 @@
   color: var(--ivory-muted);
 }
 
+/* Contextual Calculator & Karmic Tail Backlink Modules */
+.ap-arcana-context-strip {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  padding: 1rem 1.25rem;
+  border-radius: 12px;
+  border: 1px solid rgba(217, 179, 114, 0.32);
+  border-left: 3px solid var(--gold);
+  background: linear-gradient(135deg, rgba(16, 28, 24, 0.9) 0%, rgba(8, 15, 13, 0.94) 100%);
+  color: var(--ivory-muted);
+  font-size: 0.96rem;
+  line-height: 1.62;
+}
+
+.ap-arcana-context-strip.is-priority {
+  border-color: rgba(217, 179, 114, 0.46);
+  border-left-color: var(--gold-bright);
+  background:
+    radial-gradient(ellipse 60% 100% at 0% 50%, rgba(217, 179, 114, 0.11), transparent 72%),
+    linear-gradient(135deg, rgba(17, 30, 25, 0.94) 0%, rgba(8, 15, 13, 0.96) 100%);
+}
+
+.ap-arcana-context-icon {
+  flex-shrink: 0;
+  margin-top: 0.22rem;
+  color: var(--gold-bright);
+}
+
+.ap-arcana-inline-link {
+  color: var(--gold-bright);
+  text-decoration: underline;
+  text-decoration-color: rgba(217, 179, 114, 0.55);
+  text-underline-offset: 3px;
+  font-weight: 500;
+  transition: color 150ms ease, text-decoration-color 150ms ease;
+}
+
+.ap-arcana-inline-link:hover {
+  color: var(--ivory);
+  text-decoration-color: var(--gold-bright);
+}
+
+.ap-arcana-tail-callout {
+  padding: clamp(1.3rem, 2.5vw, 1.9rem);
+  border-color: rgba(217, 179, 114, 0.36);
+  background:
+    radial-gradient(ellipse 62% 70% at 92% 0%, rgba(106, 194, 168, 0.09), transparent 70%),
+    linear-gradient(168deg, rgba(14, 24, 20, 0.92) 0%, rgba(7, 13, 11, 0.96) 100%);
+}
+
+.ap-arcana-tail-callout-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.ap-arcana-tail-callout-body {
+  color: var(--ivory-muted);
+  font-size: 0.98rem;
+  line-height: 1.68;
+  max-width: 78ch;
+}
+
 @media (max-width: 1020px) {
   .ap-arcana-detail-hero {
     grid-template-columns: 1fr;

@@ -4,7 +4,8 @@ import type { KarmicTailEntry, MatrixChart } from '../types/matrix';
 
 export type DecoderMode = 'date' | 'numbers';
 export type Decoding =
-  | { status: 'invalid' | 'unmatched'; error: string }
+  | { status: 'invalid'; error: string }
+  | { status: 'unmatched'; error: string; variantGuide?: '9-21-12' }
   | { status: 'catalog-miss'; chart: MatrixChart }
   | { status: 'matched'; entry: KarmicTailEntry; chart?: MatrixChart };
 
@@ -36,9 +37,18 @@ export function decodeTail(mode: DecoderMode, input: string, today = new Date())
     return { status: 'invalid', error: 'Enter three numbers from 1 to 22, separated by spaces or dashes.' };
   }
   const [inner, middle, outer] = numbers;
+  const code = numbers.join('-');
   const entry = middle === reduce22(inner + outer) && inner % 9 === (3 * outer) % 9
-    ? findCanonicalKarmicTail(numbers.join('-')) : undefined;
-  return entry ? { status: 'matched', entry } : {
+    ? findCanonicalKarmicTail(code) : undefined;
+  if (entry) return { status: 'matched', entry };
+  if (code === '9-21-12') {
+    return {
+      status: 'unmatched',
+      variantGuide: '9-21-12',
+      error: '9-21-12 does not occur in single-date Rule v1.1 charts (where those dates reduce to 18-3-12), but it appears in Couples Compatibility charts and pairwise calculators. Open the 9-21-12 guide on the right.',
+    };
+  }
+  return {
     status: 'unmatched', error: 'This isn’t one of the 26 solo patterns. Check the order or use your birth date.',
   };
 }

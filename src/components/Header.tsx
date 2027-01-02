@@ -133,6 +133,9 @@ function HeaderImpl({
     if (itemPath === '/arcana') {
       return currentPath === '/arcana' || currentPath.startsWith('/arcana/');
     }
+    if (itemPath === '/karmic-tail') {
+      return currentPath === '/karmic-tail' || currentPath.startsWith('/karmic-tail/');
+    }
     return currentPath === itemPath;
   };
 
