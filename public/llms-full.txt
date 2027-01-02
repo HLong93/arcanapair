@@ -1,6 +1,6 @@
 # ArcanaPair | Destiny Matrix calculations and reading guide
 
-English reference | 2027-01-02 | Rule v1.1 | 48 public pages
+English reference | 2027-01-03 | Rule v1.1 | 56 public pages
 
 ArcanaPair (`https://arcanapair.com`) is a free, browser-local Destiny Matrix calculator and couples compatibility tool using transparent, reproducible Rule v1.1 arithmetic. It assigns numbers from 1 to 22 to positions in a chart representing the 22 Major Arcana in continental numbering (Justice is 8, Strength is 11, The Fool is 22). A calendar date and a specified rule produce reproducible arithmetic; the meaning assigned to each card is a cultural interpretation. All readings are symbolic prompts for personal reflection only — not diagnoses, predictions, clinical assessments, financial guidance, or scientific measurements of relationship success. The chart tools and sample readings are free with no account required; optional one-time digital reports cost $9.99 Personal, $19.99 Couples, or $29.99 Family.
 
@@ -58,6 +58,11 @@ Source: https://arcanapair.com/destiny-matrix-money-line-calculator/
 
 Under Rule v1.1, after deriving the outer vertices A, B, C, D and Core Center E, compute C2 = R(C + E) (Entry Gate), D2 = R(D + E), the central hinge M = R(D2 + C2) (Blockage and Flow Hinge linking relationships and money habits), and K = R(M + C2) (Wealth Amplifier). The full chart lists the triad in chart order as M-K-C2. The calculator also compares Core Center E against Wealth Amplifier K to highlight temperament friction ("In the Minus" to "In the Plus"), offers a 1-click Privacy Mask to hide the birth date on screen, and copies a zero-PII triad summary. Readings are cultural reflection prompts only — never financial advice or income predictions.
 
+### How is the Destiny Matrix Love Line calculated?
+Source: https://arcanapair.com/destiny-matrix-love-line-calculator/
+
+From a single birth date under Rule v1.1, the personal Love Line triad is D2-L-M: Entry Gate D2 = R(D + E), Central Relationship-Money Hinge M = R(D2 + C2), and Partner Dynamic L = R(D2 + M). It describes personal relationship habits and communication patterns from one date, distinct from the two-person merged Couples Compatibility Matrix at https://arcanapair.com/compatibility. All calculations stay local in the browser with an optional on-screen Privacy Mask and are for personal reflection only.
+
 ### What if I already have three Karmic Tail numbers?
 Source: https://arcanapair.com/karmic-tail
 
@@ -88,6 +93,11 @@ The parent-facing reading is a conversation aid covering temperament, talent tri
 Source: https://arcanapair.com/matrix-destiny-alternative/
 
 ArcanaPair offers a transparent, zero-signup, browser-local alternative to Matrix-Destiny.com: every Rule v1.1 arithmetic step across all 39 nodes and merged outer corners is visible for hand verification, all 26 solo Karmic Tails and couples compatibility charts are free without creating an account, raw birth dates stay inside the browser, and optional written folios are one-time purchases ($9.99 Personal / $19.99 Couples / $29.99 Family) with a 7-day refund policy.
+
+### ArcanaPair vs TheMatrixOfDestiny
+Source: https://arcanapair.com/vs-thematrixofdestiny/
+
+Audits why Destiny Matrix calculators can show different numbers (DD/MM date-order swaps, ancestral inner-line anchoring to S = R(F + G + H + I) versus core center E, single-pass versus pairwise reduction, and 2027 Personal Year reduction order), alongside browser-local privacy and transparent one-time folio pricing ($9.99 Personal / $19.99 Couples / $29.99 Family) with no recurring subscription.
 
 ### Is this an astrological chart? (ArcanaPair vs Co-Star)
 Source: https://arcanapair.com/vs-costar/
@@ -190,9 +200,15 @@ Chart calculations run in the browser. ArcanaPair does not store raw birth dates
 
 An invitation can carry four derived values, an optional display name and expiry information in the link fragment. Anyone with the link may see the shared information. A fragment is not encryption. Obtain consent before sharing; use the public sample rather than a private link in published material.
 
-## Localized homepages
+## Localized homepages and Wave 1 calculators
 Español — https://arcanapair.com/es/
+Español — Compatibilidad de pareja: https://arcanapair.com/es/compatibilidad/
+Español — Cola Kármica: https://arcanapair.com/es/cola-karmica/
+Español — Línea del Dinero: https://arcanapair.com/es/linea-del-dinero/
 Deutsch — https://arcanapair.com/de/
 Français — https://arcanapair.com/fr/
 日本語 — https://arcanapair.com/ja/
-Português — https://arcanapair.com/pt/
+Português (Brasil) — https://arcanapair.com/pt/
+Português (Brasil) — Compatibilidade de casal: https://arcanapair.com/pt/compatibilidade/
+Português (Brasil) — Cauda Cármica: https://arcanapair.com/pt/cauda-carmica/
+Português (Brasil) — Linha do Dinheiro: https://arcanapair.com/pt/linha-do-dinheiro/
