@@ -20,13 +20,16 @@ import {
 import { couplesFaq, helpArticles } from '../data/faq';
 import { HOME_GOLDEN_FAQ } from '../data/homeGoldenCopy';
 import { landingMeta, landings } from '../i18n/landings';
+import { COMMERCIAL_PAGE_SPECS } from '../i18n/commercialPages';
 import {
   FOUR_PILLARS_PATH,
   homeLanguage,
   homePaths,
+  localizedSubpageClusters,
   parseKarmicTailGuideCode,
+  resolveLocalizedSubpage,
   resolveRoute,
-  type HomeLanguage,
+  type LocalizedSubpageKind,
 } from './routes';
 import { MONEY_LINE_FAQ, MONEY_LINE_PATH } from './moneyLine';
 import { LOVE_LINE_FAQ, LOVE_LINE_PATH } from './loveLine';
@@ -109,12 +112,54 @@ export interface RouteSeoMeta {
   jsonLd: Record<string, unknown>[];
 }
 
-const homeAlternates = Object.entries({ ...homePaths, 'x-default': homePaths.en })
-  .map(([lang, path]) => ({ lang, href: SITE_ORIGIN + path }));
+export type HtmlLang = 'en' | 'es' | 'de' | 'fr' | 'ja' | 'pt-BR';
+export type OgLocale = 'en_US' | 'es_419' | 'de_DE' | 'fr_FR' | 'ja_JP' | 'pt_BR';
+
+export interface RouteAlternate {
+  lang: string;
+  href: string;
+}
+
+const homeAlternates: RouteAlternate[] = [
+  { lang: 'en', href: `${SITE_ORIGIN}${homePaths.en}` },
+  { lang: 'es', href: `${SITE_ORIGIN}${homePaths.es}` },
+  { lang: 'de', href: `${SITE_ORIGIN}${homePaths.de}` },
+  { lang: 'fr', href: `${SITE_ORIGIN}${homePaths.fr}` },
+  { lang: 'ja', href: `${SITE_ORIGIN}${homePaths.ja}` },
+  { lang: 'pt-BR', href: `${SITE_ORIGIN}${homePaths.pt}` },
+  { lang: 'pt', href: `${SITE_ORIGIN}${homePaths.pt}` },
+  { lang: 'x-default', href: `${SITE_ORIGIN}${homePaths.en}` },
+];
+
+function buildSubpageAlternates(kind: LocalizedSubpageKind): RouteAlternate[] {
+  const cluster = localizedSubpageClusters[kind];
+  return [
+    { lang: 'en', href: `${SITE_ORIGIN}${cluster.en}` },
+    { lang: 'es', href: `${SITE_ORIGIN}${cluster.es}` },
+    { lang: 'pt-BR', href: `${SITE_ORIGIN}${cluster.pt}` },
+    { lang: 'pt', href: `${SITE_ORIGIN}${cluster.pt}` },
+    { lang: 'x-default', href: `${SITE_ORIGIN}${cluster.en}` },
+  ];
+}
+
+const SUBPAGE_ALTERNATES: Record<LocalizedSubpageKind, RouteAlternate[]> = {
+  compatibility: buildSubpageAlternates('compatibility'),
+  'karmic-tail': buildSubpageAlternates('karmic-tail'),
+  'money-line': buildSubpageAlternates('money-line'),
+};
+
+function englishSubpageAlternates(path: string): RouteAlternate[] {
+  if (path === '/compatibility') return SUBPAGE_ALTERNATES.compatibility;
+  if (path === '/karmic-tail') return SUBPAGE_ALTERNATES['karmic-tail'];
+  if (path === MONEY_LINE_PATH) return SUBPAGE_ALTERNATES['money-line'];
+  return [];
+}
 
 export interface PageSeo extends RouteSeoMeta {
-  lang: HomeLanguage;
-  alternates: typeof homeAlternates;
+  lang: HtmlLang;
+  ogLocale: OgLocale;
+  ogLocaleAlternates?: readonly string[];
+  alternates: RouteAlternate[];
 }
 
 function buildBreadcrumbs(items: ReadonlyArray<{ name: string; path: string }>): Record<string, unknown> {
@@ -171,31 +216,110 @@ function buildWebAppSchema(params: {
 export function getRouteSeo(pathname: string): PageSeo {
   const path = resolveRoute(pathname);
   if (!path) throw new Error('No SEO entry for unregistered route');
-  const lang = homeLanguage(path);
-  if (lang === 'es' || lang === 'de') {
-    const { title, description, faq } = landings[lang];
-    const canonical = SITE_ORIGIN + path;
+
+  const subpage = resolveLocalizedSubpage(path);
+  if (subpage) {
+    const spec = COMMERCIAL_PAGE_SPECS[subpage.path];
+    const canonical = `${SITE_ORIGIN}${spec.path}`;
+    const htmlLang: HtmlLang = spec.lang === 'pt' ? 'pt-BR' : 'es';
+    const ogLocale: OgLocale = spec.lang === 'pt' ? 'pt_BR' : 'es_419';
+    const homeHref = homePaths[spec.lang];
+    const appType = spec.kind === 'karmic-tail' ? 'SoftwareApplication' : 'WebApplication';
     return {
-      path, lang, title, description, canonical, alternates: homeAlternates,
-      ogTitle: title, ogDescription: description, ogImage: DEFAULT_OG_IMAGE,
+      path: spec.path,
+      lang: htmlLang,
+      ogLocale,
+      ...(spec.lang === 'es' ? { ogLocaleAlternates: ['es_ES'] } : {}),
+      title: spec.seoTitle,
+      description: spec.seoDescription,
+      canonical,
+      alternates: SUBPAGE_ALTERNATES[spec.kind],
+      ogTitle: spec.seoTitle,
+      ogDescription: spec.seoDescription,
+      ogImage: DEFAULT_OG_IMAGE,
       jsonLd: [
-        { '@context': 'https://schema.org', '@type': 'WebPage', inLanguage: lang, name: title, description, url: canonical },
-        { ...buildFaqSchema(faq), inLanguage: lang },
+        {
+          ...buildWebAppSchema({
+            type: appType,
+            name: spec.appName,
+            url: canonical,
+            description: spec.seoDescription,
+            featureList: [...spec.featureList],
+          }),
+          inLanguage: htmlLang,
+        },
+        { ...buildFaqSchema(spec.faqs), inLanguage: htmlLang },
+        buildBreadcrumbs([
+          { name: SITE_NAME, path: homeHref },
+          { name: spec.breadcrumbName, path: spec.path },
+        ]),
       ],
     };
   }
-  if (lang === 'fr' || lang === 'ja' || lang === 'pt') {
+
+  const lang = homeLanguage(path);
+  if (lang === 'es' || lang === 'pt' || lang === 'de') {
+    const { title, description, faq } = landings[lang];
+    const canonical = SITE_ORIGIN + path;
+    const htmlLang: HtmlLang = lang === 'pt' ? 'pt-BR' : lang;
+    const ogLocale: OgLocale =
+      lang === 'es' ? 'es_419' : lang === 'pt' ? 'pt_BR' : 'de_DE';
+    return {
+      path,
+      lang: htmlLang,
+      ogLocale,
+      ...(lang === 'es' ? { ogLocaleAlternates: ['es_ES'] } : {}),
+      title,
+      description,
+      canonical,
+      alternates: homeAlternates,
+      ogTitle: title,
+      ogDescription: description,
+      ogImage: DEFAULT_OG_IMAGE,
+      jsonLd: [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'WebPage',
+          inLanguage: htmlLang,
+          name: title,
+          description,
+          url: canonical,
+        },
+        { ...buildFaqSchema(faq), inLanguage: htmlLang },
+      ],
+    };
+  }
+  if (lang === 'fr' || lang === 'ja') {
     const { title, description } = landingMeta[lang];
     const canonical = SITE_ORIGIN + path;
+    const ogLocale: OgLocale = lang === 'fr' ? 'fr_FR' : 'ja_JP';
     return {
-      path, lang, title, description, canonical, alternates: homeAlternates,
-      ogTitle: title, ogDescription: description, ogImage: DEFAULT_OG_IMAGE,
+      path,
+      lang,
+      ogLocale,
+      title,
+      description,
+      canonical,
+      alternates: homeAlternates,
+      ogTitle: title,
+      ogDescription: description,
+      ogImage: DEFAULT_OG_IMAGE,
       jsonLd: [{
-        '@context': 'https://schema.org', '@type': 'WebPage', inLanguage: lang, name: title, description, url: canonical,
+        '@context': 'https://schema.org',
+        '@type': 'WebPage',
+        inLanguage: lang,
+        name: title,
+        description,
+        url: canonical,
       }],
     };
   }
-  return { ...englishSeo(path), lang: 'en', alternates: lang ? homeAlternates : [] };
+  return {
+    ...englishSeo(path),
+    lang: 'en',
+    ogLocale: 'en_US',
+    alternates: lang ? homeAlternates : englishSubpageAlternates(path),
+  };
 }
 
 function englishSeo(path: string): RouteSeoMeta {
@@ -868,6 +992,15 @@ export function applyRouteSeo(pathname: string): PageSeo {
 
   upsertMetaTag('property', 'og:site_name', SITE_NAME);
   upsertMetaTag('property', 'og:type', meta.ogType ?? 'website');
+  upsertMetaTag('property', 'og:locale', meta.ogLocale);
+  const existingAltLocale = document.head.querySelector<HTMLMetaElement>(
+    'meta[property="og:locale:alternate"]',
+  );
+  if (meta.ogLocaleAlternates?.[0]) {
+    upsertMetaTag('property', 'og:locale:alternate', meta.ogLocaleAlternates[0]);
+  } else {
+    existingAltLocale?.remove();
+  }
   upsertMetaTag('property', 'og:title', meta.ogTitle);
   upsertMetaTag('property', 'og:description', meta.ogDescription);
   upsertMetaTag('property', 'og:url', meta.canonical);

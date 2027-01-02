@@ -14,6 +14,9 @@ const local = `http://127.0.0.1:${port}`;
 const primaryTypes = new Map([
   ['/', 'WebApplication'], ['/es/', 'WebPage'], ['/de/', 'WebPage'],
   ['/fr/', 'WebPage'], ['/ja/', 'WebPage'], ['/pt/', 'WebPage'],
+  ['/es/compatibilidad/', 'WebApplication'], ['/pt/compatibilidade/', 'WebApplication'],
+  ['/es/cola-karmica/', 'SoftwareApplication'], ['/pt/cauda-carmica/', 'SoftwareApplication'],
+  ['/es/linea-del-dinero/', 'WebApplication'], ['/pt/linha-do-dinheiro/', 'WebApplication'],
   ['/2027-forecast/', 'SoftwareApplication'], ['/compatibility', 'WebApplication'],
   ['/vs-costar/', 'Article'], ['/destiny-matrix-vs-four-pillars/', 'Article'],
   ['/matrix-destiny-alternative/', 'Article'],
@@ -123,6 +126,20 @@ function checkPage(path, doc) {
   descriptions.add(description);
   assert.equal(one(doc, 'head meta[property="og:url"]').content, canonical);
   assert.equal(one(doc, 'head meta[property="og:type"]').content, primaryTypes.get(path) === 'Article' ? 'article' : 'website');
+  const expectedLang = path.startsWith('/es/') ? 'es'
+    : path.startsWith('/pt/') ? 'pt-BR'
+    : path === '/de/' ? 'de'
+    : path === '/fr/' ? 'fr'
+    : path === '/ja/' ? 'ja'
+    : 'en';
+  const expectedOgLocale = path.startsWith('/es/') ? 'es_419'
+    : path.startsWith('/pt/') ? 'pt_BR'
+    : path === '/de/' ? 'de_DE'
+    : path === '/fr/' ? 'fr_FR'
+    : path === '/ja/' ? 'ja_JP'
+    : 'en_US';
+  assert.equal(doc.documentElement.getAttribute('lang'), expectedLang, `${path}: wrong html[lang]`);
+  assert.equal(one(doc, 'head meta[property="og:locale"]').content, expectedOgLocale, `${path}: wrong og:locale`);
   for (const field of ['title', 'description', 'image']) {
     assert.ok(one(doc, `head meta[property="og:${field}"]`).content.trim(), `Missing og:${field}`);
     assert.ok(one(doc, `head meta[name="twitter:${field}"]`).content.trim(), `Missing twitter:${field}`);
@@ -324,6 +341,12 @@ for (const [fromPath, toPath] of [
   ['/vs-thematrixofdestiny', '/vs-thematrixofdestiny/'],
   ['/destiny-matrix-love-line-calculator', '/destiny-matrix-love-line-calculator/'],
   ['/karmic-tail/9-9-18', '/karmic-tail/9-9-18/'],
+  ['/es/compatibilidad', '/es/compatibilidad/'],
+  ['/pt/compatibilidade', '/pt/compatibilidade/'],
+  ['/es/cola-karmica', '/es/cola-karmica/'],
+  ['/pt/cauda-carmica', '/pt/cauda-carmica/'],
+  ['/es/linea-del-dinero', '/es/linea-del-dinero/'],
+  ['/pt/linha-do-dinheiro', '/pt/linha-do-dinheiro/'],
 ]) {
   const dirRedirect = await fetchLocal(fromPath, 308, 'text/html');
   assert.equal(dirRedirect.headers.get('location'), toPath, `Wrong redirect for ${fromPath}`);

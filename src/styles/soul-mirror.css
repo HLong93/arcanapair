@@ -69,8 +69,21 @@
   background: rgba(12, 28, 23, 0.78);
   color: var(--emerald-glow);
   font-size: 0.8rem;
-  white-space: nowrap;
+  line-height: 1.35;
+  white-space: normal;
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: break-word;
+}
+
+.ap-soul-mirror-badge svg {
   flex-shrink: 0;
+}
+
+.ap-soul-mirror-badge > span {
+  min-width: 0;
 }
 
 /* Asymmetric Editorial Desk Spread: Warm Letterpress Folio Left, Obsidian Control Rail Right */
@@ -747,6 +760,10 @@
 @media (max-width: 640px) {
   .ap-soul-mirror {
     padding: 1.1rem;
+  }
+
+  .ap-soul-mirror-badge {
+    border-radius: 14px;
   }
 
   .ap-mirror-folio-frame::after {

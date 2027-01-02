@@ -4,12 +4,14 @@ import {
   capTeaserWords,
   composeDeterministicAnySoulMirrorDossier,
   hasBannedAiCliche,
+  hasEnglishLeakage,
   isPersonalSoulMirrorInput,
   sanitizeAnySoulMirrorRequest,
   stripMiddleDots,
   stripSoulMirrorPii,
   type AnySoulMirrorInput,
   type SoulMirrorDossier,
+  type SoulMirrorLocale,
   type SoulMirrorMode,
   type SoulMirrorTier,
 } from '../../edge/lib/soulMirrorEngine';
@@ -95,6 +97,26 @@ const OUTPUT_REDLINE_PATTERNS = [
   /\bdiagnose\b/i,
   /trauma\s+therapy/i,
   /body\s+karma/i,
+];
+
+const OUTPUT_REDLINE_PATTERNS_ES = [
+  /divorcio\s+garantizado/i,
+  /te\s+ser[aá]\s+infiel/i,
+  /te\s+har[aá]s\s+rico/i,
+  /predecir\s+tu\s+futuro/i,
+  /asesor[ií]a\s+financiera/i,
+  /diagn[oó]stico\s+m[eé]dico/i,
+  /cura\s+definitiva/i,
+];
+
+const OUTPUT_REDLINE_PATTERNS_PT_BR = [
+  /div[oó]rcio\s+garantido/i,
+  /vai\s+te\s+trair/i,
+  /ficar\s+rico\s+garantido/i,
+  /prever\s+seu\s+futuro/i,
+  /consultoria\s+financeira/i,
+  /diagn[oó]stico\s+m[eé]dico/i,
+  /cura\s+garantida/i,
 ];
 
 // Bounded isolate-local rate limiter; visitor IPs are never stored persistently.
@@ -318,7 +340,12 @@ type ProseInspection =
   | { status: 'too_short' }
   | { status: 'rejected' };
 
-function inspectProse(value: unknown, minLen: number, maxLen: number): ProseInspection {
+function inspectProse(
+  value: unknown,
+  minLen: number,
+  maxLen: number,
+  locale: SoulMirrorLocale = 'en',
+): ProseInspection {
   const coerced = coerceProseText(value);
   if (!coerced) return { status: 'missing' };
   const cleaned = stripMiddleDots(coerced)
@@ -327,9 +354,19 @@ function inspectProse(value: unknown, minLen: number, maxLen: number): ProseInsp
     .trim();
   if (!cleaned) return { status: 'missing' };
   if (DATE_LEAK_RE.test(cleaned)) return { status: 'rejected' };
-  if (hasBannedAiCliche(cleaned)) return { status: 'rejected' };
+  if (hasBannedAiCliche(cleaned, locale)) return { status: 'rejected' };
+  if (hasEnglishLeakage(cleaned, locale)) return { status: 'rejected' };
   for (const re of OUTPUT_REDLINE_PATTERNS) {
     if (re.test(cleaned)) return { status: 'rejected' };
+  }
+  if (locale === 'es') {
+    for (const re of OUTPUT_REDLINE_PATTERNS_ES) {
+      if (re.test(cleaned)) return { status: 'rejected' };
+    }
+  } else if (locale === 'pt-BR') {
+    for (const re of OUTPUT_REDLINE_PATTERNS_PT_BR) {
+      if (re.test(cleaned)) return { status: 'rejected' };
+    }
   }
   if (cleaned.length < minLen) return { status: 'too_short' };
   return { status: 'ok', value: cleaned.slice(0, maxLen) };
@@ -644,13 +681,14 @@ export function mergeValidatedLlmDossier(
   if (!root) return null;
 
   const isPersonal = fallback.meta.mode === 'personal';
+  const locale = fallback.meta.locale;
   const expectedCount = isPersonal ? 4 : 5;
   const gatedFromIndex = isPersonal ? 2 : 3;
-  const headlineCheck = inspectProse(root.headline, 8, 120);
-  const subheadCheck = inspectProse(root.subhead, 12, 220);
-  const mirrorCheck = inspectProse(root.emotionalMirror, 100, 1800);
-  const questionCheck = inspectProse(root.unspokenQuestion, 15, 320);
-  const closingCheck = inspectProse(root.closingNote, 15, 320);
+  const headlineCheck = inspectProse(root.headline, 8, 120, locale);
+  const subheadCheck = inspectProse(root.subhead, 12, 220, locale);
+  const mirrorCheck = inspectProse(root.emotionalMirror, 100, 1800, locale);
+  const questionCheck = inspectProse(root.unspokenQuestion, 15, 320, locale);
+  const closingCheck = inspectProse(root.closingNote, 15, 320, locale);
 
   if (
     headlineCheck.status === 'rejected' ||
@@ -694,11 +732,11 @@ export function mergeValidatedLlmDossier(
       continue;
     }
 
-    const titleCheck = inspectProse(rawChapter.title, 4, 120);
-    const subtitleCheck = inspectProse(rawChapter.subtitle, 6, 180);
-    const bodyCheck = inspectProse(rawChapter.body, 80, 2200);
-    const promptCheck = inspectProse(rawChapter.dinnerPrompt, 12, 340);
-    const teaserCheck = inspectProse(rawChapter.teaser, 35, 520);
+    const titleCheck = inspectProse(rawChapter.title, 4, 120, locale);
+    const subtitleCheck = inspectProse(rawChapter.subtitle, 6, 180, locale);
+    const bodyCheck = inspectProse(rawChapter.body, 80, 2200, locale);
+    const promptCheck = inspectProse(rawChapter.dinnerPrompt, 12, 340, locale);
+    const teaserCheck = inspectProse(rawChapter.teaser, 35, 520, locale);
 
     if (
       titleCheck.status === 'rejected' ||
@@ -719,7 +757,8 @@ export function mergeValidatedLlmDossier(
     const body = !isLockedChapter && bodyCheck.status === 'ok' ? bodyCheck.value : base.body;
     const dinnerPrompt =
       !isLockedChapter && promptCheck.status === 'ok' ? promptCheck.value : base.dinnerPrompt;
-    const maxTeaserWords = tier === 'free-preview' && isLockedChapter ? 30 : 45;
+    const maxTeaserWords =
+      tier === 'free-preview' && isLockedChapter ? (locale === 'en' ? 30 : 42) : 45;
     const teaser =
       teaserCheck.status === 'ok' ? capTeaserWords(teaserCheck.value, maxTeaserWords) : base.teaser;
 
@@ -735,8 +774,8 @@ export function mergeValidatedLlmDossier(
         partnerBVoice: undefined,
       });
     } else {
-      const voiceACheck = inspectProse(rawChapter.partnerAVoice, 10, 360);
-      const voiceBCheck = inspectProse(rawChapter.partnerBVoice, 10, 360);
+      const voiceACheck = inspectProse(rawChapter.partnerAVoice, 10, 360, locale);
+      const voiceBCheck = inspectProse(rawChapter.partnerBVoice, 10, 360, locale);
       if (voiceACheck.status === 'rejected' || voiceBCheck.status === 'rejected') {
         return null;
       }
@@ -921,12 +960,13 @@ export async function onRequestPost({ request, env }: SoulMirrorContext): Promis
   return Response.json(
     {
       ok: true,
+      locale: dossier.meta.locale,
       ...(llmResult ? { fallbackModelUsed: llmResult.fallbackModelUsed } : {}),
       dossier,
       privacy: {
         rawBirthDatesUsed: false,
         namesUsed: false,
-        inputs: ['mode', 'derivedArcana', 'tailKeys', 'lens', 'targetYear'],
+        inputs: ['mode', 'locale', 'derivedArcana', 'tailKeys', 'lens', 'targetYear'],
       },
     },
     { status: 200, headers: NO_STORE_HEADERS },

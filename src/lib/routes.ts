@@ -1,4 +1,5 @@
-// Only the six home pages are translations. Never infer translated deep links.
+// Home pages cover 6 languages; Wave 1 commercial subpages cover en, es, and pt-BR (/pt/.../).
+// Never infer translated deep links outside these explicitly registered static routes.
 export const FORECAST_PATH = '/2027-forecast/';
 export const FOUR_PILLARS_PATH = '/destiny-matrix-vs-four-pillars/' as const;
 export const LOVE_LINE_PATH = '/destiny-matrix-love-line-calculator/' as const;
@@ -23,8 +24,71 @@ export const homePaths = {
   en: '/', es: '/es/', de: '/de/', fr: '/fr/', ja: '/ja/', pt: '/pt/',
 } as const;
 export type HomeLanguage = keyof typeof homePaths;
-export type LocalLanguage = 'es' | 'de';
+export type LocalLanguage = 'es' | 'pt' | 'de';
+export type Wave1RouteLang = 'es' | 'pt';
 export type HomePath = typeof homePaths[HomeLanguage];
+
+export type LocalizedSubpageKind = 'compatibility' | 'karmic-tail' | 'money-line';
+
+export const localizedSubpageClusters = {
+  compatibility: {
+    en: '/compatibility',
+    es: '/es/compatibilidad/',
+    pt: '/pt/compatibilidade/',
+  },
+  'karmic-tail': {
+    en: '/karmic-tail',
+    es: '/es/cola-karmica/',
+    pt: '/pt/cauda-carmica/',
+  },
+  'money-line': {
+    en: '/destiny-matrix-money-line-calculator/',
+    es: '/es/linea-del-dinero/',
+    pt: '/pt/linha-do-dinheiro/',
+  },
+} as const;
+
+export type LocalizedSubpagePath =
+  | '/es/compatibilidad/'
+  | '/pt/compatibilidade/'
+  | '/es/cola-karmica/'
+  | '/pt/cauda-carmica/'
+  | '/es/linea-del-dinero/'
+  | '/pt/linha-do-dinheiro/';
+
+export const LOCALIZED_SUBPAGE_PATHS: readonly LocalizedSubpagePath[] = [
+  '/es/compatibilidad/',
+  '/pt/compatibilidade/',
+  '/es/cola-karmica/',
+  '/pt/cauda-carmica/',
+  '/es/linea-del-dinero/',
+  '/pt/linha-do-dinheiro/',
+] as const;
+
+export interface ResolvedLocalizedSubpage {
+  kind: LocalizedSubpageKind;
+  lang: Wave1RouteLang;
+  locale: 'es' | 'pt-BR';
+  path: LocalizedSubpagePath;
+  enPath: '/compatibility' | '/karmic-tail' | '/destiny-matrix-money-line-calculator/';
+}
+
+export function resolveLocalizedSubpage(pathname: string): ResolvedLocalizedSubpage | null {
+  const path = pathname.split(/[?#]/, 1)[0];
+  if (path.includes('//')) return null;
+  const clean = path.replace(/\/$/, '');
+  const dir = `${clean}/`;
+  for (const kind of Object.keys(localizedSubpageClusters) as LocalizedSubpageKind[]) {
+    const cluster = localizedSubpageClusters[kind];
+    if (dir === cluster.es) {
+      return { kind, lang: 'es', locale: 'es', path: cluster.es, enPath: cluster.en };
+    }
+    if (dir === cluster.pt) {
+      return { kind, lang: 'pt', locale: 'pt-BR', path: cluster.pt, enPath: cluster.en };
+    }
+  }
+  return null;
+}
 
 export const landingLanguages = [
   { code: 'en', path: '/', label: 'English', menu: 'Languages', close: 'Hide languages' },
@@ -32,15 +96,15 @@ export const landingLanguages = [
   { code: 'de', path: '/de/', label: 'Deutsch', menu: 'Sprachen', close: 'Sprachen ausblenden' },
   { code: 'fr', path: '/fr/', label: 'Français', menu: 'Langues', close: 'Masquer les langues' },
   { code: 'ja', path: '/ja/', label: '日本語', menu: '言語を選ぶ', close: '言語選択を閉じる' },
-  { code: 'pt', path: '/pt/', label: 'Português', menu: 'Idiomas', close: 'Ocultar idiomas' },
+  { code: 'pt', path: '/pt/', label: 'Português (BR)', menu: 'Idiomas', close: 'Ocultar idiomas' },
 ] as const;
 
 export type LandingLanguage = typeof landingLanguages[number];
-export type LocalizedLanguage = Extract<LandingLanguage, { code: 'fr' | 'ja' | 'pt' }>;
+export type LocalizedLanguage = Extract<LandingLanguage, { code: 'fr' | 'ja' }>;
 
 export function localizedLanguage(path: string): LocalizedLanguage | undefined {
   return landingLanguages.find((lang): lang is LocalizedLanguage =>
-    (lang.code === 'fr' || lang.code === 'ja' || lang.code === 'pt') &&
+    (lang.code === 'fr' || lang.code === 'ja') &&
     (path === lang.path || path + '/' === lang.path)
   );
 }
@@ -58,7 +122,7 @@ const englishPages = [
   '/sample-report', '/methodology', '/legal',
 ] as const;
 export type StaticAppRoute = typeof englishPages[number];
-export type AppRoute = StaticAppRoute | HomePath | `/arcana/${number}`;
+export type AppRoute = StaticAppRoute | HomePath | LocalizedSubpagePath | `/arcana/${number}`;
 
 export function homeLanguage(path: string): HomeLanguage | undefined {
   return (Object.keys(homePaths) as HomeLanguage[]).find(lang => homePaths[lang] === path);
@@ -75,6 +139,8 @@ export function resolveRoute(pathname: string): AppRoute | null {
   const path = pathname.split(/[?#]/, 1)[0];
   if ((Object.values(homePaths) as readonly string[]).includes(path)) return path as HomePath;
   if (path.includes('//')) return null;
+  const subpage = resolveLocalizedSubpage(path);
+  if (subpage) return subpage.path;
   const clean = path.replace(/\/$/, '');
   const dir = `${clean}/`;
   const page = englishPages.find(candidate => candidate === clean || candidate === dir);

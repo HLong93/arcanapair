@@ -19,6 +19,7 @@ import {
   homeLanguage,
   localizedLanguage,
   parseKarmicTailGuideCode,
+  resolveLocalizedSubpage,
   resolveRoute,
 } from './lib/routes';
 import { LocaleHint } from './components/LanguageLinks';
@@ -40,6 +41,9 @@ const LocalizedHome = lazy(() =>
 );
 const LocalizedLanding = lazy(() =>
   import('./pages/LocalizedLanding').then((m) => ({ default: m.LocalizedLanding }))
+);
+const LocalizedCommercialPage = lazy(() =>
+  import('./pages/LocalizedCommercialPage').then((m) => ({ default: m.LocalizedCommercialPage }))
 );
 const ForecastPage = lazy(() => import('./pages/ForecastPage'));
 const HelpPage = lazy(() => import('./pages/HelpPage').then(m => ({ default: m.HelpPage })));
@@ -174,10 +178,18 @@ export default function App({ initialPath = '/' }: { initialPath?: string }) {
   // Direct misses are served by Pages' 404.html, never by the calculator.
   if (!route) return <main><h1>Page not found</h1><a href="/">ArcanaPair</a></main>;
   const lang = homeLanguage(route);
-  if (lang === 'es' || lang === 'de') {
+  if (lang === 'es' || lang === 'pt' || lang === 'de') {
     return (
       <RouteContent>
         <LocalizedHome lang={lang} />
+      </RouteContent>
+    );
+  }
+  const subpage = resolveLocalizedSubpage(route);
+  if (subpage) {
+    return (
+      <RouteContent>
+        <LocalizedCommercialPage path={subpage.path} />
       </RouteContent>
     );
   }

@@ -59,10 +59,16 @@
 - [Help Center](https://arcanapair.com/help/): Find instructions for partner invitations, printing, saved charts and refunds.
 - [Policies](https://arcanapair.com/legal): Chart arithmetic runs locally without sending raw birth dates to a server. It requires no name, email or account. Saved charts remain in browser storage until removed. Optional email summaries, sign-in and purchases use online services. Keep birth dates, invitation links and personal reports private.
 
-## Localized introductions
+## Localized introductions and Wave 1 calculators
 
-- [Español](https://arcanapair.com/es/)
+- [Español — Matriz del Destino](https://arcanapair.com/es/)
+- [Español — Compatibilidad de pareja](https://arcanapair.com/es/compatibilidad/): Local couples matrix calculator and Spanish Soul-Mirror reading.
+- [Español — Cola Kármica](https://arcanapair.com/es/cola-karmica/): Local D2-D1-D calculator and 3-number lookup (18-9-9, 9-9-18, 18-6-6).
+- [Español — Línea del Dinero](https://arcanapair.com/es/linea-del-dinero/): Local Money Line (C2, M, K) calculator with open Rule v1.1 steps.
 - [Deutsch](https://arcanapair.com/de/)
 - [Français](https://arcanapair.com/fr/)
 - [日本語](https://arcanapair.com/ja/)
-- [Português](https://arcanapair.com/pt/)
+- [Português (Brasil) — Matriz do Destino](https://arcanapair.com/pt/)
+- [Português (Brasil) — Compatibilidade de casal](https://arcanapair.com/pt/compatibilidade/): Local couples matrix calculator and Brazilian Portuguese Soul-Mirror reading.
+- [Português (Brasil) — Cauda Cármica](https://arcanapair.com/pt/cauda-carmica/): Local D2-D1-D calculator and 3-number lookup (18-9-9, 9-9-18, 18-6-6).
+- [Português (Brasil) — Linha do Dinheiro](https://arcanapair.com/pt/linha-do-dinheiro/): Local Money Line (C2, M, K) calculator with open Rule v1.1 steps.

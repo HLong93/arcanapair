@@ -632,8 +632,11 @@ describe('Dynamic SEO & JSON-LD Route Manager (src/lib/seo.ts)', () => {
     vi.stubGlobal('document', fakeDocument);
     try {
       applyRouteSeo('/karmic-tail');
-      const countAfterFirst = elements.length;
+      const baseMetaCount = elements.filter((el) => !el.attrs.hreflang).length;
       expect(fakeDocument.title).toContain('Karmic Tail');
+      expect(elements.filter((el) => el.attrs.hreflang).map((el) => el.attrs.hreflang)).toEqual([
+        'en', 'es', 'pt-BR', 'pt', 'x-default',
+      ]);
       const script1 = elements.find((e) => e.id === 'ap-route-jsonld');
       expect(script1).toBeDefined();
       const parsed1 = JSON.parse(script1!.textContent) as Record<string, unknown>[];
@@ -641,13 +644,15 @@ describe('Dynamic SEO & JSON-LD Route Manager (src/lib/seo.ts)', () => {
 
       for (const lang of ['es', 'de', 'fr', 'ja', 'pt', 'en']) {
         applyRouteSeo(lang === 'en' ? '/' : `/${lang}/`);
-        expect(fakeDocument.documentElement.lang).toBe(lang);
-        expect(fakeDocument.head.querySelectorAll().map(el => el.attrs.hreflang)).toEqual(['en', 'es', 'de', 'fr', 'ja', 'pt', 'x-default']);
+        expect(fakeDocument.documentElement.lang).toBe(lang === 'pt' ? 'pt-BR' : lang);
+        expect(fakeDocument.head.querySelectorAll().map(el => el.attrs.hreflang)).toEqual([
+          'en', 'es', 'de', 'fr', 'ja', 'pt-BR', 'pt', 'x-default',
+        ]);
       }
       applyRouteSeo('/arcana/8');
       expect(fakeDocument.documentElement.lang).toBe('en');
       expect(fakeDocument.head.querySelectorAll()).toHaveLength(0);
-      expect(elements.length).toBe(countAfterFirst);
+      expect(elements.filter((el) => !el.attrs.hreflang).length).toBe(baseMetaCount);
       expect(fakeDocument.title).toContain('Justice');
       const canonical = elements.find((e) => e.tagName === 'LINK');
       expect(canonical?.attrs.href).toBe(`${SITE_ORIGIN}/arcana/8`);
@@ -656,9 +661,13 @@ describe('Dynamic SEO & JSON-LD Route Manager (src/lib/seo.ts)', () => {
       expect(fakeDocument.documentElement.lang).toBe('ja');
       applyRouteSeo('/');
       expect(fakeDocument.documentElement.lang).toBe('en');
-      expect(elements.filter(el => el.attrs.hreflang)).toHaveLength(7);
+      expect(elements.filter(el => el.attrs.hreflang)).toHaveLength(8);
       applyRouteSeo('/compatibility');
-      expect(elements).toHaveLength(countAfterFirst);
+      expect(elements.filter((el) => !el.attrs.hreflang)).toHaveLength(baseMetaCount);
+      expect(elements.filter(el => el.attrs.hreflang).map(el => el.attrs.hreflang)).toEqual([
+        'en', 'es', 'pt-BR', 'pt', 'x-default',
+      ]);
+      applyRouteSeo('/legal');
       expect(elements.filter(el => el.attrs.hreflang)).toHaveLength(0);
     } finally {
       vi.unstubAllGlobals();

@@ -1,12 +1,41 @@
 import type { ArcanaNumber, MatrixChart } from '../types/matrix';
 import { getArcana } from '../data/arcana';
+import { getLocalizedArcana, describeLocalizedKarmicTail } from '../data/arcanaI18n';
 import { getCompatibilityArchetype } from '../data/compatibility';
 import { describeKarmicTail } from '../data/karmicTails';
 import { computePersonalYear, reduce22 } from './matrix';
+import {
+  SOUL_MIRROR_SYSTEM_PROMPT_ES,
+  SOUL_MIRROR_SYSTEM_PROMPT_PT_BR,
+  composeLocalizedCouplesDossier,
+  composeLocalizedCouplesPreview,
+  composeLocalizedPersonalDossier,
+  composeLocalizedPersonalPreview,
+  getLocalizedLensCopy,
+  getLocalizedLenses,
+  getLockedCliffhangerFallback,
+  type LocalizedLensCopy,
+} from './soulMirrorI18n';
+
+export {
+  SOUL_MIRROR_SYSTEM_PROMPT_ES,
+  SOUL_MIRROR_SYSTEM_PROMPT_PT_BR,
+  getLocalizedLenses,
+  type LocalizedLensCopy,
+};
 
 export type SoulMirrorLens = 'romantic' | 'long_term' | 'new_spark' | 'creative';
 export type SoulMirrorMode = 'couples' | 'personal';
 export type SoulMirrorTier = 'free-preview' | 'unlocked';
+export type SoulMirrorLocale = 'en' | 'es' | 'pt-BR';
+
+export function normalizeSoulMirrorLocale(raw: unknown): SoulMirrorLocale {
+  if (typeof raw !== 'string') return 'en';
+  const normalized = raw.trim().toLowerCase().replace(/_/g, '-');
+  if (/^es(?:-[a-z0-9]+)*$/.test(normalized)) return 'es';
+  if (/^pt(?:-[a-z0-9]+)*$/.test(normalized)) return 'pt-BR';
+  return 'en';
+}
 
 export interface SoulMirrorLensMeta {
   id: SoulMirrorLens;
@@ -118,6 +147,7 @@ export interface SharedArcanaVector {
 
 export interface SoulMirrorInput {
   mode?: 'couples';
+  locale?: SoulMirrorLocale;
   lens: SoulMirrorLens;
   partnerA: PartnerArcanaVector;
   partnerB: PartnerArcanaVector;
@@ -126,6 +156,7 @@ export interface SoulMirrorInput {
 
 export interface SoulMirrorPersonalInput {
   mode: 'personal';
+  locale?: SoulMirrorLocale;
   lens: SoulMirrorLens;
   self: PersonalArcanaVector;
 }
@@ -170,6 +201,7 @@ export interface SoulMirrorDossier {
     engine: 'deterministic-atelier' | 'llm-atelier';
     model: string;
     mode: SoulMirrorMode;
+    locale: SoulMirrorLocale;
     tier: SoulMirrorTier;
     lens: SoulMirrorLens;
     lensLabel: string;
@@ -212,8 +244,62 @@ export const BANNED_AI_CLICHE_PATTERNS: readonly RegExp[] = [
   /\bin\s+today['’]s\s+fast[- ]paced\b/i,
 ] as const;
 
-export function hasBannedAiCliche(text: string): boolean {
-  return BANNED_AI_CLICHE_PATTERNS.some((pattern) => pattern.test(text));
+export const BANNED_AI_CLICHE_PATTERNS_ES: readonly RegExp[] = [
+  /sumergirse\s+en\s+el\s+tapiz/i,
+  /desbloquear\s+el\s+poder/i,
+  /sin\s+fisuras/i,
+  /viaje\s+c[oó]smico\s+transformador/i,
+  /alma\s+gemela\s+garantizada/i,
+  /destino\s+garantizado/i,
+  /\brevolucionar(?:[aá]s?|emos|on)?\b/i,
+  /\bcontrato\s+de\s+almas\b/i,
+  /(?<![\p{L}\p{N}_])(?:comparad|hablad|recorred|vivisteis|elegid|conectad|comprobad|dejad|explorad|contad|enviad|guardad|volved|pod[eé]is|quer[eé]is|ten[eé]is|est[aá]is|prefer[ií]s|compart[ií]s|reconoc[eé]is|vuestro|vuestra|vuestros|vuestras)(?![\p{L}\p{N}_])/iu,
+] as const;
+
+export const BANNED_AI_CLICHE_PATTERNS_PT_BR: readonly RegExp[] = [
+  /mergulhar\s+na\s+tape[cç]aria/i,
+  /desbloquear\s+o\s+poder/i,
+  /perfeitamente\s+integrado/i,
+  /jornada\s+c[oó]smica\s+transformadora/i,
+  /alma\s+g[eê]mea\s+garantida/i,
+  /sucesso\s+garantido/i,
+  /\brevolucionar\b/i,
+  /\bcontrato\s+de\s+almas\b/i,
+  /\btelem[oó]vel\b/i,
+  /\bdescarregar\b/i,
+] as const;
+
+const ENGLISH_TEMPLATE_LEAK_RE =
+  /\b(?:Partner\s+[AB]|Shared\s+Tail|Personal\s+Year|Love\s+Node|Money\s+Node|Hold\s+gently|The\s+Magician|High\s+Priestess|The\s+Empress|The\s+Emperor|The\s+Hierophant|The\s+Lovers|The\s+Chariot|The\s+Hermit|Wheel\s+of\s+Fortune|The\s+Hanged\s+One|The\s+Devil|The\s+Tower|The\s+Star|The\s+Moon|The\s+Sun|The\s+World|The\s+Fool|Karmic\s+Tail|Outer\s+Mask)\b/i;
+
+const ENGLISH_FUNCTION_WORD_RE =
+  /\b(?:the|your|their|with|that|between|however|through|without|before|while|inside|quietly|during|notice|whenever|instead|actually|should|would|could|where|which|those|these|both|partner|shared|chapter|because|together|evening|kitchen|midnight|silence|below|above|always|never)\b/gi;
+
+export function hasBannedAiCliche(
+  text: string,
+  locale: SoulMirrorLocale = 'en',
+): boolean {
+  if (BANNED_AI_CLICHE_PATTERNS.some((pattern) => pattern.test(text))) {
+    return true;
+  }
+  if (locale === 'es') {
+    return BANNED_AI_CLICHE_PATTERNS_ES.some((pattern) => pattern.test(text));
+  }
+  if (locale === 'pt-BR') {
+    return BANNED_AI_CLICHE_PATTERNS_PT_BR.some((pattern) => pattern.test(text));
+  }
+  return false;
+}
+
+export function hasEnglishLeakage(text: string, locale: SoulMirrorLocale): boolean {
+  if (locale === 'en') return false;
+  if (ENGLISH_TEMPLATE_LEAK_RE.test(text)) return true;
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (words.length < 5) return false;
+  const matches = text.match(ENGLISH_FUNCTION_WORD_RE) ?? [];
+  if (matches.length >= 3) return true;
+  if (words.length < 25 && matches.length >= 2) return true;
+  return matches.length / words.length >= 0.08;
 }
 
 export function stripMiddleDots(text: string): string {
@@ -265,6 +351,16 @@ STRICT JSON OUTPUT CONTRACT:
 For mode="couples", return:
 {"headline":"5-8 evocative words","subhead":"1 crisp Arcana framing line","emotionalMirror":"3-4 short sentences (85-115 words) contrasting Partner A Mask A vs Core E, Partner B Mask A vs Core E, Shared Center E (vs directCenterSum if different), and the quiet knot of Shared Karmic Tail","unspokenQuestion":"1 tender, concrete tonight question (<=26 words)","chapters":[{"index":1,"title":"...","subtitle":"...","body":"105-140 words deepening why these two Arcana recognize each other through a concrete shared scene without repeating emotionalMirror","dinnerPrompt":"..."},{"index":2,"title":"...","subtitle":"...","body":"105-140 words on Love Nodes L and lived attachment reflexes under stress","partnerAVoice":"1-2 grounded sentences (<=28 words)","partnerBVoice":"1-2 grounded sentences (<=28 words)","dinnerPrompt":"..."},{"index":3,"title":"...","subtitle":"...","teaser":"20-30 word scene cliffhanger (<=30 words) naming the exact Shared Karmic Tail midnight loop and stopping right before the verbatim two-voice repair openers","body":"(unlocked tier only) 130-165 words on the recurring loop and exact de-escalation sequence","partnerAVoice":"(unlocked tier only) Verbatim adult repair opener in quotes (<=28 words)","partnerBVoice":"(unlocked tier only) Verbatim adult repair opener in quotes (<=28 words)","dinnerPrompt":"(unlocked tier only) ..."},{"index":4,"title":"...","subtitle":"...","teaser":"20-30 word scene cliffhanger (<=30 words) contrasting Money Nodes K and Hinge M on shared bills and invisible household effort before the split rule","body":"(unlocked tier only) 120-160 words on shared money, autonomy, and invisible labor","dinnerPrompt":"(unlocked tier only) ..."},{"index":5,"title":"...","subtitle":"...","teaser":"20-30 word cliffhanger (<=30 words) contrasting Partner A and Partner B Personal Years in targetYear before the ten-minute ritual","body":"(unlocked tier only) 120-160 words on targetYear synced vs offset pacing plus a concrete 10-minute ritual","dinnerPrompt":"(unlocked tier only) ..."}],"closingNote":"1 calm non-predictive reflection sentence"}
 For mode="personal", return the same envelope with 4 chapters (1: Outer Mask vs Private Core, 2: Love & Attachment Reflex [20-30 word teaser, <=30w; omit body/dinnerPrompt when tier="free-preview"], 3: Karmic Tail & Money Channel [20-30 word teaser, <=30w; omit body/dinnerPrompt when tier="free-preview"], 4: targetYear Season & 10-Minute Weekly Reset [20-30 word teaser, <=30w; omit body/dinnerPrompt when tier="free-preview"]), omitting partnerAVoice and partnerBVoice.`;
+
+export const SOUL_MIRROR_SYSTEM_PROMPTS: Record<SoulMirrorLocale, string> = {
+  en: SOUL_MIRROR_SYSTEM_PROMPT,
+  es: SOUL_MIRROR_SYSTEM_PROMPT_ES,
+  'pt-BR': SOUL_MIRROR_SYSTEM_PROMPT_PT_BR,
+};
+
+export function getSoulMirrorSystemPrompt(locale: SoulMirrorLocale = 'en'): string {
+  return SOUL_MIRROR_SYSTEM_PROMPTS[locale] ?? SOUL_MIRROR_SYSTEM_PROMPT;
+}
 
 interface ArcanaVoiceProfile {
   emblem: string;
@@ -573,6 +669,15 @@ export function sanitizeSoulMirrorRequest(input: unknown): SoulMirrorInput | nul
   const partnerB = parsePartnerVector(stripped.partnerB);
   const shared = parseSharedVector(stripped.shared);
   if (!partnerA || !partnerB || !shared) return null;
+  if (stripped.locale !== undefined) {
+    return {
+      locale: normalizeSoulMirrorLocale(stripped.locale),
+      lens,
+      partnerA,
+      partnerB,
+      shared,
+    };
+  }
   return { lens, partnerA, partnerB, shared };
 }
 
@@ -582,6 +687,14 @@ export function sanitizeAnySoulMirrorRequest(input: unknown): AnySoulMirrorInput
     const lens = parseLens(stripped.lens);
     const self = parsePersonalVector(stripped.self);
     if (!self) return null;
+    if (stripped.locale !== undefined) {
+      return {
+        mode: 'personal',
+        locale: normalizeSoulMirrorLocale(stripped.locale),
+        lens,
+        self,
+      };
+    }
     return { mode: 'personal', lens, self };
   }
   return sanitizeSoulMirrorRequest(stripped);
@@ -598,12 +711,15 @@ export function buildSoulMirrorInputFromCharts(
   sharedArcanaNumbers: ArcanaNumber[],
   lens: SoulMirrorLens,
   targetYear: 2026 | 2027,
+  locale?: SoulMirrorLocale,
 ): SoulMirrorInput {
   const pyA = computePersonalYear(chartA, targetYear).personalYearArcana;
   const pyB = computePersonalYear(chartB, targetYear).personalYearArcana;
   const directCenterSum = reduce22(chartA.nodes.E.value + chartB.nodes.E.value);
+  const resolvedLocale = locale ? normalizeSoulMirrorLocale(locale) : undefined;
 
   return {
+    ...(resolvedLocale && resolvedLocale !== 'en' ? { locale: resolvedLocale } : {}),
     lens,
     partnerA: {
       a: chartA.nodes.A.value,
@@ -650,6 +766,7 @@ export function buildPersonalSoulMirrorInputFromChart(
   chart: MatrixChart,
   lens: SoulMirrorLens,
   targetYear: 2026 | 2027,
+  locale?: SoulMirrorLocale,
 ): SoulMirrorPersonalInput {
   const py = computePersonalYear(chart, targetYear).personalYearArcana;
   const counts = new Map<ArcanaNumber, number>();
@@ -663,9 +780,11 @@ export function buildPersonalSoulMirrorInputFromChart(
     .sort((a, b) => b[1] - a[1])
     .map(([arcana]) => arcana)
     .slice(0, 4);
+  const resolvedLocale = locale ? normalizeSoulMirrorLocale(locale) : undefined;
 
   return {
     mode: 'personal',
+    ...(resolvedLocale && resolvedLocale !== 'en' ? { locale: resolvedLocale } : {}),
     lens,
     self: {
       a: chart.nodes.A.value,
@@ -711,6 +830,10 @@ export interface EmotionalMirrorPreview {
  * from pure Rule v1.1 Arcana integers (zero birth dates or names).
  */
 export function composeEmotionalMirrorPreview(input: SoulMirrorInput): EmotionalMirrorPreview {
+  const locale = normalizeSoulMirrorLocale(input.locale);
+  if (locale === 'es' || locale === 'pt-BR') {
+    return composeLocalizedCouplesPreview(input, locale);
+  }
   const lensMeta = getLensMeta(input.lens);
   const { partnerA, partnerB, shared } = input;
 
@@ -788,6 +911,10 @@ export function composeEmotionalMirrorPreview(input: SoulMirrorInput): Emotional
  * from pure Rule v1.1 Arcana integers (zero birth dates or names).
  */
 export function composePersonalMirrorPreview(input: SoulMirrorPersonalInput): EmotionalMirrorPreview {
+  const locale = normalizeSoulMirrorLocale(input.locale);
+  if (locale === 'es' || locale === 'pt-BR') {
+    return composeLocalizedPersonalPreview(input, locale);
+  }
   const lensMeta = getLensMeta(input.lens);
   const { self } = input;
   const mask = getArcana(self.a);
@@ -862,6 +989,10 @@ export function composeDeterministicSoulMirrorDossier(
   input: SoulMirrorInput,
   generatedAt: string = new Date().toISOString(),
 ): SoulMirrorDossier {
+  const locale = normalizeSoulMirrorLocale(input.locale);
+  if (locale === 'es' || locale === 'pt-BR') {
+    return composeLocalizedCouplesDossier(input, locale, generatedAt);
+  }
   const preview = composeEmotionalMirrorPreview(input);
   const lensMeta = getLensMeta(input.lens);
   const { partnerA, partnerB, shared } = input;
@@ -1036,6 +1167,7 @@ export function composeDeterministicSoulMirrorDossier(
       engine: 'deterministic-atelier',
       model: 'arcanapair-soul-mirror-v1.1',
       mode: 'couples',
+      locale: 'en',
       tier: 'unlocked',
       lens: input.lens,
       lensLabel: lensMeta.label,
@@ -1063,6 +1195,10 @@ export function composeDeterministicPersonalDossier(
   input: SoulMirrorPersonalInput,
   generatedAt: string = new Date().toISOString(),
 ): SoulMirrorDossier {
+  const locale = normalizeSoulMirrorLocale(input.locale);
+  if (locale === 'es' || locale === 'pt-BR') {
+    return composeLocalizedPersonalDossier(input, locale, generatedAt);
+  }
   const preview = composePersonalMirrorPreview(input);
   const lensMeta = getLensMeta(input.lens);
   const { self } = input;
@@ -1183,6 +1319,7 @@ export function composeDeterministicPersonalDossier(
       engine: 'deterministic-atelier',
       model: 'arcanapair-soul-mirror-v1.1',
       mode: 'personal',
+      locale: 'en',
       tier: 'unlocked',
       lens: input.lens,
       lensLabel: lensMeta.label,
@@ -1250,7 +1387,8 @@ export function applySoulMirrorPaywall(
         body: '',
         teaser,
         cliffhangerLabel:
-          chapter.cliffhangerLabel || `Full Folio ${chapter.folioRoman} unlocks inside the complete monograph`,
+          chapter.cliffhangerLabel ||
+          getLockedCliffhangerFallback(chapter.folioRoman, dossier.meta.locale),
         locked: true,
       };
     }),
@@ -1271,94 +1409,156 @@ export function buildSoulMirrorLlmMessages(
   input: AnySoulMirrorInput,
   tier: SoulMirrorTier = 'unlocked',
 ): LlmPromptMessage[] {
+  const locale = normalizeSoulMirrorLocale(input.locale);
+  const systemPrompt = getSoulMirrorSystemPrompt(locale);
   const lensMeta = getLensMeta(input.lens);
+  const formatArcTag = (n: ArcanaNumber) => {
+    if (locale === 'es' || locale === 'pt-BR') {
+      const info = getLocalizedArcana(n, locale);
+      return `${info.roman} ${info.title}`;
+    }
+    return arcTag(n);
+  };
+  const formatArcKeyword = (n: ArcanaNumber) =>
+    locale === 'es' || locale === 'pt-BR'
+      ? getLocalizedArcana(n, locale).keyword
+      : getArcana(n).keyword;
+  const localizedLens =
+    locale === 'es' || locale === 'pt-BR' ? getLocalizedLensCopy(input.lens, locale) : null;
 
   if (isPersonalSoulMirrorInput(input)) {
     const { self } = input;
     const [tInner, tMid, tOuter] = parseTailNumbers(self.tailKey);
-    const tail = describeKarmicTail(tInner, tMid, tOuter);
+    const tailTitle =
+      locale === 'es' || locale === 'pt-BR'
+        ? describeLocalizedKarmicTail(tInner, tMid, tOuter, locale).title
+        : describeKarmicTail(tInner, tMid, tOuter).title;
     const payload = {
       mode: 'personal',
+      ...(locale !== 'en' ? { locale } : {}),
       tier,
       ruleVersion: '1.1',
-      lens: { id: lensMeta.id, label: lensMeta.label, focus: lensMeta.personalLensFocus },
+      lens: {
+        id: lensMeta.id,
+        label: localizedLens ? localizedLens.label : lensMeta.label,
+        focus: localizedLens ? localizedLens.personalFocus : lensMeta.personalLensFocus,
+      },
       targetYear: self.targetYear,
       self: {
-        maskA: `${arcTag(self.a)} (${getArcana(self.a).keyword})`,
-        talentB: arcTag(self.b),
-        coreE: `${arcTag(self.e)} (${getArcana(self.e).keyword})`,
-        loveL: arcTag(self.l),
-        hingeM: arcTag(self.m),
-        moneyK: arcTag(self.k),
-        karmicTail: `${self.tailKey} (${tail.title})`,
-        personalYear: `${self.targetYear}: ${arcTag(self.personalYear)}`,
-        repeatingArcana: (self.repeatingArcana ?? []).map(arcTag),
+        maskA: `${formatArcTag(self.a)} (${formatArcKeyword(self.a)})`,
+        talentB: formatArcTag(self.b),
+        coreE: `${formatArcTag(self.e)} (${formatArcKeyword(self.e)})`,
+        loveL: formatArcTag(self.l),
+        hingeM: formatArcTag(self.m),
+        moneyK: formatArcTag(self.k),
+        karmicTail: `${self.tailKey} (${tailTitle})`,
+        personalYear: `${self.targetYear}: ${formatArcTag(self.personalYear)}`,
+        repeatingArcana: (self.repeatingArcana ?? []).map(formatArcTag),
       },
     };
     const scopeHint =
-      tier === 'free-preview'
-        ? 'For tier="free-preview", write full Folio 1 (105-140w) and return only index/title/subtitle/teaser (20-30w, <=30 words) for Folios 2-4.'
-        : 'For tier="unlocked", write all 4 full folios.';
+      locale === 'es'
+        ? tier === 'free-preview'
+          ? 'Para tier="free-preview", escribe completo el Folio 1 (105-135 palabras) y devuelve solo index/title/subtitle/teaser (30-40 palabras, <=42) para los Folios 2-4.'
+          : 'Para tier="unlocked", escribe completos los 4 folios.'
+        : locale === 'pt-BR'
+          ? tier === 'free-preview'
+            ? 'Para tier="free-preview", escreva completo o Fólio 1 (105-135 palavras) e retorne apenas index/title/subtitle/teaser (30-40 palavras, <=42) para os Fólios 2-4.'
+            : 'Para tier="unlocked", escreva completos os 4 fólios.'
+          : tier === 'free-preview'
+            ? 'For tier="free-preview", write full Folio 1 (105-140w) and return only index/title/subtitle/teaser (20-30w, <=30 words) for Folios 2-4.'
+            : 'For tier="unlocked", write all 4 full folios.';
+    const userInstruction =
+      locale === 'es'
+        ? `Redacta el JSON Soul-Mirror de ArcanaPair 100% en español (tú, sin vosotros, claves JSON en inglés) usando solo este vector Regla v1.1 sin PII (${scopeHint}):`
+        : locale === 'pt-BR'
+          ? `Redija o JSON Soul-Mirror do ArcanaPair 100% em português brasileiro (você, chaves JSON em inglês) usando apenas este vetor Regra v1.1 sem PII (${scopeHint}):`
+          : `Compose the ArcanaPair Soul-Mirror JSON dossier strictly from this zero-PII Rule v1.1 vector (${scopeHint}):`;
     return [
-      { role: 'system', content: SOUL_MIRROR_SYSTEM_PROMPT },
+      { role: 'system', content: systemPrompt },
       {
         role: 'user',
-        content: `Compose the ArcanaPair Soul-Mirror JSON dossier strictly from this zero-PII Rule v1.1 vector (${scopeHint}):\n${JSON.stringify(payload)}`,
+        content: `${userInstruction}\n${JSON.stringify(payload)}`,
       },
     ];
   }
 
   const { partnerA, partnerB, shared } = input;
   const [tInner, tMid, tOuter] = parseTailNumbers(shared.tailKey);
-  const sharedTail = describeKarmicTail(tInner, tMid, tOuter);
+  const sharedTailTitle =
+    locale === 'es' || locale === 'pt-BR'
+      ? describeLocalizedKarmicTail(tInner, tMid, tOuter, locale).title
+      : describeKarmicTail(tInner, tMid, tOuter).title;
   const union = getCompatibilityArchetype(shared.e);
 
   const payload = {
     mode: 'couples',
+    ...(locale !== 'en' ? { locale } : {}),
     tier,
     ruleVersion: '1.1',
-    lens: { id: lensMeta.id, label: lensMeta.label, focus: lensMeta.tagline },
+    lens: {
+      id: lensMeta.id,
+      label: localizedLens ? localizedLens.label : lensMeta.label,
+      focus: localizedLens ? localizedLens.subtitle : lensMeta.tagline,
+    },
     targetYear: shared.targetYear,
     partnerA: {
-      maskA: `${arcTag(partnerA.a)} (${getArcana(partnerA.a).keyword})`,
-      talentB: arcTag(partnerA.b),
-      coreE: `${arcTag(partnerA.e)} (${getArcana(partnerA.e).keyword})`,
-      loveL: arcTag(partnerA.l),
-      hingeM: arcTag(partnerA.m),
-      moneyK: arcTag(partnerA.k),
+      maskA: `${formatArcTag(partnerA.a)} (${formatArcKeyword(partnerA.a)})`,
+      talentB: formatArcTag(partnerA.b),
+      coreE: `${formatArcTag(partnerA.e)} (${formatArcKeyword(partnerA.e)})`,
+      loveL: formatArcTag(partnerA.l),
+      hingeM: formatArcTag(partnerA.m),
+      moneyK: formatArcTag(partnerA.k),
       karmicTail: partnerA.tailKey,
-      personalYear: `${shared.targetYear}: ${arcTag(partnerA.personalYear)}`,
+      personalYear: `${shared.targetYear}: ${formatArcTag(partnerA.personalYear)}`,
     },
     partnerB: {
-      maskA: `${arcTag(partnerB.a)} (${getArcana(partnerB.a).keyword})`,
-      talentB: arcTag(partnerB.b),
-      coreE: `${arcTag(partnerB.e)} (${getArcana(partnerB.e).keyword})`,
-      loveL: arcTag(partnerB.l),
-      hingeM: arcTag(partnerB.m),
-      moneyK: arcTag(partnerB.k),
+      maskA: `${formatArcTag(partnerB.a)} (${formatArcKeyword(partnerB.a)})`,
+      talentB: formatArcTag(partnerB.b),
+      coreE: `${formatArcTag(partnerB.e)} (${formatArcKeyword(partnerB.e)})`,
+      loveL: formatArcTag(partnerB.l),
+      hingeM: formatArcTag(partnerB.m),
+      moneyK: formatArcTag(partnerB.k),
       karmicTail: partnerB.tailKey,
-      personalYear: `${shared.targetYear}: ${arcTag(partnerB.personalYear)}`,
+      personalYear: `${shared.targetYear}: ${formatArcTag(partnerB.personalYear)}`,
     },
     shared: {
-      mergedCenterE: `${arcTag(shared.e)} — ${union.unionTitle}`,
-      directCenterSum: `${partnerA.e} + ${partnerB.e} -> ${arcTag(shared.directCenterSum)}`,
-      loveL: arcTag(shared.l),
-      hingeM: arcTag(shared.m),
-      moneyK: arcTag(shared.k),
-      karmicTail: `${shared.tailKey} (${sharedTail.title})`,
-      overlappingArcana: shared.sharedArcanaNumbers.map(arcTag),
+      mergedCenterE:
+        locale === 'en'
+          ? `${arcTag(shared.e)} — ${union.unionTitle}`
+          : `${formatArcTag(shared.e)} (${formatArcKeyword(shared.e)})`,
+      directCenterSum: `${partnerA.e} + ${partnerB.e} -> ${formatArcTag(shared.directCenterSum)}`,
+      loveL: formatArcTag(shared.l),
+      hingeM: formatArcTag(shared.m),
+      moneyK: formatArcTag(shared.k),
+      karmicTail: `${shared.tailKey} (${sharedTailTitle})`,
+      overlappingArcana: shared.sharedArcanaNumbers.map(formatArcTag),
     },
   };
 
   const scopeHint =
-    tier === 'free-preview'
-      ? 'For tier="free-preview", write full Folios 1-2 (105-140w each, vivid scenes) and return only index/title/subtitle/teaser (20-30w, <=30 words) for Folios 3-5.'
-      : 'For tier="unlocked", write all 5 full folios.';
+    locale === 'es'
+      ? tier === 'free-preview'
+        ? 'Para tier="free-preview", escribe completos los Folios 1-2 (105-135 palabras cada uno, escenas concretas) y devuelve solo index/title/subtitle/teaser (30-40 palabras, <=42) para los Folios 3-5.'
+        : 'Para tier="unlocked", escribe completos los 5 folios.'
+      : locale === 'pt-BR'
+        ? tier === 'free-preview'
+          ? 'Para tier="free-preview", escreva completos os Fólios 1-2 (105-135 palavras cada, cenas concretas) e retorne apenas index/title/subtitle/teaser (30-40 palavras, <=42) para os Fólios 3-5.'
+          : 'Para tier="unlocked", escreva completos os 5 fólios.'
+        : tier === 'free-preview'
+          ? 'For tier="free-preview", write full Folios 1-2 (105-140w each, vivid scenes) and return only index/title/subtitle/teaser (20-30w, <=30 words) for Folios 3-5.'
+          : 'For tier="unlocked", write all 5 full folios.';
+  const userInstruction =
+    locale === 'es'
+      ? `Redacta el JSON Soul-Mirror de ArcanaPair 100% en español (ustedes, Persona A y Persona B, sin vosotros, claves JSON en inglés) usando solo este vector Regla v1.1 sin PII (${scopeHint}):`
+      : locale === 'pt-BR'
+        ? `Redija o JSON Soul-Mirror do ArcanaPair 100% em português brasileiro (vocês, Pessoa A e Pessoa B, chaves JSON em inglês) usando apenas este vetor Regra v1.1 sem PII (${scopeHint}):`
+        : `Compose the ArcanaPair Soul-Mirror JSON dossier strictly from this zero-PII Rule v1.1 vector (${scopeHint}):`;
   return [
-    { role: 'system', content: SOUL_MIRROR_SYSTEM_PROMPT },
+    { role: 'system', content: systemPrompt },
     {
       role: 'user',
-      content: `Compose the ArcanaPair Soul-Mirror JSON dossier strictly from this zero-PII Rule v1.1 vector (${scopeHint}):\n${JSON.stringify(payload)}`,
+      content: `${userInstruction}\n${JSON.stringify(payload)}`,
     },
   ];
 }

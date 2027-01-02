@@ -8,6 +8,7 @@
     <xhtml:link rel="alternate" hreflang="de" href="https://arcanapair.com/de/" />
     <xhtml:link rel="alternate" hreflang="fr" href="https://arcanapair.com/fr/" />
     <xhtml:link rel="alternate" hreflang="ja" href="https://arcanapair.com/ja/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://arcanapair.com/pt/" />
     <xhtml:link rel="alternate" hreflang="pt" href="https://arcanapair.com/pt/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://arcanapair.com/" />
     <changefreq>weekly</changefreq>
@@ -21,6 +22,7 @@
     <xhtml:link rel="alternate" hreflang="de" href="https://arcanapair.com/de/" />
     <xhtml:link rel="alternate" hreflang="fr" href="https://arcanapair.com/fr/" />
     <xhtml:link rel="alternate" hreflang="ja" href="https://arcanapair.com/ja/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://arcanapair.com/pt/" />
     <xhtml:link rel="alternate" hreflang="pt" href="https://arcanapair.com/pt/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://arcanapair.com/" />
     <changefreq>weekly</changefreq>
@@ -34,6 +36,7 @@
     <xhtml:link rel="alternate" hreflang="de" href="https://arcanapair.com/de/" />
     <xhtml:link rel="alternate" hreflang="fr" href="https://arcanapair.com/fr/" />
     <xhtml:link rel="alternate" hreflang="ja" href="https://arcanapair.com/ja/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://arcanapair.com/pt/" />
     <xhtml:link rel="alternate" hreflang="pt" href="https://arcanapair.com/pt/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://arcanapair.com/" />
     <changefreq>weekly</changefreq>
@@ -47,6 +50,7 @@
     <xhtml:link rel="alternate" hreflang="de" href="https://arcanapair.com/de/" />
     <xhtml:link rel="alternate" hreflang="fr" href="https://arcanapair.com/fr/" />
     <xhtml:link rel="alternate" hreflang="ja" href="https://arcanapair.com/ja/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://arcanapair.com/pt/" />
     <xhtml:link rel="alternate" hreflang="pt" href="https://arcanapair.com/pt/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://arcanapair.com/" />
     <changefreq>weekly</changefreq>
@@ -60,6 +64,7 @@
     <xhtml:link rel="alternate" hreflang="de" href="https://arcanapair.com/de/" />
     <xhtml:link rel="alternate" hreflang="fr" href="https://arcanapair.com/fr/" />
     <xhtml:link rel="alternate" hreflang="ja" href="https://arcanapair.com/ja/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://arcanapair.com/pt/" />
     <xhtml:link rel="alternate" hreflang="pt" href="https://arcanapair.com/pt/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://arcanapair.com/" />
     <changefreq>weekly</changefreq>
@@ -73,6 +78,7 @@
     <xhtml:link rel="alternate" hreflang="de" href="https://arcanapair.com/de/" />
     <xhtml:link rel="alternate" hreflang="fr" href="https://arcanapair.com/fr/" />
     <xhtml:link rel="alternate" hreflang="ja" href="https://arcanapair.com/ja/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://arcanapair.com/pt/" />
     <xhtml:link rel="alternate" hreflang="pt" href="https://arcanapair.com/pt/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://arcanapair.com/" />
     <changefreq>weekly</changefreq>
@@ -87,6 +93,33 @@
   <url>
     <loc>https://arcanapair.com/compatibility</loc>
     <lastmod>2027-01-02</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcanapair.com/compatibility" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://arcanapair.com/es/compatibilidad/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://arcanapair.com/pt/compatibilidade/" />
+    <xhtml:link rel="alternate" hreflang="pt" href="https://arcanapair.com/pt/compatibilidade/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcanapair.com/compatibility" />
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://arcanapair.com/es/compatibilidad/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcanapair.com/compatibility" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://arcanapair.com/es/compatibilidad/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://arcanapair.com/pt/compatibilidade/" />
+    <xhtml:link rel="alternate" hreflang="pt" href="https://arcanapair.com/pt/compatibilidade/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcanapair.com/compatibility" />
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://arcanapair.com/pt/compatibilidade/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcanapair.com/compatibility" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://arcanapair.com/es/compatibilidad/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://arcanapair.com/pt/compatibilidade/" />
+    <xhtml:link rel="alternate" hreflang="pt" href="https://arcanapair.com/pt/compatibilidade/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcanapair.com/compatibility" />
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
@@ -129,6 +162,33 @@
   <url>
     <loc>https://arcanapair.com/karmic-tail</loc>
     <lastmod>2027-01-02</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcanapair.com/karmic-tail" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://arcanapair.com/es/cola-karmica/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://arcanapair.com/pt/cauda-carmica/" />
+    <xhtml:link rel="alternate" hreflang="pt" href="https://arcanapair.com/pt/cauda-carmica/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcanapair.com/karmic-tail" />
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://arcanapair.com/es/cola-karmica/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcanapair.com/karmic-tail" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://arcanapair.com/es/cola-karmica/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://arcanapair.com/pt/cauda-carmica/" />
+    <xhtml:link rel="alternate" hreflang="pt" href="https://arcanapair.com/pt/cauda-carmica/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcanapair.com/karmic-tail" />
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://arcanapair.com/pt/cauda-carmica/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcanapair.com/karmic-tail" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://arcanapair.com/es/cola-karmica/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://arcanapair.com/pt/cauda-carmica/" />
+    <xhtml:link rel="alternate" hreflang="pt" href="https://arcanapair.com/pt/cauda-carmica/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcanapair.com/karmic-tail" />
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
@@ -171,6 +231,33 @@
   <url>
     <loc>https://arcanapair.com/destiny-matrix-money-line-calculator/</loc>
     <lastmod>2027-01-02</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcanapair.com/destiny-matrix-money-line-calculator/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://arcanapair.com/es/linea-del-dinero/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://arcanapair.com/pt/linha-do-dinheiro/" />
+    <xhtml:link rel="alternate" hreflang="pt" href="https://arcanapair.com/pt/linha-do-dinheiro/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcanapair.com/destiny-matrix-money-line-calculator/" />
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://arcanapair.com/es/linea-del-dinero/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcanapair.com/destiny-matrix-money-line-calculator/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://arcanapair.com/es/linea-del-dinero/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://arcanapair.com/pt/linha-do-dinheiro/" />
+    <xhtml:link rel="alternate" hreflang="pt" href="https://arcanapair.com/pt/linha-do-dinheiro/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcanapair.com/destiny-matrix-money-line-calculator/" />
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://arcanapair.com/pt/linha-do-dinheiro/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcanapair.com/destiny-matrix-money-line-calculator/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://arcanapair.com/es/linea-del-dinero/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://arcanapair.com/pt/linha-do-dinheiro/" />
+    <xhtml:link rel="alternate" hreflang="pt" href="https://arcanapair.com/pt/linha-do-dinheiro/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcanapair.com/destiny-matrix-money-line-calculator/" />
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
