@@ -360,6 +360,17 @@ export function KarmicTailPage({
     onNavigate?.('/');
   }
 
+  function handleSwitchToMode(nextMode: DecoderMode) {
+    if (nextMode !== mode) {
+      clear();
+      setMode(nextMode);
+    }
+    window.setTimeout(() => {
+      input.current?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+      input.current?.focus();
+    }, 0);
+  }
+
   function handleSwitchToDateMode() {
     clear();
     setMode('date');
@@ -380,11 +391,32 @@ export function KarmicTailPage({
     <div className="ap-page-stage ap-calculator-page">
       <div className="ap-editorial-shell tail-page">
         <header className="ap-route-hero">
-          <span className="ap-act-eyebrow">Destiny Matrix Rule v1.1 | Browser-Local &amp; Free</span>
-          <h1>Free Karmic Tail Calculator &amp; 3-Number Decoder</h1>
+          <span className="ap-act-eyebrow">26 canonical solo triads | Birthday or code lookup</span>
+          <h1>Karmic Tail Calculator</h1>
           <p>
-            Enter your birth date to calculate your three karmic tail numbers (D2, D1, D), or type a 3-number code you already have — like 9-9-18, 18-6-6, or 15-20-5 — to read its full reflection guide and 5-step habit reset.
+            Calculate your three Karmic Tail numbers from a birth date, or type a code you already know like 18-9-9, 18-6-6, or 6-5-17. Read the pattern, the everyday habit loop, and a five-step reset for free. For symbolic reflection only.
           </p>
+          <div className="tail-row tail-hero-actions">
+            <button
+              type="button"
+              className="ap-btn ap-btn-gold"
+              onClick={() => handleSwitchToMode('date')}
+            >
+              Decode my 3 numbers
+            </button>
+            <button
+              type="button"
+              className="ap-btn ap-btn-brass"
+              onClick={() => handleSwitchToMode('numbers')}
+            >
+              I already know my 3 numbers
+            </button>
+          </div>
+          <ul className="tail-trust-strip" aria-label="Karmic Tail calculator commitments">
+            <li>All 26 solo triads decoded free</li>
+            <li>100% browser-local, zero signup</li>
+            <li>Plain-English reflection prompts, no guilt framing</li>
+          </ul>
         </header>
 
         <section className="ap-v3-folio-card ap-route-panel ap-split-2 tail-decoder" aria-label="Three-number decoder">

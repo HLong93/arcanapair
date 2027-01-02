@@ -11,6 +11,7 @@ import {
   matrixDestinyTitle,
 } from '../data/matrixDestinyComparison';
 import { couplesFaq, helpArticles } from '../data/faq';
+import { HOME_GOLDEN_FAQ } from '../data/homeGoldenCopy';
 import { landingMeta, landings } from '../i18n/landings';
 import {
   FOUR_PILLARS_PATH,
@@ -236,11 +237,10 @@ function englishSeo(path: string): RouteSeoMeta {
   switch (path) {
     case '/': {
       const canonical = `${SITE_ORIGIN}/`;
-      const title = 'Free Destiny Matrix Calculator & Couples Chart | ArcanaPair';
+      const title = 'Destiny Matrix Calculator: Free Chart & Math | ArcanaPair';
       const description =
-        'Enter your birth date to map your Destiny Matrix, Karmic Tail, 2027 Personal Year, and couples chart in seconds. Free, private, browser-local, no sign-in.';
-      const ogDescription =
-        'Map your Destiny Matrix, Karmic Tail, 2027 Personal Year, and couples compatibility in your browser. Open math, zero sign-in, birth dates stay on your device.';
+        'Enter a birth date to map your 39-node Destiny Matrix, Karmic Tail, and 2027 Personal Year locally in your browser. Free, no signup. For reflection only.';
+      const ogDescription = description;
       return {
         path: '/',
         title,
@@ -268,20 +268,7 @@ function englishSeo(path: string): RouteSeoMeta {
             name: SITE_NAME,
             url: canonical,
           },
-          buildFaqSchema([
-            {
-              q: 'How does ArcanaPair calculate a Destiny Matrix chart?',
-              a: 'ArcanaPair uses open Rule v1.1 arithmetic: birth day, month, and year digits reduce to Major Arcana 1 through 22, generating all 39 nodes including ancestral inner triads and a 64-point 1.25-year binary-midpoint age timeline.',
-            },
-            {
-              q: 'Are my birth dates stored on a server?',
-              a: 'No. Every chart calculation and Saved Charts Vault entry runs exclusively in your browser. Even wax-sealed partner invite links transmit only four derived vertex numbers, never your birth date.',
-            },
-            {
-              q: 'Is ArcanaPair a subscription or a one-time folio?',
-              a: 'Every paid ArcanaPair edition is a one-time purchase that never auto-renews, backed by a clear 7-day refund policy.',
-            },
-          ]),
+          buildFaqSchema(HOME_GOLDEN_FAQ),
         ],
       };
     }
@@ -458,7 +445,7 @@ function englishSeo(path: string): RouteSeoMeta {
       const canonical = `${SITE_ORIGIN}/karmic-tail`;
       const title = 'Karmic Tail Calculator: Free 3-Number Lookup | ArcanaPair';
       const description =
-        'Find your 3-number Destiny Matrix karmic tail from your birth date or look up codes like 9-9-18 and 18-6-6. Free, browser-local, for reflection only.';
+        'Find your 3-number Destiny Matrix Karmic Tail by birth date or code (all 26 solo triads free). Browser-local, no signup, 5-step reset; for reflection only.';
       return {
         path: '/karmic-tail',
         title,

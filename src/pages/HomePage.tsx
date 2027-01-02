@@ -52,6 +52,8 @@ import {
   type OrreryZone,
 } from '../components/OrreryAstrolabe';
 import { HomeHeroCard } from '../components/HomeHeroCard';
+import { HomeGoldenLedger } from '../components/HomeGoldenLedger';
+import { HOME_TRUST_STRIP } from '../data/homeGoldenCopy';
 import { ChapterRail } from '../components/ChapterRail';
 import {
   CommandDock,
@@ -1354,6 +1356,17 @@ export function HomePage({
 
           {!isAwaitingUnseal && (
             <div className="ap-hero-placard-actions no-print">
+              {isDefaultPreview && !activeInvite && (
+                <button
+                  type="button"
+                  className="ap-hero-meta-pill is-primary"
+                  onClick={focusBirthDate}
+                >
+                  <Sparkles size={13} strokeWidth={1.8} />
+                  <span>Calculate my free chart</span>
+                </button>
+              )}
+
               {!activeInvite && (
                 <SamplePairButton variant="placard" onTry={() => handleSelectPreset(SAMPLE_PAIR)} />
               )}
@@ -1390,6 +1403,14 @@ export function HomePage({
                 </span>
               </button>
             </div>
+          )}
+
+          {!isAwaitingUnseal && isDefaultPreview && (
+            <ul className="ap-hero-trust-strip no-print" aria-label="Calculator privacy and pricing summary">
+              {HOME_TRUST_STRIP.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
           )}
 
           {mode === 'pair' && activeCompatChart && !compatChartFromInvite && (
@@ -2025,6 +2046,12 @@ export function HomePage({
           />
         </LazyActBoundary>
       </div>
+
+      <HomeGoldenLedger
+        onFocusCalculator={focusBirthDate}
+        onOpenCheckout={openFromChart}
+        onNavigate={onNavigate}
+      />
 
       {/* Lazy Full 22-Arcana Collector Gallery Cabinet Modal */}
       {vaultOpen && (

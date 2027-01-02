@@ -36,26 +36,28 @@ export function FourPillarsComparisonPage({ onNavigate }: FourPillarsComparisonP
         {/* Hero: Upfront Honesty + Immediate Free Calculator Entry */}
         <header className="ap-costar-hero ap-fp-hero">
           <div>
-            <span className="ap-act-eyebrow">System Comparison Guide | Cultural Reflection Only</span>
+            <span className="ap-act-eyebrow">Honest system comparison | For reflection only</span>
             <h1>{FOUR_PILLARS_SEO.headline}</h1>
             <p>
-              Looking for a Four Pillars of Destiny (BaZi) calculator? Let us be upfront: ArcanaPair does not calculate Chinese BaZi, Heavenly Stems, Earthly Branches, or Five Elements pillars. ArcanaPair is a free, browser-local 22-Arcana Destiny Matrix calculator that needs only a calendar birth date — no birth time or birthplace required.
+              Upfront note: ArcanaPair does not calculate Chinese BaZi (Four Pillars of Destiny), Heavenly Stems, Earthly Branches, or solar-term Hour pillars. If you do not know your birth hour and want a date-only framework with open math, you can run a free 22-Arcana Destiny Matrix chart below.
             </p>
             <p className="ap-fp-followup">
-              Both frameworks use a birthday for structured self-reflection, and people often search for one when exploring the other. Below is a clear, plain-language breakdown of how Eastern Four Pillars (BaZi) and Western 22-Arcana Destiny Matrix differ — plus a free way to test a date-only Destiny Matrix chart right now.
+              Below is a clear, plain-language breakdown of how classical Four Pillars (BaZi) and 22-Arcana Destiny Matrix differ so you can choose the reflection tool that fits what you know about your birth date.
             </p>
             <div className="ap-costar-actions">
               <a className="ap-btn ap-btn-gold" href="/" onClick={(e) => go(e, '/')}>
-                Try the free Destiny Matrix calculator (date only)
+                Run the free date-only Destiny Matrix
                 <ArrowRight size={18} aria-hidden="true" />
               </a>
               <a className="ap-hairline-link" href="#comparison">
-                Jump to the comparison table
+                Compare BaZi vs. Destiny Matrix
               </a>
             </div>
-            <p className="ap-costar-note">
-              100% browser-local and free to try. No sign-in, no birth time needed, for reflection only.
-            </p>
+            <ul className="ap-fp-trust-strip" aria-label="Comparison boundaries">
+              <li>Clear boundary: no fake BaZi claims</li>
+              <li>Calendar date only, no birth hour needed</li>
+              <li>Browser-local &amp; free to test</li>
+            </ul>
           </div>
 
           <figure className="ap-fp-diagram" aria-label="Comparison schematic of Four Pillars BaZi versus Destiny Matrix">
