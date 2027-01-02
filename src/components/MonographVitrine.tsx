@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import '../styles/home-vitrine.css';
 import '../styles/monograph-sheet.css';
 import {
@@ -24,6 +24,12 @@ import { UnlockTrust } from './UnlockTrust';
 import { useOffer } from './useFunnel';
 import { ArcanaSigil } from './ArcanaSigils';
 import { WaxSealSvg } from './WaxSealSvg';
+import { PricingExitSurvey } from './PricingExitSurvey';
+import {
+  emitCheckoutClick,
+  emitPricingViewOnce,
+  emitSampleOpenOnce,
+} from '../lib/pricingMicroscope';
 import '../styles/dossier-preview.css';
 
 export interface MonographVitrineProps {
@@ -56,6 +62,8 @@ export function MonographVitrine({
   onOpenCheckout,
 }: MonographVitrineProps) {
   const [expandedChapter, setExpandedChapter] = useState<number>(1);
+  const [pricingSeen, setPricingSeen] = useState(false);
+  const sectionRef = useRef<HTMLElement | null>(null);
   const coreEntry = getArcana(displayedChart.nodes.E.value);
   const dossier = useMemo(
     () => dossierProp ?? synthesizePersonalDossier(displayedChart, { birthDate, targetYear }),
@@ -63,8 +71,54 @@ export function MonographVitrine({
   );
   const offer = useOffer('couples', pairResult ? 'result' : 'page', pairResult);
 
+  useEffect(() => {
+    const markSeen = () => {
+      setPricingSeen(true);
+      emitPricingViewOnce(
+        { surface: 'editions_vitrine', source: 'home_editions' },
+        { path: '/' },
+      );
+    };
+    if (
+      typeof window !== 'undefined' &&
+      (window.location.hash === '#act-editions' || window.location.hash === '#pricing')
+    ) {
+      markSeen();
+      return;
+    }
+    const node = sectionRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          markSeen();
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.12 },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  const handleOpenSample = () => {
+    emitSampleOpenOnce(
+      { surface: 'editions_vitrine', source: 'home_editions' },
+      { path: '/' },
+    );
+    onOpenSample();
+  };
+
+  const handleOpenCheckout = (sku: CheckoutSku, contextLabel: string) => {
+    emitCheckoutClick(
+      { sku, surface: 'editions_vitrine', source: 'home_editions' },
+      { path: '/' },
+    );
+    onOpenCheckout(sku, contextLabel);
+  };
+
   return (
-    <section className="ap-act-section no-print" aria-labelledby="editions-act-heading">
+    <section ref={sectionRef} className="ap-act-section no-print" aria-labelledby="editions-act-heading">
       <div className="ap-editorial-shell">
         <div
           style={{
@@ -88,7 +142,7 @@ export function MonographVitrine({
           <button
             type="button"
             className="ap-hairline-link"
-            onClick={onOpenSample}
+            onClick={handleOpenSample}
           >
             Inspect complete unedited A4 sample
             <ArrowUpRight size={15} strokeWidth={1.7} />
@@ -100,7 +154,7 @@ export function MonographVitrine({
           <div className="ap-vitrine-book-col">
             <InteractiveBookPreview
               chart={displayedChart}
-              onOpenSample={onOpenSample}
+              onOpenSample={handleOpenSample}
             />
           </div>
 
@@ -227,7 +281,7 @@ export function MonographVitrine({
                                   type="button"
                                   className="ap-btn ap-btn-ink"
                                   style={{ minHeight: '44px', padding: '0.45rem 1.05rem', fontSize: '0.86rem' }}
-                                  onClick={() => onOpenCheckout('personal', soloChartA.label)}
+                                  onClick={() => handleOpenCheckout('personal', soloChartA.label)}
                                 >
                                   Unlock all 12 chapters — {SKU_CATALOG.personal.formattedPrice}
                                 </button>
@@ -295,7 +349,7 @@ export function MonographVitrine({
               type="button"
               className="ap-btn ap-btn-ink"
               style={{ width: '100%', minHeight: '52px' }}
-              onClick={() => onOpenCheckout('personal', soloChartA.label)}
+              onClick={() => handleOpenCheckout('personal', soloChartA.label)}
             >
               {isPersonalUnlocked ? 'Open unlocked Personal Folio' : `Unlock Personal Folio — ${SKU_CATALOG.personal.formattedPrice}`}
             </button>
@@ -363,7 +417,7 @@ export function MonographVitrine({
                 style={{ width: '100%', minHeight: '52px' }}
                 onClick={event => {
                   offer.onClick(event);
-                  onOpenCheckout('couples', compatLabel);
+                  handleOpenCheckout('couples', compatLabel);
                 }}
               >
                 {isCouplesUnlocked ? 'Open unlocked Couples Monograph' : `Unlock Couples Monograph — ${SKU_CATALOG.couples.formattedPrice}`}
@@ -405,7 +459,7 @@ export function MonographVitrine({
               type="button"
               className="ap-btn ap-btn-gold"
               style={{ minHeight: '50px' }}
-              onClick={() => onOpenCheckout('family', `${soloChartA.label} — Family & Circle Vault`)}
+              onClick={() => handleOpenCheckout('family', `${soloChartA.label} — Family & Circle Vault`)}
             >
               <Sparkles size={15} strokeWidth={1.8} />
               {isFamilyUnlocked ? 'Open unlocked Family Pass' : `Unlock 5-Chart Family Pass — ${SKU_CATALOG.family.formattedPrice}`}
@@ -462,6 +516,12 @@ export function MonographVitrine({
           </div>
         </div>
       </div>
+      <PricingExitSurvey
+        surface="editions_vitrine"
+        path="/"
+        armed={pricingSeen}
+        disabled={isPersonalUnlocked || isCouplesUnlocked || isFamilyUnlocked}
+      />
     </section>
   );
 }

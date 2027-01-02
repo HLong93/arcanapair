@@ -1,0 +1,147 @@
+/* HLO-1439: Non-blocking bottom-right 1-tap exit hesitation survey bubble */
+
+@keyframes apExitSurveyIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ap-exit-survey {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 90;
+  width: min(300px, calc(100vw - 24px));
+  padding: 0.72rem 0.85rem 0.78rem;
+  border-radius: 12px;
+  border: 1px solid var(--gold-hairline-strong, rgba(217, 179, 114, 0.44));
+  background: var(--obsidian-glass-strong, rgba(7, 13, 11, 0.95));
+  color: var(--ivory, #f4ede0);
+  box-shadow:
+    0 18px 44px -12px rgba(0, 0, 0, 0.78),
+    0 0 0 1px rgba(242, 217, 162, 0.08);
+  backdrop-filter: blur(10px);
+  animation: apExitSurveyIn 220ms ease-out both;
+}
+
+body.ap-modal-open .ap-exit-survey {
+  display: none;
+}
+
+.ap-exit-survey-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.52rem;
+}
+
+.ap-exit-survey-title {
+  margin: 0;
+  font-family: var(--font-display, Georgia, serif);
+  font-size: 0.98rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--gold-bright, #f2d9a2);
+}
+
+.ap-exit-survey-close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid rgba(217, 179, 114, 0.28);
+  border-radius: 999px;
+  background: rgba(217, 179, 114, 0.08);
+  color: var(--ivory-muted, #bcb4a5);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+}
+
+.ap-exit-survey-close:hover,
+.ap-exit-survey-close:focus-visible {
+  border-color: var(--gold-bright, #f2d9a2);
+  color: var(--ivory, #f4ede0);
+  background: rgba(217, 179, 114, 0.18);
+  outline: none;
+}
+
+.ap-exit-survey-pills {
+  display: flex;
+  flex-direction: column;
+  gap: 0.34rem;
+}
+
+.ap-exit-survey-pill {
+  width: 100%;
+  min-height: 36px;
+  padding: 0.38rem 0.72rem;
+  border: 1px solid rgba(217, 179, 114, 0.28);
+  border-radius: 999px;
+  background: rgba(19, 33, 29, 0.78);
+  color: var(--ivory, #f4ede0);
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.ap-exit-survey-pill:hover,
+.ap-exit-survey-pill:focus-visible {
+  border-color: var(--gold-bright, #f2d9a2);
+  background: rgba(217, 179, 114, 0.18);
+  color: var(--gold-bright, #f2d9a2);
+  outline: none;
+}
+
+.ap-exit-survey-thanks {
+  margin: 0.1rem 0 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--emerald-glow, #6ac2a8);
+}
+
+@media (max-width: 640px) {
+  .ap-exit-survey {
+    right: 12px;
+    left: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    width: auto;
+    max-width: 344px;
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .ap-exit-survey.ap-exit-survey--above-mobile-bar {
+    bottom: var(
+      --ap-exit-survey-bottom-offset,
+      max(88px, calc(76px + env(safe-area-inset-bottom)))
+    );
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ap-exit-survey {
+    animation: none;
+  }
+}
+
+@media print {
+  .ap-exit-survey {
+    display: none !important;
+  }
+}

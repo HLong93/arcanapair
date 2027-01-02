@@ -4,6 +4,7 @@ import { computeCompatibilityFromCharts, computeSoloMatrix } from '../lib/matrix
 import { SAMPLE_PERSONAS } from '../data/compatibility';
 import { getCheckoutConfig } from '../lib/checkout';
 import { trackEvent } from '../lib/analytics';
+import { emitSampleOpenOnce } from '../lib/pricingMicroscope';
 import { ReportView } from '../components/ReportView';
 import type { MatrixChart, NodeId } from '../types/matrix';
 import type { PosterEdition } from '../lib/posterCanvas';
@@ -23,6 +24,10 @@ export function SampleReportPage({
 
   useEffect(() => {
     trackEvent('sample_viewed', { page: 'sample_report' });
+    emitSampleOpenOnce(
+      { surface: 'sample_report', source: 'sample_cta' },
+      { path: '/sample-report' },
+    );
   }, []);
 
   const { chartA, chartB, compat } = useMemo(() => {
