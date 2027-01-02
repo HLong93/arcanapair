@@ -485,7 +485,7 @@ function englishSeo(path: string): RouteSeoMeta {
       const canonical = `${SITE_ORIGIN}${MONEY_LINE_PATH}`;
       const title = 'Destiny Matrix Money Line Calculator — Free Rule v1.1 Math | ArcanaPair';
       const description =
-        'Calculate your Destiny Matrix Money Line (C2, M, K) locally from your birth date with transparent Rule v1.1 digit reductions, 22 Arcana readings, and full-chart verification.';
+        'Calculate your Destiny Matrix Money Line (C2, K, M), decode Core vs. Money contradictions (In the Minus to In the Plus), and verify Rule v1.1 math locally.';
       return {
         path: MONEY_LINE_PATH,
         title,
@@ -500,10 +500,10 @@ function englishSeo(path: string): RouteSeoMeta {
             url: canonical,
             description,
             featureList: [
-              'Local Rule v1.1 calculation of Money Line nodes C2, M, and K',
-              'Transparent step-by-step digit-to-22 reduction formulas',
-              'Direct cross-check against the 39-node Destiny Matrix chart',
-              'Zero birth date upload and zero-PII triad summary copy',
+              'Local Rule v1.1 calculation of Money Channel nodes C2, K, and M',
+              'Core Center (E) vs. Wealth Amplifier (K) contradiction decoder (In the Minus to In the Plus)',
+              'Transparent step-by-step digit-to-22 reduction ledger and full-chart parity',
+              '1-click Privacy Mask and zero-PII triad summary copy',
             ],
           }),
           buildFaqSchema(MONEY_LINE_FAQ),
