@@ -1,19 +1,23 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { computeSoloMatrix } from '../lib/matrix';
+import { computePersonalYear, computeSoloMatrix } from '../lib/matrix';
 import {
+  CORE_MONEY_MATRIX,
   MONEY_LINE_CANONICAL,
   MONEY_LINE_FAQ,
   MONEY_LINE_PATH,
   MONEY_LINE_PRESETS,
+  MONEY_QUADRANT_META,
   computeMoneyLineReading,
+  decodeMoneyLineInput,
   decodeMoneyLineIso,
   formatMoneyLineShareText,
 } from '../lib/moneyLine';
 import { resolveRoute } from '../lib/routes';
 import { getRouteSeo } from '../lib/seo';
 import { MoneyLinePage } from '../pages/MoneyLinePage';
+import type { ArcanaQuadrant } from '../types/matrix';
 
 const PARITY_DATES = [
   { year: 1988, month: 7, day: 14 },
@@ -31,11 +35,14 @@ const PARITY_DATES = [
   { year: 1969, month: 4, day: 17 },
 ];
 
+const ALL_QUADRANTS: readonly ArcanaQuadrant[] = ['architect', 'catalyst', 'luminance', 'depth'];
+
 describe('Money Line calculator engine parity & math traces', () => {
-  it('matches computeSoloMatrix exactly across diverse Gregorian dates', () => {
+  it('matches computeSoloMatrix and computePersonalYear exactly across diverse Gregorian dates', () => {
     for (const birthDate of PARITY_DATES) {
       const full = computeSoloMatrix(birthDate);
       const reading = computeMoneyLineReading(birthDate);
+      const py2027 = computePersonalYear(full, 2027, birthDate);
 
       expect(reading.triad).toEqual(full.moneyLine);
       expect(reading.triadCode).toBe(full.moneyLine.join('-'));
@@ -55,6 +62,16 @@ describe('Money Line calculator engine parity & math traces', () => {
       expect(hinge.nodeId).toBe('M');
       expect(amplifier.nodeId).toBe('K');
       expect([hinge.node.value, amplifier.node.value, entry.node.value]).toEqual(full.moneyLine);
+
+      // Personal Folio dynamic preview parity
+      expect(reading.personalFolioPreview.loveMoneyBridgeCode).toBe(
+        `${full.nodes.L.value}-${full.nodes.M.value}-${full.nodes.K.value}`
+      );
+      expect(reading.personalFolioPreview.karmicTailCode).toBe(full.karmicTail.key);
+      expect(reading.personalFolioPreview.personalYear2027.personalYearArcana).toBe(
+        py2027.personalYearArcana
+      );
+      expect(reading.personalFolioPreview.modules).toHaveLength(4);
     }
   });
 
@@ -88,7 +105,40 @@ describe('Money Line calculator engine parity & math traces', () => {
     expect(nodeA?.steps).toEqual([{ from: 23, expression: '2 + 3', to: 5 }]);
   });
 
-  it('decodes all presets cleanly and rejects invalid dates', () => {
+  it('covers all 16 Core (E) x Money (K) 4-quadrant contradiction mappings cleanly', () => {
+    for (const coreQ of ALL_QUADRANTS) {
+      expect(MONEY_QUADRANT_META[coreQ].title.length).toBeGreaterThan(5);
+      for (const moneyQ of ALL_QUADRANTS) {
+        const entry = CORE_MONEY_MATRIX[coreQ][moneyQ];
+        expect(entry).toBeDefined();
+        expect(entry.hasTension).toBe(coreQ !== moneyQ);
+        expect(entry.headline.length).toBeGreaterThan(12);
+        expect(entry.inTheMinus.length).toBeGreaterThan(40);
+        expect(entry.inThePlus.length).toBeGreaterThan(40);
+        expect(entry.tensionReason.length).toBeGreaterThan(40);
+      }
+    }
+
+    // Verify real charts produce both tension and aligned outputs with Hinge M bridge
+    const kahlo = computeMoneyLineReading({ year: 1907, month: 7, day: 6, label: 'Frida Kahlo' });
+    expect(kahlo.contradiction.coreArcana.number).toBe(6);
+    expect(kahlo.contradiction.coreQuadrant).toBe('luminance');
+    expect(kahlo.contradiction.hingeBridge).toContain(String(kahlo.chart.nodes.M.value));
+
+    const preview = computeMoneyLineReading({ year: 1988, month: 7, day: 14, label: 'Preview Plate' });
+    expect(preview.contradiction.coreQuadrant).toBe('architect');
+    expect(preview.contradiction.moneyQuadrant).toBe('architect');
+    expect(preview.contradiction.hasTension).toBe(false);
+    expect(preview.contradiction.entryShiftNote).toBeTruthy();
+
+    // Ensure at least one parity date triggers cross-quadrant tension
+    const tensionDates = PARITY_DATES.map((d) => computeMoneyLineReading(d)).filter(
+      (r) => r.contradiction.hasTension
+    );
+    expect(tensionDates.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('decodes all presets, forgiving date formats, and rejects invalid dates', () => {
     expect(MONEY_LINE_PRESETS).toHaveLength(3);
     for (const preset of MONEY_LINE_PRESETS) {
       const decoded = decodeMoneyLineIso(preset.iso, preset.birthDate.label);
@@ -98,17 +148,27 @@ describe('Money Line calculator engine parity & math traces', () => {
       }
     }
 
+    for (const forgiving of ['1988-07-14', '07/14/1988', '14 Jul 1988', 'July 14, 1988']) {
+      const decoded = decodeMoneyLineInput(forgiving);
+      expect(decoded.ok).toBe(true);
+      if (decoded.ok) {
+        expect(decoded.reading.isoDate).toBe('1988-07-14');
+        expect(decoded.reading.triadCode).toBe('9-21-12');
+      }
+    }
+
     for (const bad of ['', 'not-a-date', '2023-02-29', '1899-05-01', '2101-01-01', '1989-11-31']) {
       const decoded = decodeMoneyLineIso(bad);
       expect(decoded.ok).toBe(false);
     }
   });
 
-  it('formats zero-PII share summaries without the birth date', () => {
+  it('formats zero-PII share summaries without birth date, year, or name', () => {
     const reading = computeMoneyLineReading({ year: 1988, month: 7, day: 14, label: 'Private Name' });
     const text = formatMoneyLineShareText(reading);
 
     expect(text).toContain('9-21-12');
+    expect(text).toContain(reading.contradiction.headline);
     expect(text).toContain(MONEY_LINE_CANONICAL);
     expect(text).not.toContain('1988-07-14');
     expect(text).not.toContain('1988');
@@ -133,7 +193,7 @@ describe('Money Line routing, SEO metadata & SSR smoke checks', () => {
     expect(faqSchema?.mainEntity).toHaveLength(MONEY_LINE_FAQ.length);
   });
 
-  it('renders cleanly in SSR with one h1, date input, real prices, no select, and full FAQ parity', () => {
+  it('renders cleanly in SSR with contradiction decoder, privacy mask, $9.99 bridge, real prices, and full FAQ parity', () => {
     const html = renderToStaticMarkup(
       createElement(MoneyLinePage, {
         onNavigate: vi.fn(),
@@ -144,6 +204,14 @@ describe('Money Line routing, SEO metadata & SSR smoke checks', () => {
 
     expect((html.match(/<h1\b/g) ?? []).length).toBe(1);
     expect(html).toContain('type="date"');
+    expect(html).toContain('Privacy Mask');
+    expect(html).toContain('In the Minus');
+    expect(html).toContain('In the Plus');
+    expect(html).toContain('Core (E) vs. Money Axis (K) Contradiction Decoder');
+    expect(html).toContain('One-time $9.99 (vs $19–$29/mo subscriptions elsewhere)');
+    expect(html).toContain('Opens instantly in browser for A4 PDF');
+    expect(html).toContain('7-day refund policy');
+    expect(html).toContain('data-shipsite-cta="money-line-personal-folio"');
     expect(html).not.toContain('<select');
     expect(html).not.toContain('\u00B7');
     expect(html).toContain('9-21-12');
