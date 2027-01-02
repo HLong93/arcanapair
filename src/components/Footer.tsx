@@ -3,6 +3,7 @@ import { getCheckoutConfig, SKU_CATALOG } from '../lib/checkout';
 import { BrandMark, type AppRoute } from './Header';
 import { useFunnel } from './useFunnel';
 import { FooterLanguages } from './LanguageLinks';
+import { emitPricingViewOnce, emitSampleOpenOnce } from '../lib/pricingMicroscope';
 
 export interface FooterProps {
   onNavigate: (path: AppRoute | `${AppRoute}#${string}`) => void;
@@ -33,7 +34,10 @@ function FooterImpl({ onNavigate, isHome = false }: FooterProps) {
             ))}
           </ul>
           <p>One-time prices in USD. Use the same Google account to buy or restore reports.
-            {' '}<a href="/sample-report" onClick={e => go(e, '/sample-report')}>See a sample report</a>
+            {' '}<a href="/sample-report" onClick={e => {
+              emitSampleOpenOnce({ surface: 'footer_pricing', source: 'footer_pricing' });
+              go(e, '/sample-report');
+            }}>See a sample report</a>
             {' / '}<a href="/legal#refunds" onClick={e => go(e, '/legal', 'refunds')}>Refund policy</a>
           </p>
         </section>
@@ -102,6 +106,7 @@ function FooterImpl({ onNavigate, isHome = false }: FooterProps) {
             <ul className="ap-footer-links">
               <li><a href="#pricing" onClick={event => {
                 if (event.isTrusted) measure('nav_pricing_click');
+                emitPricingViewOnce({ surface: 'footer_pricing', source: 'footer_pricing' });
               }}>Report pricing</a></li>
               <li><a href="/for-couples/" onClick={e => go(e, '/for-couples/')}>For couples</a></li>
               <li><a href="/vs-costar/" onClick={(e) => go(e, '/vs-costar/')}>ArcanaPair vs Co-Star</a></li>
@@ -114,7 +119,10 @@ function FooterImpl({ onNavigate, isHome = false }: FooterProps) {
                 </a>
               </li>
               <li>
-                <a href="/sample-report" onClick={(e) => go(e, '/sample-report')}>
+                <a href="/sample-report" onClick={(e) => {
+                  emitSampleOpenOnce({ surface: 'footer_pricing', source: 'footer_pricing' });
+                  go(e, '/sample-report');
+                }}>
                   Sample Monograph Folio
                 </a>
               </li>

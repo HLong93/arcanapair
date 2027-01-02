@@ -15,6 +15,12 @@ import {
 } from '../lib/checkout';
 import { WaxSealSvg } from './WaxSealSvg';
 import { ArcanaSigil } from './ArcanaSigils';
+import {
+  emitCheckoutClick,
+  emitPricingMicroscope,
+  emitPricingViewOnce,
+  emitSampleOpenOnce,
+} from '../lib/pricingMicroscope';
 
 export interface CheckoutModalProps {
   sku: CheckoutSku;
@@ -39,6 +45,7 @@ export function CheckoutModal({
 
   useEffect(() => {
     setGiftConfirmed(false);
+    emitPricingViewOnce({ sku, surface: 'checkout_modal', source: 'checkout_modal' });
     if (import.meta.env.DEV) startCheckout(sku, contextLabel);
     else trackEvent('checkout_opened', {sku, provider:'waffo', mode:'redirect'});
   }, [sku, contextLabel]);
@@ -53,6 +60,7 @@ export function CheckoutModal({
   const supportEmail = config.supportEmail || 'hello@arcanapair.com';
 
   const handleDemoUnlock = () => {
+    emitCheckoutClick({ sku, surface: 'checkout_modal', source: 'checkout_modal', provider: 'demo' });
     unlockDemoReport(sku);
     if (isFamily) {
       setGiftConfirmed(true);
@@ -62,6 +70,11 @@ export function CheckoutModal({
     } else {
       onUnlocked(sku);
     }
+  };
+
+  const handleOpenSample = () => {
+    emitSampleOpenOnce({ sku, surface: 'checkout_modal', source: 'checkout_modal' });
+    onSelectSample();
   };
 
   return (
@@ -181,6 +194,12 @@ export function CheckoutModal({
           <button ref={offer.ref} type="button" className="ap-btn ap-btn-wax" disabled={billing.opening}
             onClick={event => {
               offer.onClick(event);
+              emitCheckoutClick({
+                sku,
+                surface: 'checkout_modal',
+                source: 'checkout_modal',
+                provider: 'waffo',
+              });
               void checkout(sku, () => saveDraft(draft));
             }}>
             {billing.opening ? 'Opening secure checkout…' : `Pay ${item.formattedPrice} Once — Unlock ${item.title}`}
@@ -191,7 +210,7 @@ export function CheckoutModal({
               <p>Checkout is temporarily unavailable. Already paid? Check access here or contact {supportEmail} with your receipt.</p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
                 <button type="button" className="ap-btn ap-btn-brass" onClick={refreshBilling}>Check again</button>
-                <button type="button" className="ap-btn ap-btn-brass" onClick={onSelectSample}>Read sample</button>
+                <button type="button" className="ap-btn ap-btn-brass" onClick={handleOpenSample}>Read sample</button>
               </div>
             </>}
           </div>
@@ -207,6 +226,26 @@ export function CheckoutModal({
               className="ap-btn ap-btn-wax"
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => {
+                emitCheckoutClick({
+                  sku,
+                  surface: 'checkout_modal',
+                  source: 'checkout_modal',
+                  provider: config.provider,
+                });
+                if (config.provider === 'waffo') {
+                  emitPricingMicroscope(
+                    'waffo_redirect',
+                    {
+                      sku,
+                      surface: 'checkout_modal',
+                      source: 'checkout_modal',
+                      provider: 'waffo',
+                    },
+                    { useBeacon: true },
+                  );
+                }
+              }}
             >
               Continue to secure checkout ({config.provider})
               <ExternalLink size={15} strokeWidth={1.7} />
@@ -249,7 +288,7 @@ export function CheckoutModal({
               <button
                 type="button"
                 className="ap-btn ap-btn-brass"
-                onClick={onSelectSample}
+                onClick={handleOpenSample}
               >
                 Inspect sample monograph
               </button>

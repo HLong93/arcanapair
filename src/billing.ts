@@ -1,5 +1,6 @@
 'use client'
 import {useSyncExternalStore} from 'react'
+import {emitPricingMicroscope, notifyCheckoutIntent} from './lib/pricingMicroscope'
 
 type Receipt = 'pending' | 'confirmed' | 'unknown' | 'expired' | 'refunded'
 type Plan = {
@@ -114,6 +115,19 @@ export async function checkout(sku: string, saveDraft?: () => void) {
     if (!navigator.cookieEnabled) throw Error('cookies')
     sessionStorage.removeItem(receiptKey)
     saveDraft?.()
+    notifyCheckoutIntent()
+    if (!current.account && (sku === 'personal' || sku === 'couples' || sku === 'family')) {
+      emitPricingMicroscope(
+        'auth_wall_hit',
+        {
+          sku,
+          surface: 'checkout_modal',
+          source: 'checkout_modal',
+          reason: 'google_sign_in_redirect',
+        },
+        { useBeacon: true },
+      )
+    }
     window.location.assign('/api/pay/account?sku='+encodeURIComponent(sku))
   } catch {
     update({opening:false})
