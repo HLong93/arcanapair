@@ -82,7 +82,7 @@ export type DateFieldsValidation =
 
 export type ForecastMonthDayValidation =
   | { valid: true; month: number; day: number }
-  | { valid: false; field: 'month' | 'day'; error: string };
+  | { valid: false; field: 'month' | 'day'; error: string; isIncomplete: boolean };
 
 export function formatMonthOption(month: (typeof MONTHS)[number]): string {
   return `${month.code} - ${month.name}`;
@@ -237,25 +237,68 @@ export function validateDateFields(fields: DateFields): DateFieldsValidation {
   return { valid: true, day, month, year };
 }
 
+export function normalizeSwappedMonthDay(fields: DateFields): {
+  fields: DateFields;
+  swapped: boolean;
+  notice?: string;
+} {
+  const dayStr = fields.day.trim();
+  const monthStr = fields.month.trim();
+  if (!/^\d{1,2}$/.test(dayStr) || !/^\d{1,2}$/.test(monthStr)) {
+    return { fields, swapped: false };
+  }
+  const dayNum = Number(dayStr);
+  const monthNum = Number(monthStr);
+  if (dayNum < 1 || dayNum > 12 || monthNum < 13 || monthNum > 31) {
+    return { fields, swapped: false };
+  }
+  const yearNum = /^\d{4}$/.test(fields.year.trim()) ? Number(fields.year.trim()) : 2000;
+  if (!validateBirthDate(yearNum, dayNum, monthNum).valid) {
+    return { fields, swapped: false };
+  }
+  const monthEntry = MONTHS[dayNum - 1];
+  const nextFields: DateFields = {
+    ...fields,
+    day: String(monthNum),
+    month: String(dayNum),
+  };
+  return {
+    fields: nextFields,
+    swapped: true,
+    notice: `Adjusted to ${monthEntry.code} - ${monthEntry.name}, Day ${monthNum}`,
+  };
+}
+
 export function parseForecastMonthDay(
   monthRaw: string,
   dayRaw: string
 ): ForecastMonthDayValidation {
-  const month = matchMonthQuery(monthRaw);
+  const monthStr = monthRaw.trim();
+  const dayStr = dayRaw.trim();
+  const month = matchMonthQuery(monthStr);
   if (month === null) {
     return {
       valid: false,
       field: 'month',
       error: 'Select a birth month from 01 (January) to 12 (December).',
+      isIncomplete: !monthStr || isMonthInputPrefix(monthStr),
     };
   }
 
-  const dayStr = dayRaw.trim();
+  if (!dayStr) {
+    return {
+      valid: false,
+      field: 'day',
+      error: 'Enter a birth day between 1 and 31.',
+      isIncomplete: true,
+    };
+  }
   if (!/^\d{1,2}$/.test(dayStr)) {
     return {
       valid: false,
       field: 'day',
       error: 'Enter a birth day between 1 and 31.',
+      isIncomplete: false,
     };
   }
 
@@ -265,6 +308,7 @@ export function parseForecastMonthDay(
       valid: false,
       field: 'day',
       error: 'Enter a birth day between 1 and 31.',
+      isIncomplete: dayStr === '0',
     };
   }
 
@@ -277,16 +321,89 @@ export function parseForecastMonthDay(
         valid: false,
         field: 'day',
         error: 'February only has 29 days (leap day welcome).',
+        isIncomplete: false,
       };
     }
     return {
       valid: false,
       field: 'day',
       error: `${monthEntry?.name ?? 'That month'} only has ${daysInMonth(2000, month)} days.`,
+      isIncomplete: false,
     };
   }
 
   return { valid: true, month, day };
+}
+
+export function parseTypedForecastInput(
+  monthRaw: string,
+  dayRaw: string
+): { month: number; day: number; swapped: boolean; notice?: string } | null {
+  const mStr = monthRaw.trim();
+  const dStr = dayRaw.trim();
+
+  // Check if either input contains a full typed date (e.g. 07/14/1988, 1988-07-14, July 14, 1988).
+  for (const candidate of [mStr, dStr]) {
+    if (!candidate) continue;
+    const full = parsePastedBirthDate(candidate);
+    if (full) {
+      const m = Number(full.month);
+      const d = Number(full.day);
+      if (validateBirthDate(2000, m, d).valid) {
+        return { month: m, day: d, swapped: false };
+      }
+    }
+    const shortMd = /^(\d{1,2})[-/.](\d{1,2})$/.exec(candidate);
+    if (shortMd) {
+      const first = Number(shortMd[1]);
+      const second = Number(shortMd[2]);
+      if (first >= 1 && first <= 12 && second >= 1 && second <= 31 && validateBirthDate(2000, first, second).valid) {
+        return { month: first, day: second, swapped: false };
+      }
+      if (first >= 13 && first <= 31 && second >= 1 && second <= 12 && validateBirthDate(2000, second, first).valid) {
+        const monthEntry = MONTHS[second - 1];
+        return {
+          month: second,
+          day: first,
+          swapped: true,
+          notice: `Adjusted to ${monthEntry.code} - ${monthEntry.name}, Day ${first}`,
+        };
+      }
+    }
+    const monDay = /^([A-Za-z]+\.?)\s+(\d{1,2})$/.exec(candidate);
+    if (monDay) {
+      const m = matchMonthQuery(monDay[1]);
+      const d = Number(monDay[2]);
+      if (m && validateBirthDate(2000, m, d).valid) {
+        return { month: m, day: d, swapped: false };
+      }
+    }
+    const dayMon = /^(\d{1,2})\s+([A-Za-z]+\.?)$/.exec(candidate);
+    if (dayMon) {
+      const d = Number(dayMon[1]);
+      const m = matchMonthQuery(dayMon[2]);
+      if (m && validateBirthDate(2000, m, d).valid) {
+        return { month: m, day: d, swapped: false };
+      }
+    }
+  }
+
+  // Unambiguous US swap when numeric month is 13..31 and day is 1..12.
+  if (/^\d{1,2}$/.test(mStr) && /^\d{1,2}$/.test(dStr)) {
+    const mNum = Number(mStr);
+    const dNum = Number(dStr);
+    if (mNum >= 13 && mNum <= 31 && dNum >= 1 && dNum <= 12 && validateBirthDate(2000, dNum, mNum).valid) {
+      const monthEntry = MONTHS[dNum - 1];
+      return {
+        month: dNum,
+        day: mNum,
+        swapped: true,
+        notice: `Adjusted to ${monthEntry.code} - ${monthEntry.name}, Day ${mNum}`,
+      };
+    }
+  }
+
+  return null;
 }
 
 export function parsePastedBirthDate(

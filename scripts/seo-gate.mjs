@@ -27,7 +27,7 @@ const primaryTypes = new Map([
   ['/karmic-tail/6-17-11/', 'Article'],
   ['/destiny-matrix-money-line-calculator/', 'WebApplication'],
   ['/child-matrix', 'WebApplication'],
-  ['/arcana', 'CollectionPage'], ['/sample-report', 'CreativeWork'],
+  ['/arcana', 'CollectionPage'], ['/pricing/', 'WebPage'], ['/sample-report', 'CreativeWork'],
   ['/methodology', 'TechArticle'], ['/legal', 'WebPage'],
   ...Array.from({ length: 22 }, (_, i) => [`/arcana/${i + 1}`, 'Article']),
 ]);
@@ -172,6 +172,21 @@ function checkPage(path, doc) {
     assert.ok(questions.length >= 3, `Expected at least three visible FAQs on ${path}`);
     assert.deepEqual(faqs[0].mainEntity, questions, `${path} FAQ schema differs from visible answers`);
   }
+  if (path === '/pricing/') {
+    const catalog = schemas.filter(item => item['@type'] === 'OfferCatalog');
+    assert.equal(catalog.length, 1, 'Missing or duplicate OfferCatalog on /pricing/');
+    assert.deepEqual(catalog[0].itemListElement.map(o => o.price), ['9.99', '19.99', '29.99'], 'Wrong OfferCatalog prices on /pricing/');
+    const faqs = schemas.filter(item => item['@type'] === 'FAQPage');
+    assert.equal(faqs.length, 1, 'Missing or duplicate FAQPage on /pricing/');
+    const questions = [...doc.querySelectorAll('main details')].map(row => ({
+      '@type': 'Question', name: one(row, 'summary').textContent.trim(),
+      acceptedAnswer: { '@type': 'Answer', text: one(row, 'p').textContent.trim() },
+    }));
+    assert.ok(questions.length >= 6, 'Expected at least six visible FAQs on /pricing/');
+    assert.deepEqual(faqs[0].mainEntity, questions, '/pricing/ FAQ schema differs from visible answers');
+    const mainText = (doc.querySelector('main')?.textContent ?? '').replace(/\s+/g, ' ').trim();
+    assert.ok(mainText.length > 2000, `/pricing/ <main> text too short: ${mainText.length}`);
+  }
   if (/^\/arcana\/(?:[1-9]|1\d|2[0-2])$/.test(path)) {
     assert.ok(doc.querySelector('main a[href="/karmic-tail"]'), `${path}: missing /karmic-tail contextual link`);
     assert.ok(doc.querySelector('main a[href="/"]'), `${path}: missing / contextual link`);
@@ -218,6 +233,7 @@ for (const [fromPath, toPath] of [
   ['/destiny-matrix-vs-four-pillars', '/destiny-matrix-vs-four-pillars/'],
   ['/matrix-destiny-alternative', '/matrix-destiny-alternative/'],
   ['/karmic-tail/9-9-18', '/karmic-tail/9-9-18/'],
+  ['/pricing', '/pricing/'],
 ]) {
   const dirRedirect = await fetchLocal(fromPath, 308, 'text/html');
   assert.equal(dirRedirect.headers.get('location'), toPath, `Wrong redirect for ${fromPath}`);

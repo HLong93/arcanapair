@@ -14,6 +14,7 @@ import {
   MONTHS as DATE_MONTHS,
   parseForecastMonthDay,
   parsePastedBirthDate,
+  parseTypedForecastInput,
 } from '../lib/dateFields';
 import { calculateForecast, forecastSummary, type Forecast } from '../lib/forecast';
 import { SKU_CATALOG } from '../lib/checkout';
@@ -222,6 +223,7 @@ export default function ForecastPage({
   const [monthOpen, setMonthOpen] = useState(false);
   const [dayValue, setDayValue] = useState('');
   const [error, setError] = useState<{ field: 'month' | 'day'; message: string } | null>(null);
+  const [autoNotice, setAutoNotice] = useState<string | null>(null);
   const [localExportOpen, setLocalExportOpen] = useState(false);
   const localExportTriggerRef = useRef<HTMLElement | null>(null);
   const billing = useBilling();
@@ -267,23 +269,57 @@ export default function ForecastPage({
     setDayValue(parsed.day);
     setMonthOpen(false);
     setError(null);
+    setAutoNotice(null);
+  }
+
+  function tryNormalizeTypedDate(nextMonthRaw: string, nextDayRaw: string) {
+    const parsed = parseTypedForecastInput(nextMonthRaw, nextDayRaw);
+    if (!parsed) return null;
+    const matched = DATE_MONTHS[parsed.month - 1];
+    setMonthValue(matched ? formatMonthOption(matched) : String(parsed.month));
+    setDayValue(String(parsed.day));
+    setMonthOpen(false);
+    setError(null);
+    setAutoNotice(parsed.notice ?? null);
+    return parsed;
   }
 
   function calculate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    startChartTask();
+    const normalized = tryNormalizeTypedDate(monthValue, dayValue);
+    if (normalized) {
+      const result = calculateForecast(normalized.month, normalized.day);
+      if (result) {
+        startChartTask();
+        setSubmittedDate({ month: normalized.month, day: normalized.day });
+        setReading(result);
+        finishChartTask();
+        return;
+      }
+    }
+
     const checked = parseForecastMonthDay(monthValue, dayValue);
-    const result = checked.valid ? calculateForecast(checked.month, checked.day) : null;
-    if (!checked.valid || !result) {
-      const nextErr = !checked.valid
-        ? { field: checked.field, message: checked.error }
-        : { field: 'day' as const, message: 'Enter a valid day for that month. February 29 is welcome.' };
-      setError(nextErr);
-      (nextErr.field === 'month' ? month : day).current?.focus();
+    if (!checked.valid) {
+      setError({ field: checked.field, message: checked.error });
+      (checked.field === 'month' ? month : day).current?.focus();
+      // Never pollute task_error with blank or partially typed form submissions.
+      if (!checked.isIncomplete) {
+        startChartTask();
+        finishChartTask('invalid_date');
+      }
+      return;
+    }
+
+    startChartTask();
+    const result = calculateForecast(checked.month, checked.day);
+    if (!result) {
+      setError({ field: 'day', message: 'Enter a valid day for that month. February 29 is welcome.' });
+      day.current?.focus();
       finishChartTask('invalid_date');
       return;
     }
     setError(null);
+    setAutoNotice(null);
     setSubmittedDate({ month: checked.month, day: checked.day });
     setReading(result);
     finishChartTask();
@@ -435,8 +471,10 @@ export default function ForecastPage({
                           onChange={(e) => {
                             setMonthValue(e.target.value);
                             setError(null);
+                            setAutoNotice(null);
                           }}
                           onBlur={(e) => {
+                            tryNormalizeTypedDate(e.currentTarget.value, dayValue);
                             if (!monthWrapRef.current?.contains(e.relatedTarget as Node | null)) {
                               setMonthOpen(false);
                             }
@@ -526,6 +564,10 @@ export default function ForecastPage({
                         onChange={(e) => {
                           setDayValue(e.target.value.replace(/\D/g, '').slice(0, 2));
                           setError(null);
+                          setAutoNotice(null);
+                        }}
+                        onBlur={(e) => {
+                          tryNormalizeTypedDate(monthValue, e.currentTarget.value);
                         }}
                       />
                     </label>
@@ -534,6 +576,8 @@ export default function ForecastPage({
                   <div className="forecast-error-slot">
                     {error ? (
                       <p id="forecast-error" role="alert">{error.message}</p>
+                    ) : autoNotice ? (
+                      <p role="status" className="forecast-note" style={{ color: 'var(--emerald-glow)' }}>{autoNotice}</p>
                     ) : (
                       <p className="forecast-note"><LockKeyhole size={14} aria-hidden /> Free, no sign-in. Your date stays in this tab.</p>
                     )}

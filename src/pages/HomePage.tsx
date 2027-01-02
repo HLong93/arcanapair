@@ -171,7 +171,7 @@ function hasUnconfirmedSample(draft?: FolioDraft | null) {
 function parseFields(fields: DateFields) {
   const check = validateDateFields(fields);
   if (!check.valid) {
-    return { valid: false as const, error: check.error };
+    return { valid: false as const, error: check.error, isIncomplete: check.isIncomplete };
   }
   return {
     valid: true as const,
@@ -1268,6 +1268,13 @@ export function HomePage({
               const checkA = parseFields(effectiveA);
               const checkB = parseFields(effectiveB);
               const allValid = checkA.valid && (mode !== 'pair' || checkB.valid);
+              const hasIncomplete =
+                (!checkA.valid && checkA.isIncomplete) ||
+                (mode === 'pair' && !checkB.valid && checkB.isIncomplete);
+              if (hasIncomplete) {
+                setPulseNonce((n) => n + 1);
+                return;
+              }
               if (!pendingCalculation.current && !allValid) {
                 startChartTask();
                 finishChartTask('invalid_date');

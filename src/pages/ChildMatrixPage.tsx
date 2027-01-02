@@ -23,6 +23,7 @@ import { CHILD_MATRIX_DISCLAIMER, CHILD_MATRIX_INTRO } from '../data/childMatrix
 import { playPlateReveal, playSwitchDetent } from '../lib/atelierAudio';
 import { SmartDateBar, type DateFields } from '../components/DateInstrument';
 import { ArcanaSigil } from '../components/ArcanaSigils';
+import { emitCheckoutClick } from '../lib/pricingMicroscope';
 import type { AppRoute } from '../components/Header';
 
 export interface ChildMatrixPageProps {
@@ -409,10 +410,16 @@ export function ChildMatrixPage({
             type="button"
             className="ap-btn ap-btn-gold"
             disabled={!parsedChild.valid || (includeParent && !parsedParent.valid)}
-            onClick={() => onOpenCheckout('family', childChart.label + ' — Family & Circle Vault', {
-              dateA:childFields, dateB:includeParent ? parentFields : undefined, view:'child',
-              confirmedA:childFields !== DEFAULT_CHILD, confirmedB:includeParent && parentFields !== DEFAULT_PARENT,
-            })}
+            onClick={() => {
+              emitCheckoutClick(
+                { sku: 'family', surface: 'child_pass', source: 'child_matrix' },
+                { path: '/child-matrix' },
+              );
+              onOpenCheckout('family', childChart.label + ' — Family & Circle Vault', {
+                dateA:childFields, dateB:includeParent ? parentFields : undefined, view:'child',
+                confirmedA:childFields !== DEFAULT_CHILD, confirmedB:includeParent && parentFields !== DEFAULT_PARENT,
+              });
+            }}
           >
             <Sparkles size={15} />
             {billing.access.includes('family') ? 'Open Child Matrix folio' : 'Unlock Family Pass ($29.99)'}

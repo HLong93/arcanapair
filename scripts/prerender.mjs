@@ -56,6 +56,7 @@ function resolveRouteEntryCss(routePath) {
   else if (routePath === '/arcana') entryKey = 'src/pages/ArcanaLibraryPage.tsx';
   else if (/^\/arcana\/\d+$/.test(routePath)) entryKey = 'src/pages/ArcanaDetailPage.tsx';
   else if (routePath === '/sample-report') entryKey = 'src/pages/SampleReportPage.tsx';
+  else if (routePath === '/pricing/') entryKey = 'src/pages/PricingPage.tsx';
   else if (routePath === '/methodology') entryKey = 'src/pages/MethodologyPage.tsx';
   else if (routePath === '/legal') entryKey = 'src/pages/LegalPage.tsx';
   else return [];
@@ -178,6 +179,29 @@ for (const { path, entry } of entries) {
     const faq = meta.jsonLd.find(item => item['@type'] === 'FAQPage');
     for (const question of faq.mainEntity) {
       assert.ok(body.includes(escape(question.name)) && body.includes(escape(question.acceptedAnswer.text)));
+    }
+  }
+  if (path === '/pricing/') {
+    assert.ok(meta.jsonLd.some(item => item['@type'] === 'WebPage'), '/pricing/ missing WebPage JSON-LD');
+    const catalog = meta.jsonLd.find(item => item['@type'] === 'OfferCatalog');
+    assert.ok(catalog && catalog.itemListElement?.length === 3, '/pricing/ missing 3-tier OfferCatalog');
+    const offerPrices = catalog.itemListElement.map(o => o.price);
+    assert.deepEqual(offerPrices, ['9.99', '19.99', '29.99'], '/pricing/ OfferCatalog price mismatch');
+    const faq = meta.jsonLd.find(item => item['@type'] === 'FAQPage');
+    assert.ok(faq && faq.mainEntity.length >= 6, '/pricing/ missing FAQPage');
+    for (const question of faq.mainEntity) {
+      assert.ok(
+        body.includes(escapeReactText(question.name)) &&
+        body.includes(escapeReactText(question.acceptedAnswer.text)),
+        '/pricing/ FAQ text mismatch: ' + question.name
+      );
+    }
+    const mainMatch = body.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
+    assert.ok(mainMatch, '/pricing/ missing <main>');
+    const plainMain = mainMatch[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    assert.ok(plainMain.length > 2000, `/pricing/ <main> visible text too short (${plainMain.length} chars)`);
+    for (const marker of ['$9.99', '$19.99', '$29.99', 'For symbolic reflection only']) {
+      assert.ok(body.includes(marker), '/pricing/ missing required text: ' + marker);
     }
   }
   const schemas = JSON.stringify(meta.jsonLd.length === 1 ? meta.jsonLd[0] : meta.jsonLd).replaceAll('<', '\\u003c');

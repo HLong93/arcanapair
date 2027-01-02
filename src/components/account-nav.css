@@ -156,6 +156,46 @@ dialog.purchase-panel::backdrop{
 }
 .purchase-panel .ap-panel-foot button:hover{color:var(--account-ink)}
 .purchase-panel .ap-panel-foot button:disabled{opacity:.5;cursor:default}
+.purchase-panel a.ap-secondary-google{
+  width:100%;min-height:38px;
+  font-weight:500;text-decoration:none;
+  color:color-mix(in srgb,var(--account-text) 74%,transparent);
+}
+.purchase-panel a.ap-secondary-google:hover{color:var(--account-ink)}
+.purchase-panel .ap-backup-form{
+  position:relative;z-index:1;
+  display:flex;flex-direction:column;gap:8px;
+  margin-bottom:14px;
+}
+.purchase-panel .ap-backup-form label{
+  font:600 10.5px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif;
+  letter-spacing:.14em;text-transform:uppercase;
+  color:var(--account-ink);
+}
+.purchase-panel .ap-backup-row{display:flex;gap:8px}
+.purchase-panel .ap-backup-row input{
+  flex:1;min-width:0;min-height:38px;padding:0 10px;
+  border-radius:4px;border:1px solid var(--ap-edge);
+  background:rgba(0,0,0,.36);color:var(--account-text);
+  font:400 13.5px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+.purchase-panel .ap-backup-row button{
+  min-height:38px;padding:0 14px;border-radius:4px;
+  border:1px solid var(--ap-edge);background:var(--ap-tone);
+  color:var(--account-ink);font-size:13px;
+}
+.purchase-panel .ap-backup-row button:hover{background:var(--ap-tone-hi)}
+.purchase-panel .ap-backup-note{
+  margin:2px 0 0;font:400 12.5px/1.45 system-ui,-apple-system,'Segoe UI',sans-serif;
+  color:#8BD5BE;
+}
+.purchase-panel .ap-backup-code{
+  display:block;margin-top:4px;padding:5px 8px;
+  border-radius:4px;border:1px solid rgba(139,213,190,.35);
+  background:rgba(0,0,0,.35);color:var(--account-text);
+  font:600 13px/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;
+  letter-spacing:.06em;user-select:all;
+}
 .purchase-panel .ap-panel-error{
   margin:8px 0 0;text-align:center;
   font:500 13px/1.45 system-ui,-apple-system,'Segoe UI',sans-serif;

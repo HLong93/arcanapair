@@ -22,6 +22,12 @@ import { playSwitchDetent } from '../lib/atelierAudio';
 import { ArcanaSigil } from './ArcanaSigils';
 import { WaxSealSvg } from './WaxSealSvg';
 import { AntiSubscriptionTrustBar, PersonalTocPreview } from './PersonalTocPreview';
+import { PricingExitSurvey } from './PricingExitSurvey';
+import {
+  emitCheckoutClick,
+  emitPricingViewOnce,
+  emitSampleOpenOnce,
+} from '../lib/pricingMicroscope';
 import '../styles/dossier-preview.css';
 
 interface SpecimenPlate {
@@ -362,6 +368,7 @@ export function MonographDossierPreview(props: MonographDossierPreviewProps) {
   const [activePlateIdx, setActivePlateIdx] = useState(0);
   const [showJumpBar, setShowJumpBar] = useState(false);
   const [ctaHighlighted, setCtaHighlighted] = useState(false);
+  const [pricingSeen, setPricingSeen] = useState(false);
   const sectionRef = useRef<HTMLElement | null>(null);
   const localOfferBtnRef = useRef<HTMLButtonElement | null>(null);
   const highlightTimerRef = useRef<number | null>(null);
@@ -369,6 +376,31 @@ export function MonographDossierPreview(props: MonographDossierPreviewProps) {
   const tierOptionRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const headingId = useId();
   const platePanelId = useId();
+  const routePath = props.mode === 'couples' ? '/compatibility' : '/2027-forecast/';
+  const microscopeSource = props.mode === 'couples' ? 'compatibility_preview' : 'forecast_preview';
+
+  useEffect(() => {
+    const markSeen = () => {
+      setPricingSeen(true);
+      emitPricingViewOnce(
+        { surface: 'dossier_preview', source: microscopeSource },
+        { path: routePath },
+      );
+    };
+    const node = sectionRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          markSeen();
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.12 },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [microscopeSource, routePath]);
 
   useEffect(() => {
     return () => {
@@ -518,6 +550,10 @@ export function MonographDossierPreview(props: MonographDossierPreviewProps) {
               className="ap-dossier-quiet-link ap-dossier-sample-top"
               onClick={(event) => {
                 event.preventDefault();
+                emitSampleOpenOnce(
+                  { surface: 'dossier_preview', source: microscopeSource },
+                  { path: routePath },
+                );
                 props.onOpenSample();
               }}
             >
@@ -737,6 +773,10 @@ export function MonographDossierPreview(props: MonographDossierPreviewProps) {
                   if (isPrimaryCouplesButton && props.onPrimaryOfferClick) {
                     props.onPrimaryOfferClick(event);
                   }
+                  emitCheckoutClick(
+                    { sku: selectedSku, surface: 'dossier_preview', source: microscopeSource },
+                    { path: routePath },
+                  );
                   props.onUnlock(selectedSku);
                 }}
               >
@@ -765,6 +805,10 @@ export function MonographDossierPreview(props: MonographDossierPreviewProps) {
                     className="ap-dossier-quiet-link"
                     onClick={(event) => {
                       event.preventDefault();
+                      emitSampleOpenOnce(
+                        { surface: 'dossier_preview', source: microscopeSource },
+                        { path: routePath },
+                      );
                       props.onOpenSample();
                     }}
                   >
@@ -824,6 +868,14 @@ export function MonographDossierPreview(props: MonographDossierPreviewProps) {
           </button>
         </aside>
       )}
+
+      <PricingExitSurvey
+        surface="dossier_preview"
+        path={routePath}
+        sku={selectedSku}
+        armed={pricingSeen}
+        disabled={props.unlockedSkus.length > 0}
+      />
     </>
   );
 }

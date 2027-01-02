@@ -12,6 +12,7 @@ import {
 } from '../data/matrixDestinyComparison';
 import { couplesFaq, helpArticles } from '../data/faq';
 import { landingMeta, landings } from '../i18n/landings';
+import { PRICING_FAQ, PRICING_PATH } from '../data/pricing';
 import {
   FOUR_PILLARS_PATH,
   homeLanguage,
@@ -387,6 +388,68 @@ function englishSeo(path: string): RouteSeoMeta {
           buildBreadcrumbs([
             { name: SITE_NAME, path: '/' },
             { name: 'Matrix-Destiny Alternative', path: MATRIX_DESTINY_PATH },
+          ]),
+        ],
+      };
+    }
+
+    case PRICING_PATH: {
+      const canonical = `${SITE_ORIGIN}${PRICING_PATH}`;
+      const title = 'ArcanaPair Pricing: $9.99 Personal, $19.99 Couples & $29.99 Family';
+      const description =
+        'Transparent one-time Destiny Matrix report pricing: $9.99 Personal, $19.99 Couples, $29.99 Family. No subscription, 7-day full refund, zero signup required. For symbolic reflection only.';
+      return {
+        path: PRICING_PATH,
+        title,
+        description,
+        canonical,
+        ogTitle: title,
+        ogDescription: description,
+        ogImage: DEFAULT_OG_IMAGE,
+        jsonLd: [
+          {
+            '@context': 'https://schema.org',
+            '@type': 'WebPage',
+            name: 'ArcanaPair Pricing',
+            description,
+            url: canonical,
+          },
+          {
+            '@context': 'https://schema.org',
+            '@type': 'OfferCatalog',
+            name: 'ArcanaPair One-Time Digital Editions',
+            url: canonical,
+            itemListElement: [
+              {
+                '@type': 'Offer',
+                name: 'Personal Folio',
+                price: '9.99',
+                priceCurrency: 'USD',
+                availability: 'https://schema.org/InStock',
+                url: canonical,
+              },
+              {
+                '@type': 'Offer',
+                name: 'Couples Edition',
+                price: '19.99',
+                priceCurrency: 'USD',
+                availability: 'https://schema.org/InStock',
+                url: canonical,
+              },
+              {
+                '@type': 'Offer',
+                name: 'Family & Circle Pass',
+                price: '29.99',
+                priceCurrency: 'USD',
+                availability: 'https://schema.org/InStock',
+                url: canonical,
+              },
+            ],
+          },
+          buildFaqSchema(PRICING_FAQ),
+          buildBreadcrumbs([
+            { name: SITE_NAME, path: '/' },
+            { name: 'Pricing', path: PRICING_PATH },
           ]),
         ],
       };

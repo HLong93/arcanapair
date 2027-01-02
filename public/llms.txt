@@ -53,7 +53,8 @@
 
 ## Reports, help and privacy
 
-- [Sample Couples report](https://arcanapair.com/sample-report): Preview a report before buying. One-time digital editions cost US$9.99 for Personal, US$19.99 for Couples and US$29.99 for Family. Use the same Google account to buy or restore a report.
+- [Pricing and One-Time Editions](https://arcanapair.com/pricing/): Optional one-time digital editions cost US$9.99 for Personal Folio, US$19.99 for Couples Edition and US$29.99 for Family & Circle Pass. No subscription, 7-day full refund and guest checkout without Google sign-in. Restore anytime with a recovery code, backup email link or Google. For symbolic reflection only.
+- [Sample Couples report](https://arcanapair.com/sample-report): Preview a report before buying. One-time digital editions cost US$9.99 for Personal, US$19.99 for Couples and US$29.99 for Family, with guest checkout and optional backup email or Google restore.
 - [Help Center](https://arcanapair.com/help/): Find instructions for partner invitations, printing, saved charts and refunds.
 - [Policies](https://arcanapair.com/legal): Chart arithmetic runs locally without sending raw birth dates to a server. It requires no name, email or account. Saved charts remain in browser storage until removed. Optional email summaries, sign-in and purchases use online services. Keep birth dates, invitation links and personal reports private.
 

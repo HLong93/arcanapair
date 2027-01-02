@@ -15,6 +15,12 @@ import {
 } from '../lib/checkout';
 import { WaxSealSvg } from './WaxSealSvg';
 import { ArcanaSigil } from './ArcanaSigils';
+import {
+  emitCheckoutClick,
+  emitPricingMicroscope,
+  emitPricingViewOnce,
+  emitSampleOpenOnce,
+} from '../lib/pricingMicroscope';
 
 export interface CheckoutModalProps {
   sku: CheckoutSku;
@@ -36,9 +42,12 @@ export function CheckoutModal({
   const billing = useBilling();
   const offer = useOffer(sku, 'panel', sku);
   const [giftConfirmed, setGiftConfirmed] = useState(false);
+  const [backupEmail, setBackupEmail] = useState('');
+  const [emailError, setEmailError] = useState<string | null>(null);
 
   useEffect(() => {
     setGiftConfirmed(false);
+    emitPricingViewOnce({ sku, surface: 'checkout_modal', source: 'checkout_modal' });
     if (import.meta.env.DEV) startCheckout(sku, contextLabel);
     else trackEvent('checkout_opened', {sku, provider:'waffo', mode:'redirect'});
   }, [sku, contextLabel]);
@@ -53,6 +62,7 @@ export function CheckoutModal({
   const supportEmail = config.supportEmail || 'hello@arcanapair.com';
 
   const handleDemoUnlock = () => {
+    emitCheckoutClick({ sku, surface: 'checkout_modal', source: 'checkout_modal', provider: 'demo' });
     unlockDemoReport(sku);
     if (isFamily) {
       setGiftConfirmed(true);
@@ -62,6 +72,11 @@ export function CheckoutModal({
     } else {
       onUnlocked(sku);
     }
+  };
+
+  const handleOpenSample = () => {
+    emitSampleOpenOnce({ sku, surface: 'checkout_modal', source: 'checkout_modal' });
+    onSelectSample();
   };
 
   return (
@@ -164,34 +179,92 @@ export function CheckoutModal({
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.85rem', color: 'var(--ivory-muted)', lineHeight: 1.55 }}>
           <p>
-            <strong style={{ color: 'var(--ivory)' }}>How checkout works:</strong> You’ll sign in with Google first so your one-time purchase stays linked to your account if you ever need to restore it. Checkout runs securely through Waffo, which only sees the edition you chose — never your birth dates.
+            <strong style={{ color: 'var(--ivory)' }}>How checkout works:</strong> No account required. Checkout runs securely through Waffo, which only sees the edition you chose — never your birth dates. Add an optional backup email below to receive a cross-device recovery link after payment.
           </p>
           <p>
-            <strong style={{ color: 'var(--ivory)' }}>Right after payment:</strong> Your current dates stay in this tab for up to 2 hours, so your full report opens immediately to read or print to PDF locally.{' '}
-            <a href="/api/pay/account" style={{ color: 'var(--gold-bright)', textDecoration: 'underline' }}>
-              Google account and purchase recovery
-            </a>
+            <strong style={{ color: 'var(--ivory)' }}>Right after payment:</strong> Your current dates stay in this tab for up to 2 hours, so your full report opens immediately to read or print to PDF locally.
           </p>
         </div>
+
+        {!billing.account && !billing.access.includes(sku) && !billing.returning && billing.products.includes(sku) && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+            <label
+              htmlFor={`checkout-backup-email-${sku}`}
+              style={{ fontSize: '0.8rem', color: 'var(--ivory-muted)', fontWeight: 500 }}
+            >
+              Optional backup email for cross-device restore
+            </label>
+            <input
+              id={`checkout-backup-email-${sku}`}
+              type="email"
+              autoComplete="email"
+              data-clarity-mask="true"
+              className="ap-input"
+              style={{ minHeight: '42px', fontSize: '0.88rem' }}
+              placeholder="Leave blank to pay immediately, or you@example.com"
+              value={backupEmail}
+              onChange={(event) => {
+                setBackupEmail(event.target.value);
+                if (emailError) setEmailError(null);
+              }}
+            />
+            {emailError && (
+              <p role="alert" style={{ fontSize: '0.8rem', color: '#F6B89D', margin: 0 }}>
+                {emailError}
+              </p>
+            )}
+          </div>
+        )}
+
         {billing.access.includes(sku) ? (
           <button type="button" className="ap-btn ap-btn-wax" onClick={() => onUnlocked(sku)}>View unlocked report</button>
         ) : billing.returning ? (
           <button type="button" className="ap-btn ap-btn-wax" onClick={refreshBilling}>Check pending payment</button>
         ) : billing.products.includes(sku) ? (
-          <button ref={offer.ref} type="button" className="ap-btn ap-btn-wax" disabled={billing.opening}
-            onClick={event => {
-              offer.onClick(event);
-              void checkout(sku, () => saveDraft(draft));
-            }}>
-            {billing.opening ? 'Opening secure checkout…' : `Pay ${item.formattedPrice} Once — Unlock ${item.title}`}
-          </button>
+          <>
+            <button ref={offer.ref} type="button" className="ap-btn ap-btn-wax" disabled={billing.opening}
+              onClick={event => {
+                const trimmed = backupEmail.trim();
+                if (trimmed && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed)) {
+                  setEmailError('Enter a valid email address, or leave it blank.');
+                  return;
+                }
+                setEmailError(null);
+                offer.onClick(event);
+                emitCheckoutClick({
+                  sku,
+                  surface: 'checkout_modal',
+                  source: 'checkout_modal',
+                  provider: 'waffo',
+                });
+                void checkout(sku, {
+                  saveDraft: () => saveDraft(draft),
+                  email: trimmed || undefined,
+                  surface: 'checkout_modal',
+                  source: 'checkout_modal',
+                });
+              }}>
+              {billing.opening ? 'Opening secure checkout…' : `Pay ${item.formattedPrice} Once — Unlock ${item.title}`}
+            </button>
+            <p style={{ fontSize: '0.8rem', color: 'var(--ivory-subtle)', margin: 0, textAlign: 'center' }}>
+              Already purchased?{' '}
+              <a href="/pricing/#restore" style={{ color: 'var(--gold-bright)', textDecoration: 'underline' }}>
+                Restore with recovery code
+              </a>
+              {' or '}
+              <a href="/api/pay/account" style={{ color: 'var(--gold-bright)', textDecoration: 'underline' }}>
+                Google
+              </a>
+              .
+            </p>
+          </>
         ) : !import.meta.env.DEV ? (
           <div role="status" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             {billing.phase === 'loading' ? 'Checking your access…' : <>
               <p>Checkout is temporarily unavailable. Already paid? Check access here or contact {supportEmail} with your receipt.</p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
                 <button type="button" className="ap-btn ap-btn-brass" onClick={refreshBilling}>Check again</button>
-                <button type="button" className="ap-btn ap-btn-brass" onClick={onSelectSample}>Read sample</button>
+                <button type="button" className="ap-btn ap-btn-brass" onClick={handleOpenSample}>Read sample</button>
               </div>
             </>}
           </div>
@@ -207,6 +280,26 @@ export function CheckoutModal({
               className="ap-btn ap-btn-wax"
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => {
+                emitCheckoutClick({
+                  sku,
+                  surface: 'checkout_modal',
+                  source: 'checkout_modal',
+                  provider: config.provider,
+                });
+                if (config.provider === 'waffo') {
+                  emitPricingMicroscope(
+                    'waffo_redirect',
+                    {
+                      sku,
+                      surface: 'checkout_modal',
+                      source: 'checkout_modal',
+                      provider: 'waffo',
+                    },
+                    { useBeacon: true },
+                  );
+                }
+              }}
             >
               Continue to secure checkout ({config.provider})
               <ExternalLink size={15} strokeWidth={1.7} />
@@ -249,7 +342,7 @@ export function CheckoutModal({
               <button
                 type="button"
                 className="ap-btn ap-btn-brass"
-                onClick={onSelectSample}
+                onClick={handleOpenSample}
               >
                 Inspect sample monograph
               </button>
