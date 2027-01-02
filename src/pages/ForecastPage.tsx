@@ -436,6 +436,11 @@ export default function ForecastPage({
                             setMonthValue(e.target.value);
                             setError(null);
                           }}
+                          onBlur={(e) => {
+                            if (!monthWrapRef.current?.contains(e.relatedTarget as Node | null)) {
+                              setMonthOpen(false);
+                            }
+                          }}
                           onKeyDown={(e) => {
                             if (e.key === 'ArrowDown' && !monthOpen) {
                               e.preventDefault();
@@ -453,8 +458,9 @@ export default function ForecastPage({
                           aria-controls={monthListboxId}
                           onMouseDown={(e) => e.preventDefault()}
                           onClick={() => {
+                            const nextOpen = !monthOpen;
                             month.current?.blur();
-                            setMonthOpen((prev) => !prev);
+                            setMonthOpen(nextOpen);
                           }}
                         >
                           <ChevronDown size={15} strokeWidth={1.8} aria-hidden="true" />
@@ -514,6 +520,9 @@ export default function ForecastPage({
                         aria-invalid={error?.field === 'day'}
                         aria-describedby={error?.field === 'day' ? 'forecast-error' : undefined}
                         onPaste={handleDatePaste}
+                        onFocus={() => {
+                          setMonthOpen(false);
+                        }}
                         onChange={(e) => {
                           setDayValue(e.target.value.replace(/\D/g, '').slice(0, 2));
                           setError(null);

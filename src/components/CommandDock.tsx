@@ -110,6 +110,7 @@ function CommandDockImpl({
   const [archiveOpen, setArchiveOpen] = useState(false);
 
   const dockRef = useRef<HTMLDivElement | null>(null);
+  const monthBoxRef = useRef<HTMLDivElement | null>(null);
   const dayInputRef = useRef<HTMLInputElement | null>(null);
   const monthInputRef = useRef<HTMLInputElement | null>(null);
   const yearInputRef = useRef<HTMLInputElement | null>(null);
@@ -377,6 +378,7 @@ function CommandDockImpl({
               value={activeFields.day}
               onFocus={(e) => {
                 setFocusedField('day');
+                setMonthOpen(false);
                 e.currentTarget.select();
               }}
               onBlur={() => {
@@ -412,7 +414,7 @@ function CommandDockImpl({
 
           <div className="ap-dock-field">
             <span className="ap-dock-field-label" aria-hidden="true">Month</span>
-            <div className="ap-dock-month-box">
+            <div ref={monthBoxRef} className="ap-dock-month-box">
               <input
                 ref={monthInputRef}
                 type="text"
@@ -475,10 +477,13 @@ function CommandDockImpl({
                     commitFields({ ...activeFields, month: raw });
                   }
                 }}
-                onBlur={() => {
+                onBlur={(e) => {
                   setFocusedField((cur) => (cur === 'month' ? null : cur));
                   setBlurredFields((prev) => ({ ...prev, month: true }));
                   if (matchedMonth) setMonthDraft(null);
+                  if (!monthBoxRef.current?.contains(e.relatedTarget as Node | null)) {
+                    setMonthOpen(false);
+                  }
                 }}
                 onKeyDown={(e) => {
                   if (e.key === 'ArrowUp') {
@@ -594,6 +599,7 @@ function CommandDockImpl({
               value={activeFields.year}
               onFocus={(e) => {
                 setFocusedField('year');
+                setMonthOpen(false);
                 e.currentTarget.select();
               }}
               onBlur={() => {

@@ -46,6 +46,7 @@ export function SmartDateBar({
   const [monthOpen, setMonthOpen] = useState(false);
   const [monthDraft, setMonthDraft] = useState<string | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
+  const monthBoxRef = useRef<HTMLDivElement | null>(null);
   const dayRef = useRef<HTMLInputElement | null>(null);
   const monthInputRef = useRef<HTMLInputElement | null>(null);
   const yearRef = useRef<HTMLInputElement | null>(null);
@@ -157,9 +158,7 @@ export function SmartDateBar({
     monthDraft !== null
       ? monthDraft
       : currentMonth
-        ? compact
-          ? formatMonthCompact(currentMonth)
-          : formatMonthOption(currentMonth)
+        ? formatMonthCompact(currentMonth)
         : fields.month;
 
   return (
@@ -199,6 +198,7 @@ export function SmartDateBar({
             value={fields.day}
             onFocus={(e) => {
               setFocusedField('day');
+              setMonthOpen(false);
               e.currentTarget.select();
             }}
             onBlur={() => {
@@ -237,7 +237,7 @@ export function SmartDateBar({
           <label htmlFor={`${idPrefix}-month`} className="ap-smart-field-label">
             Month
           </label>
-          <div className="ap-smart-month-box">
+          <div ref={monthBoxRef} className="ap-smart-month-box">
             <input
               ref={monthInputRef}
               id={`${idPrefix}-month`}
@@ -289,11 +289,14 @@ export function SmartDateBar({
                   onChange({ ...fields, month: raw });
                 }
               }}
-              onBlur={() => {
+              onBlur={(e) => {
                 setFocusedField((cur) => (cur === 'month' ? null : cur));
                 setBlurredFields((prev) => ({ ...prev, month: true }));
                 if (matchedMonth) {
                   setMonthDraft(null);
+                }
+                if (!monthBoxRef.current?.contains(e.relatedTarget as Node | null)) {
+                  setMonthOpen(false);
                 }
               }}
               onKeyDown={(e) => {
@@ -324,9 +327,10 @@ export function SmartDateBar({
               aria-controls={monthPopoverId}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => {
-                // Dismiss soft keyboard on mobile before opening the 12-month grid
+                const nextOpen = !monthOpen;
+                // Dismiss soft keyboard on mobile before toggling the 12-month grid
                 monthInputRef.current?.blur();
-                setMonthOpen((prev) => !prev);
+                setMonthOpen(nextOpen);
               }}
             >
               <ChevronDown size={compact ? 13 : 14} strokeWidth={1.9} aria-hidden="true" />
@@ -393,6 +397,7 @@ export function SmartDateBar({
             value={fields.year}
             onFocus={(e) => {
               setFocusedField('year');
+              setMonthOpen(false);
               e.currentTarget.select();
             }}
             onBlur={() => {

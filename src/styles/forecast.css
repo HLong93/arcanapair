@@ -247,8 +247,9 @@
 }
 
 .forecast-month-popover {
+  --ap-popover-tx: 0px;
   left: 0;
-  transform: none;
+  transform: translateX(0);
   z-index: 40;
 }
 

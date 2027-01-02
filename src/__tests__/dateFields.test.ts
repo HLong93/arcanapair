@@ -444,4 +444,164 @@ describe('date input UI controls (desktop & mobile)', () => {
     expect(container.querySelector('#forecast-error')).toBeNull();
     expect(container.textContent).toContain('V The Hierophant');
   });
+
+  it('closes CommandDock month popover immediately when moving focus to year, day, or blurring out after 2-digit day auto-advance', async () => {
+    function DockHarness() {
+      const [dateA, setDateA] = useState<DateFields>({
+        name: '',
+        day: '14',
+        month: '7',
+        year: '1988',
+      });
+      return createElement(CommandDock, {
+        mode: 'solo',
+        onModeChange: vi.fn(),
+        dateA,
+        dateB: { name: '', day: '22', month: '11', year: '1991' },
+        onDateAChange: setDateA,
+        onDateBChange: vi.fn(),
+        activePresetId: null,
+        onSelectPreset: vi.fn(),
+        activeZone: 'all',
+        onZoneChange: vi.fn(),
+        orreryVariant: 'orrery',
+        onToggleVariant: vi.fn(),
+        onOpenPoster: vi.fn(),
+      });
+    }
+
+    await act(async () => root.render(createElement(DockHarness)));
+
+    const dayInput = container.querySelector<HTMLInputElement>('.ap-command-dock .is-day')!;
+    const monthInput = container.querySelector<HTMLInputElement>('.ap-command-dock .ap-dock-month-input')!;
+    const yearInput = container.querySelector<HTMLInputElement>('.ap-command-dock .is-year')!;
+
+    // Typing a 2-digit day auto-advances into month and opens the 12-month popover
+    await act(async () => {
+      dayInput.focus();
+      setInputValue(dayInput, '29');
+    });
+    expect(document.activeElement).toBe(monthInput);
+    expect(container.querySelector('.ap-dock-popover')).not.toBeNull();
+    expect(monthInput.getAttribute('aria-expanded')).toBe('true');
+
+    // Moving focus to yearInput closes the popover immediately
+    await act(async () => {
+      yearInput.focus();
+    });
+    expect(container.querySelector('.ap-dock-popover')).toBeNull();
+    expect(monthInput.getAttribute('aria-expanded')).toBe('false');
+
+    // Re-open via month focus -> moving focus back to dayInput closes it
+    await act(async () => {
+      monthInput.focus();
+    });
+    expect(container.querySelector('.ap-dock-popover')).not.toBeNull();
+    expect(monthInput.getAttribute('aria-expanded')).toBe('true');
+
+    await act(async () => {
+      dayInput.focus();
+    });
+    expect(container.querySelector('.ap-dock-popover')).toBeNull();
+    expect(monthInput.getAttribute('aria-expanded')).toBe('false');
+
+    // Re-open via month focus -> blurring outside monthBox closes it
+    await act(async () => {
+      monthInput.focus();
+    });
+    expect(container.querySelector('.ap-dock-popover')).not.toBeNull();
+
+    await act(async () => {
+      monthInput.blur();
+    });
+    expect(container.querySelector('.ap-dock-popover')).toBeNull();
+    expect(monthInput.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('renders compact month label in non-compact SmartDateBar and closes month popover when focusing year, day, or blurring out', async () => {
+    function CompatHarness() {
+      const [fields, setFields] = useState<DateFields>({
+        name: '',
+        day: '22',
+        month: '11',
+        year: '1991',
+      });
+      return createElement(SmartDateBar, {
+        idPrefix: 'compat-b',
+        fields,
+        onChange: setFields,
+        compact: false,
+      });
+    }
+
+    await act(async () => root.render(createElement(CompatHarness)));
+
+    const dayInput = container.querySelector<HTMLInputElement>('#compat-b-day')!;
+    const monthInput = container.querySelector<HTMLInputElement>('#compat-b-month')!;
+    const yearInput = container.querySelector<HTMLInputElement>('#compat-b-year')!;
+
+    expect(monthInput.value).toBe(formatMonthCompact(MONTHS[10]));
+
+    // Focusing month in non-compact SmartDateBar opens the 12-month grid with full month aria-labels
+    await act(async () => {
+      monthInput.focus();
+    });
+    const popover = container.querySelector('.ap-dock-popover');
+    expect(popover).not.toBeNull();
+    expect(monthInput.getAttribute('aria-expanded')).toBe('true');
+    expect(container.querySelectorAll('[role="option"]')[8].getAttribute('aria-label')).toBe(
+      formatMonthOption(MONTHS[8])
+    );
+
+    // Focusing yearInput closes the popover
+    await act(async () => {
+      yearInput.focus();
+    });
+    expect(container.querySelector('.ap-dock-popover')).toBeNull();
+    expect(monthInput.getAttribute('aria-expanded')).toBe('false');
+
+    // Focusing month then dayInput closes the popover
+    await act(async () => {
+      monthInput.focus();
+    });
+    expect(container.querySelector('.ap-dock-popover')).not.toBeNull();
+    await act(async () => {
+      dayInput.focus();
+    });
+    expect(container.querySelector('.ap-dock-popover')).toBeNull();
+    expect(monthInput.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('closes ForecastPage month popover when focusing day input or blurring out of the month combobox', async () => {
+    await act(async () => root.render(createElement(ForecastPage)));
+
+    const monthInput = container.querySelector<HTMLInputElement>('.forecast-month-input')!;
+    const monthToggle = container.querySelector<HTMLButtonElement>('.forecast-select-toggle')!;
+    const dayInput = container.querySelector<HTMLInputElement>('.forecast-fields input:not(.forecast-month-input)')!;
+
+    // Open via toggle button -> focusing day input closes the popover
+    await act(async () => monthToggle.click());
+    expect(container.querySelector('.forecast-month-popover')).not.toBeNull();
+    expect(monthInput.getAttribute('aria-expanded')).toBe('true');
+
+    await act(async () => {
+      dayInput.focus();
+    });
+    expect(container.querySelector('.forecast-month-popover')).toBeNull();
+    expect(monthInput.getAttribute('aria-expanded')).toBe('false');
+
+    // Open via ArrowDown on monthInput -> blurring outside monthWrapRef closes the popover
+    await act(async () => {
+      monthInput.focus();
+      monthInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    });
+    expect(container.querySelector('.forecast-month-popover')).not.toBeNull();
+    expect(monthInput.getAttribute('aria-expanded')).toBe('true');
+
+    await act(async () => {
+      monthInput.blur();
+    });
+    expect(container.querySelector('.forecast-month-popover')).toBeNull();
+    expect(monthInput.getAttribute('aria-expanded')).toBe('false');
+  });
 });
