@@ -1,5 +1,21 @@
 // Only the six home pages are translations. Never infer translated deep links.
 export const FORECAST_PATH = '/2027-forecast/';
+export const FOUR_PILLARS_PATH = '/destiny-matrix-vs-four-pillars/' as const;
+
+export const KARMIC_TAIL_GUIDE_CODES = [
+  '9-9-18',
+  '18-9-9',
+  '18-6-6',
+  '9-21-12',
+  '15-20-5',
+  '6-17-11',
+] as const;
+export type KarmicTailGuideCode = (typeof KARMIC_TAIL_GUIDE_CODES)[number];
+export type KarmicTailGuidePath = `/karmic-tail/${KarmicTailGuideCode}/`;
+
+export const KARMIC_TAIL_GUIDE_PATHS: readonly KarmicTailGuidePath[] = KARMIC_TAIL_GUIDE_CODES.map(
+  (code) => `/karmic-tail/${code}/` as KarmicTailGuidePath
+);
 
 export const homePaths = {
   en: '/', es: '/es/', de: '/de/', fr: '/fr/', ja: '/ja/', pt: '/pt/',
@@ -28,8 +44,15 @@ export function localizedLanguage(path: string): LocalizedLanguage | undefined {
 }
 
 const englishPages = [
-  '/', '/2027-forecast/', '/compatibility', '/vs-costar/', '/help/', '/for-couples/',
-  '/karmic-tail', '/destiny-matrix-money-line-calculator/', '/child-matrix', '/arcana',
+  '/', '/2027-forecast/', '/compatibility', '/vs-costar/', FOUR_PILLARS_PATH, '/help/', '/for-couples/',
+  '/karmic-tail',
+  '/karmic-tail/9-9-18/',
+  '/karmic-tail/18-9-9/',
+  '/karmic-tail/18-6-6/',
+  '/karmic-tail/9-21-12/',
+  '/karmic-tail/15-20-5/',
+  '/karmic-tail/6-17-11/',
+  '/destiny-matrix-money-line-calculator/', '/child-matrix', '/arcana',
   '/sample-report', '/methodology', '/legal',
 ] as const;
 export type StaticAppRoute = typeof englishPages[number];
@@ -37,6 +60,13 @@ export type AppRoute = StaticAppRoute | HomePath | `/arcana/${number}`;
 
 export function homeLanguage(path: string): HomeLanguage | undefined {
   return (Object.keys(homePaths) as HomeLanguage[]).find(lang => homePaths[lang] === path);
+}
+
+export function parseKarmicTailGuideCode(route: string): KarmicTailGuideCode | null {
+  const match = /^\/karmic-tail\/([0-9-]+)\/?$/.exec(route);
+  if (!match) return null;
+  const code = match[1] as KarmicTailGuideCode;
+  return (KARMIC_TAIL_GUIDE_CODES as readonly string[]).includes(code) ? code : null;
 }
 
 export function resolveRoute(pathname: string): AppRoute | null {

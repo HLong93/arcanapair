@@ -47,7 +47,9 @@ function resolveRouteEntryCss(routePath) {
   else if (routePath === '/for-couples/') entryKey = 'src/pages/ForCouplesPage.tsx';
   else if (routePath === '/compatibility') entryKey = 'src/pages/CompatibilityPage.tsx';
   else if (routePath === '/vs-costar/') entryKey = 'src/pages/CostarComparisonPage.tsx';
+  else if (routePath === '/destiny-matrix-vs-four-pillars/') entryKey = 'src/pages/FourPillarsComparisonPage.tsx';
   else if (routePath === '/karmic-tail') entryKey = 'src/pages/KarmicTailPage.tsx';
+  else if (/^\/karmic-tail\/[0-9-]+\/$/.test(routePath)) entryKey = 'src/pages/KarmicTailGuidePage.tsx';
   else if (routePath === '/destiny-matrix-money-line-calculator/') entryKey = 'src/pages/MoneyLinePage.tsx';
   else if (routePath === '/child-matrix') entryKey = 'src/pages/ChildMatrixPage.tsx';
   else if (routePath === '/arcana') entryKey = 'src/pages/ArcanaLibraryPage.tsx';
@@ -73,6 +75,7 @@ function resolveRouteEntryCss(routePath) {
 
 const escape = value => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
   .replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+const escapeReactText = value => escape(value).replaceAll("'", '&#x27;');
 
 // Reject missing translations, aliases and incomplete reciprocal sets before publishing.
 // Directory indexes preserve trailing slashes on language roots and directory routes;
@@ -150,7 +153,23 @@ for (const { path, entry } of entries) {
     assert.ok(meta.jsonLd.some(item => item['@type'] === 'SoftwareApplication'));
     const faq = meta.jsonLd.find(item => item['@type'] === 'FAQPage');
     for (const question of faq.mainEntity) {
-      assert.ok(body.includes(question.name) && body.includes(question.acceptedAnswer.text));
+      assert.ok(
+        body.includes(escapeReactText(question.name)) &&
+        body.includes(escapeReactText(question.acceptedAnswer.text)),
+        path + ' FAQ text mismatch: ' + question.name
+      );
+    }
+  }
+  if (/^\/karmic-tail\/[0-9-]+\/$/.test(path) || path === '/destiny-matrix-vs-four-pillars/') {
+    assert.ok(meta.jsonLd.some(item => item['@type'] === 'Article'));
+    const faq = meta.jsonLd.find(item => item['@type'] === 'FAQPage');
+    assert.ok(faq && faq.mainEntity.length >= 3, path + ' missing FAQPage');
+    for (const question of faq.mainEntity) {
+      assert.ok(
+        body.includes(escapeReactText(question.name)) &&
+        body.includes(escapeReactText(question.acceptedAnswer.text)),
+        path + ' FAQ text mismatch: ' + question.name
+      );
     }
   }
   if (path === '/destiny-matrix-money-line-calculator/') {

@@ -2,39 +2,66 @@ import { useEffect, useRef, useState } from 'react';
 import '../styles/karmic-decoder.css';
 import '../styles/karmic-child-pages.css';
 import '../styles/monograph-sheet.css';
-import { ArrowUpRight, Check, ChevronDown, ChevronUp, Compass, Copy, Download, Search } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Check, ChevronDown, ChevronUp, Compass, Copy, Download, Search } from 'lucide-react';
 import type { KarmicTailEntry, MatrixChart, NodeId } from '../types/matrix';
 import { KARMIC_TAILS, findCanonicalKarmicTail } from '../data/karmicTails';
+import { KARMIC_TAIL_GUIDES, KARMIC_TAIL_GUIDE_LIST } from '../data/karmicTailGuides';
 import { getArcana } from '../data/arcana';
 import { tailPractices } from '../data/tailPractices';
 import { decodeTail, localDay, type DecoderMode, type Decoding } from '../lib/karmicDecoder';
 import { KARMIC_FAQ, SITE_ORIGIN } from '../lib/seo';
 import { playSwitchDetent } from '../lib/atelierAudio';
 import type { PosterEdition } from '../lib/posterCanvas';
+import type { AppRoute, KarmicTailGuideCode } from '../lib/routes';
 
 export interface KarmicTailPageProps {
+  onNavigate?: (path: AppRoute | string) => void;
   onInspectNode: (chart: MatrixChart, nodeId: NodeId) => void;
   onOpenPoster: (chart: MatrixChart, edition: PosterEdition, initialFormat: 'karmic-card') => void;
 }
 
 const EXAMPLE = findCanonicalKarmicTail('15-8-11');
 const ROOT_FILTERS = ['all', 3, 6, 9, 12, 15, 18, 21] as const;
-const disclaimer = 'For entertainment only. This is a symbolic reflection exercise, not evidence of a past life, a diagnosis, or a verdict on your relationships.';
+const DISCLAIMER =
+  'For reflection only. A karmic tail is a symbolic numerology prompt for noticing repeating habits — not proof of a past life, a clinical or psychological assessment, financial guidance, or a forecast of relationship outcomes.';
 
-function ThreeNumbers({ tail }: { tail: KarmicTailEntry }) {
+function findFeaturedGuidePath(code: string): string | null {
+  return Object.prototype.hasOwnProperty.call(KARMIC_TAIL_GUIDES, code)
+    ? KARMIC_TAIL_GUIDES[code as KarmicTailGuideCode].path
+    : null;
+}
+
+function ThreeNumbers({
+  tail,
+  onNavigate,
+}: {
+  tail: KarmicTailEntry;
+  onNavigate?: (path: AppRoute | string) => void;
+}) {
   return (
     <ol className="tail-nodes" aria-label="Your three numbers in reading order">
       {(
         [
-          ['Inner', 'A tendency', tail.inner],
-          ['Middle', 'A tension', tail.middle],
-          ['Outer', 'A practice', tail.outer],
+          ['Inner (D2)', 'Private tendency & Love-Line entry', tail.inner],
+          ['Middle (D1)', 'Recurring friction point', tail.middle],
+          ['Outer (D)', 'Visible outer pattern', tail.outer],
         ] as const
       ).map(([position, meaning, n]) => {
         const arc = getArcana(n);
+        const href = `/arcana/${n}` as AppRoute;
         return (
           <li key={position}>
-            <a href={`/arcana/${n}`}>
+            <a
+              href={href}
+              onClick={
+                onNavigate
+                  ? (e) => {
+                      e.preventDefault();
+                      onNavigate(href);
+                    }
+                  : undefined
+              }
+            >
               <b className="tabular">{n}</b>
               <span className="tail-node-copy">
                 <span className="tail-node-role">{position} — {meaning}</span>
@@ -128,7 +155,13 @@ function CopyPractice({ tail }: { tail: KarmicTailEntry }) {
   );
 }
 
-function Archive({ myKey }: { myKey?: string }) {
+function Archive({
+  myKey,
+  onNavigate,
+}: {
+  myKey?: string;
+  onNavigate?: (path: AppRoute | string) => void;
+}) {
   const [root, setRoot] = useState<(typeof ROOT_FILTERS)[number]>('all');
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -139,8 +172,8 @@ function Archive({ myKey }: { myKey?: string }) {
     <section className="tail-stack tail-archive-section" aria-labelledby="archive-26-heading">
       <div className="tail-archive-head">
         <div>
-          <h2 id="archive-26-heading">All 26 karmic tail meanings</h2>
-          <p className="tail-archive-sub">Every reachable Rule v1.1 triad, grouped by inner root.</p>
+          <h2 id="archive-26-heading">All 26 canonical solo karmic tail meanings</h2>
+          <p className="tail-archive-sub">Every single-date Rule v1.1 triad, grouped by inner root (D2).</p>
         </div>
         <p className="tail-archive-count tabular" role="status">
           {matches.length ? `${matches.length} shown` : 'No matches. Try another number or clear the filters.'}
@@ -177,6 +210,7 @@ function Archive({ myKey }: { myKey?: string }) {
         {matches.map(tail => {
           const mine = tail.key === myKey;
           const open = tail.key === expanded;
+          const guidePath = findFeaturedGuidePath(tail.key);
           return (
             <article key={tail.key} className={`ap-tail-archive-card${mine ? ' is-mine' : open ? ' is-open' : ''}`}>
               <button
@@ -201,6 +235,24 @@ function Archive({ myKey }: { myKey?: string }) {
                   <p className="tail-archive-today">
                     <strong>Try this today:</strong> {tailPractices[tail.key]}
                   </p>
+                  {guidePath && (
+                    <p>
+                      <a
+                        className="ap-chart-link"
+                        href={guidePath}
+                        onClick={
+                          onNavigate
+                            ? (e) => {
+                                e.preventDefault();
+                                onNavigate(guidePath);
+                              }
+                            : undefined
+                        }
+                      >
+                        Read the dedicated {tail.key} reflection guide
+                      </a>
+                    </p>
+                  )}
                   <Practice tail={tail} />
                 </div>
               )}
@@ -212,7 +264,7 @@ function Archive({ myKey }: { myKey?: string }) {
   );
 }
 
-export function KarmicTailPage({ onInspectNode, onOpenPoster }: KarmicTailPageProps) {
+export function KarmicTailPage({ onNavigate, onInspectNode, onOpenPoster }: KarmicTailPageProps) {
   const [mode, setMode] = useState<DecoderMode>('date');
   const [value, setValue] = useState('');
   const [result, setResult] = useState<Decoding>();
@@ -220,10 +272,20 @@ export function KarmicTailPage({ onInspectNode, onOpenPoster }: KarmicTailPagePr
   const input = useRef<HTMLInputElement>(null);
   const dateMode = mode === 'date';
   const error = result && 'error' in result ? result.error : undefined;
+  const isVariant92112 = result?.status === 'unmatched' && result.variantGuide === '9-21-12';
   const matched = result?.status === 'matched' ? result : undefined;
   const chart = matched?.chart;
   const tail = matched?.entry;
+  const tailGuidePath = tail ? findFeaturedGuidePath(tail.key) : null;
   const example = !value && !result ? EXAMPLE : undefined;
+
+  const linkHandler = (href: string) =>
+    onNavigate
+      ? (e: React.MouseEvent<HTMLAnchorElement>) => {
+          e.preventDefault();
+          onNavigate(href);
+        }
+      : undefined;
 
   function clear() {
     setValue('');
@@ -239,12 +301,18 @@ export function KarmicTailPage({ onInspectNode, onOpenPoster }: KarmicTailPagePr
     <div className="ap-page-stage ap-calculator-page">
       <div className="ap-editorial-shell tail-page">
         <header className="ap-route-hero">
-          <h1>Karmic Tail Calculator</h1>
-          <p>Find your three numbers, then try one small change to a familiar habit.</p>
+          <span className="ap-act-eyebrow">Destiny Matrix Rule v1.1 | Browser-Local &amp; Free</span>
+          <h1>Free Karmic Tail Calculator &amp; 3-Number Decoder</h1>
+          <p>
+            Enter your birth date to calculate your three karmic tail numbers (D2, D1, D), or type a 3-number code you already have — like 9-9-18, 18-6-6, or 15-20-5 — to read its full reflection guide and 5-step habit reset.
+          </p>
         </header>
 
         <section className="ap-v3-folio-card ap-route-panel ap-split-2 tail-decoder" aria-label="Three-number decoder">
           <div className="tail-stack tail-decoder-input">
+            <p className="tail-order-guide">
+              <strong>Reading order:</strong> Inner (D2) - Middle (D1) - Outer (D). Order matters: 9-9-18 and 18-9-9 use the same two Arcana in different positions and point to different everyday habits.
+            </p>
             <div className="tail-row" role="group" aria-label="Choose how to decode">
               {(['date', 'numbers'] as const).map(key => (
                 <button
@@ -266,11 +334,15 @@ export function KarmicTailPage({ onInspectNode, onOpenPoster }: KarmicTailPagePr
                 e.preventDefault();
                 const next = decodeTail(mode, value);
                 setResult(next);
-                if ('error' in next) input.current?.focus();
+                if ('error' in next && !(next.status === 'unmatched' && next.variantGuide)) {
+                  input.current?.focus();
+                }
               }}
             >
               <label htmlFor="tail-input" className="tail-input-label">
-                {dateMode ? 'Birth date' : 'Inner – Middle – Outer'}
+                {dateMode
+                  ? 'Birth date (day, month, year — no birth time needed)'
+                  : 'Your 3 numbers in Inner - Middle - Outer order'}
               </label>
               <input
                 key={mode}
@@ -281,26 +353,26 @@ export function KarmicTailPage({ onInspectNode, onOpenPoster }: KarmicTailPagePr
                 autoComplete="off"
                 min={dateMode ? '1900-01-01' : undefined}
                 max={dateMode ? localDay(new Date()) : undefined}
-                placeholder={dateMode ? undefined : 'e.g. 15-8-11'}
+                placeholder={dateMode ? undefined : 'e.g. 9-9-18 or 15-20-5'}
                 aria-describedby="tail-hint tail-error"
-                aria-invalid={!!error}
+                aria-invalid={!!error && !isVariant92112}
                 value={value}
                 onChange={e => { setValue(e.target.value); setResult(undefined); }}
               />
-              <p id="tail-error" role="alert">{error}</p>
+              <p id="tail-error" role="alert">{isVariant92112 ? '' : error}</p>
               <div className="tail-row">
                 <button type="submit" className="ap-btn ap-btn-gold">
-                  {result?.status === 'catalog-miss' ? 'Retry' : 'Decode my numbers'}
+                  {result?.status === 'catalog-miss' ? 'Retry' : 'Decode my karmic tail'}
                 </button>
                 <button type="button" className="ap-btn ap-btn-brass" onClick={clear}>
                   Clear my data
                 </button>
               </div>
               <p id="tail-hint" className="tail-meta-note">
-                Your date stays in this browser. You can enter three numbers instead.
+                Your birth date stays strictly in this browser. Nothing is uploaded or stored on our servers. You can also look up a 3-number code directly without entering a date.
               </p>
             </form>
-            <p className="tail-disclaimer">{disclaimer}</p>
+            <p className="tail-disclaimer">{DISCLAIMER}</p>
           </div>
 
           <div className="tail-reading tail-stack">
@@ -313,25 +385,50 @@ export function KarmicTailPage({ onInspectNode, onOpenPoster }: KarmicTailPagePr
               )}
               {example && (
                 <>
-                  <p className="tail-code-eyebrow tabular">Example: {example.key}</p>
+                  <p className="tail-code-eyebrow tabular">Sample reading: {example.key} ({example.title})</p>
                   <h2>{example.title}</h2>
                 </>
               )}
+              {isVariant92112 && (
+                <>
+                  <p className="tail-code-eyebrow tabular">9-21-12 | Compatibility &amp; Calculation Variant</p>
+                  <h2>9-21-12: Compatibility Triad &amp; Calculation Variant</h2>
+                </>
+              )}
             </div>
+            {isVariant92112 && (
+              <div className="tail-variant-bridge tail-stack">
+                <p>
+                  Under ArcanaPair Rule v1.1, 9-21-12 does not occur in single-date charts (where those birth dates reduce to 18-3-12), but it does appear in merged Couples Compatibility charts and in external calculators that pre-reduce pairs before summing center E.
+                </p>
+                <div className="tail-row">
+                  <a
+                    className="ap-btn ap-btn-gold"
+                    href="/karmic-tail/9-21-12/"
+                    onClick={linkHandler('/karmic-tail/9-21-12/')}
+                  >
+                    Read the full 9-21-12 Karmic Tail &amp; Compatibility Guide
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </a>
+                </div>
+              </div>
+            )}
             {result?.status === 'catalog-miss' && (
               <>
                 <p role="alert">{result.chart.karmicTail.key} — The reading is unavailable. Please retry.</p>
                 <MathTrace chart={result.chart} />
               </>
             )}
-            {!tail && !example && result?.status !== 'catalog-miss' && (
+            {!tail && !example && !isVariant92112 && result?.status !== 'catalog-miss' && (
               <p className="tail-placeholder-note">Your three numbers will appear here after you decode them.</p>
             )}
-            {tail && <ThreeNumbers tail={tail} />}
+            {tail && <ThreeNumbers tail={tail} onNavigate={onNavigate} />}
             {example && (
               <>
-                <ThreeNumbers tail={example} />
-                <p className="tail-example-prompt">For example, ask: “Can I take a moment before saying yes?”</p>
+                <ThreeNumbers tail={example} onNavigate={onNavigate} />
+                <p className="tail-example-prompt">
+                  Try your own birth date on the left, or inspect how the three positions work above. Example reflection prompt: “Where would a ten-minute pause carry more weight than a fast answer?”
+                </p>
               </>
             )}
             {chart && <MathTrace chart={chart} />}
@@ -344,6 +441,13 @@ export function KarmicTailPage({ onInspectNode, onOpenPoster }: KarmicTailPagePr
               <span className="tail-result-badge tabular">Triad {tail.key} — {tail.title}</span>
               <h2>{tail.reflectionQuestion}</h2>
               <p className="tail-result-pattern">{tail.corePattern}</p>
+              {tailGuidePath && (
+                <p>
+                  <a className="ap-chart-link" href={tailGuidePath} onClick={linkHandler(tailGuidePath)}>
+                    Open our full {tail.key} reflection &amp; compatibility guide
+                  </a>
+                </p>
+              )}
               <div className="tail-today-plaque">
                 <span className="tail-today-label">Try this today</span>
                 <p>{tailPractices[tail.key]}</p>
@@ -377,10 +481,100 @@ export function KarmicTailPage({ onInspectNode, onOpenPoster }: KarmicTailPagePr
                   </p>
                 </div>
               )}
-              <p className="tail-disclaimer">{disclaimer}</p>
+              <p className="tail-disclaimer">{DISCLAIMER}</p>
             </div>
           </section>
         )}
+
+        {/* Featured 3-Number Karmic Tail Guides (1-Click Crawl Block) */}
+        <section className="tail-stack tail-guides-section" aria-labelledby="featured-guides-heading">
+          <div className="tail-guides-head">
+            <h2 id="featured-guides-heading">Most-Searched 3-Number Karmic Tail Guides</h2>
+            <p>
+              Looking for a dedicated breakdown of a specific code? Start with our six in-depth guides covering structure, love and career prompts, exact Rule v1.1 arithmetic, and common lookalike mix-ups.
+            </p>
+          </div>
+          <div className="tail-guides-grid">
+            {KARMIC_TAIL_GUIDE_LIST.map((guide) => (
+              <article key={guide.code} className="tail-guide-card">
+                <span className="tail-guide-badge tabular">{guide.hubBadge}</span>
+                <h3>{guide.shortTitle}</h3>
+                <p>{guide.hubSummary}</p>
+                <a
+                  href={guide.path}
+                  className="tail-guide-link"
+                  onClick={linkHandler(guide.path)}
+                >
+                  <span>{guide.hubLinkLabel}</span>
+                  <ArrowUpRight size={15} aria-hidden="true" />
+                </a>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* $9.99 Personal Deep Report Preview Bridge */}
+        <section className="ap-v3-folio-card tail-report-bridge" aria-labelledby="tail-report-bridge-heading">
+          <div className="tail-report-bridge-head">
+            <span className="ap-act-eyebrow">Optional One-Time Reading | No Subscription</span>
+            <h2 id="tail-report-bridge-heading">
+              See how your karmic tail connects to the rest of your 39-node chart
+            </h2>
+            <p>
+              Your three karmic tail numbers sit at the bottom of a larger octagram. In Rule v1.1, your inner tail number (D2) is also the exact entry node for your Love and Money bridge (D2 - L - M - K - C2). Everything in this decoder — your code, all 26 solo triad meanings, the 5-step pattern reset, and the shareable Karmic Card PNG — stays free.
+            </p>
+          </div>
+
+          <div className="tail-report-columns">
+            <div className="tail-report-col">
+              <h3>Always Free on ArcanaPair</h3>
+              <ul>
+                <li>Instant 3-number karmic tail calculation from birth date or direct code lookup</li>
+                <li>Full 26-triad archive, reflection prompts, and 5-step pattern resets</li>
+                <li>
+                  Free 39-node chart math on the{' '}
+                  <a className="ap-chart-link" href="/" onClick={linkHandler('/')}>
+                    Destiny Matrix calculator
+                  </a>{' '}
+                  and free{' '}
+                  <a className="ap-chart-link" href="/sample-report" onClick={linkHandler('/sample-report')}>
+                    sample readings
+                  </a>
+                </li>
+                <li>Browser-local privacy with zero sign-in required</li>
+              </ul>
+            </div>
+
+            <div className="tail-report-col is-edition">
+              <h3>Personal Folio — $9.99 USD (One-Time Purchase)</h3>
+              <ul>
+                <li>Complete 12-chapter personal reading for one birth date (for reflection only)</li>
+                <li>Cross-synthesis linking your Karmic Tail (D2-D1-D) directly to your Core Center (E), Mask (A), Love Line, and Money Channel</li>
+                <li>All 39 nodes with open Rule v1.1 arithmetic proofs, including Ancestral Triads</li>
+                <li>64-point 1.25-year precision age timeline plus 2026 / 2027 Personal Year chapters</li>
+                <li>Interactive 21-Day Reflection Checklist, instant browser Print-to-PDF monograph, and vector SVG export</li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="tail-row tail-report-actions">
+            <a className="ap-btn ap-btn-gold" href="/sample-report" onClick={linkHandler('/sample-report')}>
+              Preview the sample report first
+              <ArrowRight size={16} aria-hidden="true" />
+            </a>
+            <a className="ap-btn ap-btn-brass" href="/" onClick={linkHandler('/')}>
+              Open full Destiny Matrix ($9.99 Personal optional)
+            </a>
+          </div>
+
+          <p className="tail-report-footnote">
+            Free calculator and sample readings always available. Optional one-time reports: $9.99 Personal, $19.99 Couples (both solo folios plus merged compatibility reading), and $29.99 Family (up to 5 saved charts including the non-clinical Child Matrix). Never auto-renews. Backed by a 7-day refund policy — see{' '}
+            <a className="ap-chart-link" href="/legal#refunds" onClick={linkHandler('/legal#refunds')}>
+              Policies
+            </a>
+            . For reflection only.
+          </p>
+        </section>
 
         {!error && result?.status !== 'catalog-miss' && (
           <aside className="ap-v3-inlay is-emerald tail-compare">
@@ -388,7 +582,9 @@ export function KarmicTailPage({ onInspectNode, onOpenPoster }: KarmicTailPagePr
               <h2>How do your habits fit together?</h2>
               <p>Compare two charts for conversation starters about shared routines and how you each handle disagreements. Your date won’t carry over.</p>
             </div>
-            <a className="ap-btn ap-btn-gold" href="/compatibility">Compare our charts</a>
+            <a className="ap-btn ap-btn-gold" href="/compatibility" onClick={linkHandler('/compatibility')}>
+              Compare our charts
+            </a>
           </aside>
         )}
 
@@ -399,8 +595,8 @@ export function KarmicTailPage({ onInspectNode, onOpenPoster }: KarmicTailPagePr
               Example: July 14, 1988 gives 14 + 7 + 8 = 29. The outer number is 11, the center is 29 + 11 → 4, the inner is 11 + 4 = 15 and the middle is 11 + 15 → 8. The code is <strong>15-8-11</strong>.
             </p>
             <p className="tail-faq-links">
-              <a className="ap-chart-link" href="/">Explore your full Destiny Matrix</a> or{' '}
-              <a className="ap-chart-link" href="/arcana">read the 22 Major Arcana meanings</a>.
+              <a className="ap-chart-link" href="/" onClick={linkHandler('/')}>Explore your full Destiny Matrix</a> or{' '}
+              <a className="ap-chart-link" href="/arcana" onClick={linkHandler('/arcana')}>read the 22 Major Arcana meanings</a>.
             </p>
           </div>
           <div className="tail-faq-list">
@@ -416,7 +612,7 @@ export function KarmicTailPage({ onInspectNode, onOpenPoster }: KarmicTailPagePr
           </div>
         </section>
 
-        <Archive key={archiveVersion} myKey={tail?.key} />
+        <Archive key={archiveVersion} myKey={tail?.key} onNavigate={onNavigate} />
       </div>
     </div>
   );

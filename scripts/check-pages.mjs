@@ -64,14 +64,14 @@ for (const path of assets) {
   assert.match(res.headers.get('Cache-Control'), /31536000, immutable/);
   assert.ok(res.bytes.equals(await readFile('dist' + path)), path);
 }
-const files = ['indexnow-key.txt', 'BingSiteAuth.xml', 'robots.txt', 'sitemap.xml', 'favicon.svg', 'og-cover.svg',
+const files = ['6d1b9e3a7c5f0824e1a9d3b7c2f5806c.txt', 'BingSiteAuth.xml', 'robots.txt', 'sitemap.xml', 'favicon.svg', 'og-cover.svg',
   'count-visit.js', 'clarity-consent.js'];
 for (const file of files) {
   const result = await check('/' + file, 200);
   assert.ok(result.bytes.equals(await readFile('public/' + file)), file);
-  if (file === 'indexnow-key.txt') {
+  if (file === '6d1b9e3a7c5f0824e1a9d3b7c2f5806c.txt') {
     assert.match(result.headers.get('Content-Type'), /^text\/plain/);
-    assert.ok(/^[A-Za-z0-9-]{8,128}$/.test(result.bytes.toString()), 'Invalid IndexNow format');
+    assert.equal(result.bytes.toString().trim(), '6d1b9e3a7c5f0824e1a9d3b7c2f5806c', 'Invalid IndexNow key');
     privateResponse(result);
   }
 }

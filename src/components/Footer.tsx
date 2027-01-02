@@ -105,6 +105,7 @@ function FooterImpl({ onNavigate, isHome = false }: FooterProps) {
               }}>Report pricing</a></li>
               <li><a href="/for-couples/" onClick={e => go(e, '/for-couples/')}>For couples</a></li>
               <li><a href="/vs-costar/" onClick={(e) => go(e, '/vs-costar/')}>ArcanaPair vs Co-Star</a></li>
+              <li><a href="/destiny-matrix-vs-four-pillars/" onClick={(e) => go(e, '/destiny-matrix-vs-four-pillars/')}>Destiny Matrix vs Four Pillars</a></li>
               <li><a href="/widgets/daily-arcana">Embed a Daily Arcana card</a></li>
               <li>
                 <a href="/arcana" onClick={(e) => go(e, '/arcana')}>

@@ -15,8 +15,15 @@ const primaryTypes = new Map([
   ['/', 'WebApplication'], ['/es/', 'WebPage'], ['/de/', 'WebPage'],
   ['/fr/', 'WebPage'], ['/ja/', 'WebPage'], ['/pt/', 'WebPage'],
   ['/2027-forecast/', 'SoftwareApplication'], ['/compatibility', 'WebApplication'],
-  ['/vs-costar/', 'Article'], ['/for-couples/', 'WebPage'], ['/help/', 'WebPage'],
+  ['/vs-costar/', 'Article'], ['/destiny-matrix-vs-four-pillars/', 'Article'],
+  ['/for-couples/', 'WebPage'], ['/help/', 'WebPage'],
   ['/karmic-tail', 'SoftwareApplication'],
+  ['/karmic-tail/9-9-18/', 'Article'],
+  ['/karmic-tail/18-9-9/', 'Article'],
+  ['/karmic-tail/18-6-6/', 'Article'],
+  ['/karmic-tail/9-21-12/', 'Article'],
+  ['/karmic-tail/15-20-5/', 'Article'],
+  ['/karmic-tail/6-17-11/', 'Article'],
   ['/destiny-matrix-money-line-calculator/', 'WebApplication'],
   ['/child-matrix', 'WebApplication'],
   ['/arcana', 'CollectionPage'], ['/sample-report', 'CreativeWork'],
@@ -57,6 +64,8 @@ function checkSitemap(source) {
   assert.equal(root.namespaceURI, 'http://www.sitemaps.org/schemas/sitemap/0.9');
   const urls = [...root.children].map(url => {
     assert.equal(url.localName, 'url');
+    const lastmod = one(url, 'lastmod').textContent.trim();
+    assert.match(lastmod, /^\d{4}-\d{2}-\d{2}$/, `Invalid or missing lastmod: ${lastmod}`);
     return one(url, 'loc').textContent.trim();
   });
   assert.equal(new Set(urls).size, urls.length, 'Duplicate sitemap location');
@@ -124,6 +133,35 @@ function checkPage(path, doc) {
   assert.equal(primary.length, 1, `Expected one ${primaryTypes.get(path)}`);
   assert.equal(primary[0].mainEntityOfPage ?? primary[0].url, canonical, 'Missing self-referencing JSON-LD');
   if (path === '/vs-costar/') checkComparison(doc, schemas, heading, primary[0]);
+  if (path === '/destiny-matrix-vs-four-pillars/') {
+    const faqs = schemas.filter(item => item['@type'] === 'FAQPage');
+    assert.equal(primary[0].headline, heading);
+    assert.equal(faqs.length, 1, 'Missing or duplicate FAQPage on Four Pillars comparison');
+    const questions = [...doc.querySelectorAll('main article details')].map(row => ({
+      '@type': 'Question', name: one(row, 'summary').textContent.trim(),
+      acceptedAnswer: { '@type': 'Answer', text: one(row, 'p').textContent.trim() },
+    }));
+    assert.equal(questions.length, 6, 'Expected six visible FAQs on Four Pillars comparison');
+    assert.deepEqual(faqs[0].mainEntity, questions, 'Four Pillars FAQ schema differs from visible answers');
+    assert.ok(doc.querySelector('main article a[href="/"]'), 'Missing homepage calculator link');
+    assert.ok(doc.querySelector('main article a[href="/arcana/15"]'), 'Missing /arcana/15 link');
+    assert.ok(doc.querySelector('main article a[href="/arcana/9"]'), 'Missing /arcana/9 link');
+  }
+  if (/^\/karmic-tail\/[0-9-]+\/$/.test(path)) {
+    const faqs = schemas.filter(item => item['@type'] === 'FAQPage');
+    assert.equal(primary[0].headline, heading);
+    assert.equal(faqs.length, 1, `Missing or duplicate FAQPage on ${path}`);
+    const questions = [...doc.querySelectorAll('main article details')].map(row => ({
+      '@type': 'Question', name: one(row, 'summary').textContent.trim(),
+      acceptedAnswer: { '@type': 'Answer', text: one(row, 'p').textContent.trim() },
+    }));
+    assert.ok(questions.length >= 3, `Expected at least three visible FAQs on ${path}`);
+    assert.deepEqual(faqs[0].mainEntity, questions, `${path} FAQ schema differs from visible answers`);
+  }
+  if (/^\/arcana\/(?:[1-9]|1\d|2[0-2])$/.test(path)) {
+    assert.ok(doc.querySelector('main a[href="/karmic-tail"]'), `${path}: missing /karmic-tail contextual link`);
+    assert.ok(doc.querySelector('main a[href="/"]'), `${path}: missing / contextual link`);
+  }
   const destinations = new Set();
   navigation.set(path, destinations);
   for (const link of doc.querySelectorAll('a[href]')) {
@@ -162,6 +200,18 @@ for (const link of links) {
 const redirect = await fetchLocal('/vs-costar', 308, 'text/html');
 assert.equal(redirect.headers.get('location'), '/vs-costar/', 'Wrong comparison redirect');
 await redirect.body?.cancel();
+for (const [fromPath, toPath] of [
+  ['/destiny-matrix-vs-four-pillars', '/destiny-matrix-vs-four-pillars/'],
+  ['/karmic-tail/9-9-18', '/karmic-tail/9-9-18/'],
+]) {
+  const dirRedirect = await fetchLocal(fromPath, 308, 'text/html');
+  assert.equal(dirRedirect.headers.get('location'), toPath, `Wrong redirect for ${fromPath}`);
+  await dirRedirect.body?.cancel();
+}
+const activeIndexNow = await request('/6d1b9e3a7c5f0824e1a9d3b7c2f5806c.txt', 200, 'text/plain');
+assert.equal(activeIndexNow.trim(), '6d1b9e3a7c5f0824e1a9d3b7c2f5806c', 'Active IndexNow key mismatch');
+const removedIndexNow = await fetchLocal('/indexnow-key.txt', 404, 'text/html');
+await removedIndexNow.body?.cancel();
 // Keep the real Pages Functions router in the test, not a static preview with a mock 404.
 const plan = await fetchLocal('/api/pay/plan', 200, 'application/json');
 assert.match(plan.headers.get('content-type') ?? '', /^application\/json\b/);

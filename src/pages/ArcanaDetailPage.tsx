@@ -16,6 +16,7 @@ import {
 } from '../lib/matrix';
 import { validateDateFields } from '../lib/dateFields';
 import { ARCANA_QUADRANTS, getArcana } from '../data/arcana';
+import { ARCANA_BACKLINKS, type InlineSegment } from '../data/arcanaBacklinks';
 import { playSwitchDetent } from '../lib/atelierAudio';
 import { ArcanaFoilCard } from '../components/ArcanaFoilCard';
 import { SmartDateBar, type DateFields } from '../components/DateInstrument';
@@ -29,6 +30,29 @@ export interface ArcanaDetailPageProps {
 
 const DEFAULT_CHECK_DATE: DateFields = { name: '', day: '14', month: '7', year: '1988' };
 
+function renderInlineSegments(
+  segments: readonly InlineSegment[],
+  onNavigate: (path: AppRoute) => void
+) {
+  return segments.map((seg, idx) => {
+    if (typeof seg === 'string') return seg;
+    return (
+      <a
+        key={`${seg.href}-${idx}`}
+        href={seg.href}
+        className="ap-arcana-inline-link"
+        onClick={(e) => {
+          e.preventDefault();
+          playSwitchDetent();
+          onNavigate(seg.href);
+        }}
+      >
+        {seg.label}
+      </a>
+    );
+  });
+}
+
 export function ArcanaDetailPage({
   arcanaNumber,
   onNavigate,
@@ -36,6 +60,7 @@ export function ArcanaDetailPage({
 }: ArcanaDetailPageProps) {
   const safeNum = Math.max(1, Math.min(22, Math.trunc(arcanaNumber))) as ArcanaNumber;
   const entry = getArcana(safeNum);
+  const backlink = ARCANA_BACKLINKS[safeNum];
   const quadrantMeta = ARCANA_QUADRANTS[entry.quadrant];
   const prevNum = safeNum === 1 ? 22 : safeNum - 1;
   const nextNum = safeNum === 22 ? 1 : safeNum + 1;
@@ -154,6 +179,15 @@ export function ArcanaDetailPage({
           </div>
         </section>
 
+        {/* Contextual Calculator & Karmic Tail Backlink Strip */}
+        <aside
+          className={`ap-arcana-context-strip${backlink.priority ? ' is-priority' : ''}`}
+          aria-label="Related calculators"
+        >
+          <Compass size={18} className="ap-arcana-context-icon" aria-hidden="true" />
+          <p>{renderInlineSegments(backlink.topStrip, onNavigate)}</p>
+        </aside>
+
         {/* Deep Essay Grid */}
         <section className="ap-split-2" aria-label="In-depth archetype study">
           <article className="ap-v3-folio-card ap-route-panel">
@@ -227,6 +261,24 @@ export function ArcanaDetailPage({
               <strong style={{ color: 'var(--ivory)' }}>First grounded step:</strong> {entry.firstAction}
             </p>
           </article>
+        </section>
+
+        {/* Mid-Page Karmic Tail & Full Chart Callout */}
+        <section
+          className="ap-v3-folio-card ap-arcana-tail-callout"
+          aria-labelledby="arcana-karmic-bridge-heading"
+        >
+          <div className="ap-arcana-tail-callout-inner">
+            <span className="ap-act-eyebrow" style={{ marginBottom: 0 }}>
+              Rule v1.1 chart placement &amp; karmic tail bridge
+            </span>
+            <h2 id="arcana-karmic-bridge-heading" style={{ fontSize: '1.58rem', color: 'var(--ivory)' }}>
+              {backlink.midHeading}
+            </h2>
+            <p className="ap-arcana-tail-callout-body">
+              {renderInlineSegments(backlink.midBody, onNavigate)}
+            </p>
+          </div>
         </section>
 
         {/* Interactive Mini Calculator: Check if Arcana N sits in your chart */}
