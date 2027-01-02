@@ -264,6 +264,7 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
     function clearReading() {
       setDrawerTarget(null);
       setPosterTarget(null);
+      setCheckoutTarget(null);
     }
     window.addEventListener('pagehide', clearReading);
     return () => {
@@ -508,6 +509,7 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
                 onNavigate={navigate}
                 onInspectNode={handleInspectNode}
                 onOpenPoster={handleOpenPoster}
+                onOpenCheckout={openEdition}
               />
             )}
 
