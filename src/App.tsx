@@ -15,6 +15,7 @@ import {
   FORECAST_PATH,
   FOUR_PILLARS_PATH,
   LOVE_LINE_PATH,
+  VS_THEMATRIXOFDESTINY_PATH,
   homeLanguage,
   localizedLanguage,
   parseKarmicTailGuideCode,
@@ -54,6 +55,9 @@ const FourPillarsComparisonPage = lazy(() =>
 );
 const MatrixDestinyAlternativePage = lazy(() =>
   import('./pages/MatrixDestinyAlternativePage').then((m) => ({ default: m.MatrixDestinyAlternativePage }))
+);
+const VsTheMatrixOfDestinyPage = lazy(() =>
+  import('./pages/VsTheMatrixOfDestinyPage').then((m) => ({ default: m.VsTheMatrixOfDestinyPage }))
 );
 const KarmicTailPage = lazy(() =>
   import('./pages/KarmicTailPage').then((m) => ({ default: m.KarmicTailPage }))
@@ -507,6 +511,8 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
             )}
 
             {route === '/matrix-destiny-alternative/' && <MatrixDestinyAlternativePage />}
+
+            {route === VS_THEMATRIXOFDESTINY_PATH && <VsTheMatrixOfDestinyPage />}
 
             {route === '/karmic-tail' && (
               <KarmicTailPage

@@ -49,6 +49,7 @@ function resolveRouteEntryCss(routePath) {
   else if (routePath === '/vs-costar/') entryKey = 'src/pages/CostarComparisonPage.tsx';
   else if (routePath === '/destiny-matrix-vs-four-pillars/') entryKey = 'src/pages/FourPillarsComparisonPage.tsx';
   else if (routePath === '/matrix-destiny-alternative/') entryKey = 'src/pages/MatrixDestinyAlternativePage.tsx';
+  else if (routePath === '/vs-thematrixofdestiny/') entryKey = 'src/pages/VsTheMatrixOfDestinyPage.tsx';
   else if (routePath === '/karmic-tail') entryKey = 'src/pages/KarmicTailPage.tsx';
   else if (/^\/karmic-tail\/[0-9-]+\/$/.test(routePath)) entryKey = 'src/pages/KarmicTailGuidePage.tsx';
   else if (routePath === '/destiny-matrix-money-line-calculator/') entryKey = 'src/pages/MoneyLinePage.tsx';
@@ -162,7 +163,7 @@ for (const { path, entry } of entries) {
       );
     }
   }
-  if (/^\/karmic-tail\/[0-9-]+\/$/.test(path) || path === '/destiny-matrix-vs-four-pillars/') {
+  if (/^\/karmic-tail\/[0-9-]+\/$/.test(path) || path === '/destiny-matrix-vs-four-pillars/' || path === '/vs-thematrixofdestiny/') {
     assert.ok(meta.jsonLd.some(item => item['@type'] === 'Article'));
     const faq = meta.jsonLd.find(item => item['@type'] === 'FAQPage');
     assert.ok(faq && faq.mainEntity.length >= 3, path + ' missing FAQPage');
