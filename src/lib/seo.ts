@@ -26,6 +26,45 @@ export const SITE_ORIGIN = 'https://arcanapair.com';
 export const SITE_NAME = 'ArcanaPair';
 export const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/og-cover.svg`;
 
+export const FOUNDER_SAME_AS = [
+  'https://www.youtube.com/@jamiehubuilds',
+  'https://bsky.app/profile/jamiehubuilds.bsky.social',
+  'https://x.com/jamiehubuilds',
+  'https://dev.to/jamiehubuilds',
+  'https://www.pinterest.com/jamiehubuilds/',
+  'https://github.com/HLong93',
+] as const;
+
+export const ORGANIZATION_SAME_AS = [
+  ...FOUNDER_SAME_AS,
+  'https://hlongstudio.hashnode.dev/',
+] as const;
+
+export const ORGANIZATION_JSONLD: Record<string, unknown> = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  '@id': `${SITE_ORIGIN}/#organization`,
+  name: SITE_NAME,
+  url: `${SITE_ORIGIN}/`,
+  logo: `${SITE_ORIGIN}/favicon.svg`,
+  description:
+    'Privacy-first Destiny Matrix compatibility, 2027 Year Card & archetype guides (for reflection only).',
+  sameAs: [...ORGANIZATION_SAME_AS],
+  founder: {
+    '@type': 'Person',
+    '@id': `${SITE_ORIGIN}/#founder`,
+    name: 'Jamie Hu',
+    alternateName: '@jamiehubuilds',
+    sameAs: [...FOUNDER_SAME_AS],
+  },
+  parentOrganization: {
+    '@type': 'Organization',
+    name: 'HLong Studio',
+    alternateName: '@jamiehubuilds',
+    sameAs: [...ORGANIZATION_SAME_AS],
+  },
+};
+
 export const KARMIC_FAQ = [
   {
     q: 'How does ArcanaPair calculate my three karmic tail numbers?',
@@ -250,6 +289,7 @@ function englishSeo(path: string): RouteSeoMeta {
         ogDescription,
         ogImage: DEFAULT_OG_IMAGE,
         jsonLd: [
+          ORGANIZATION_JSONLD,
           buildWebAppSchema({
             name: 'ArcanaPair Destiny Matrix Calculator',
             url: canonical,
@@ -267,6 +307,7 @@ function englishSeo(path: string): RouteSeoMeta {
             '@type': 'WebSite',
             name: SITE_NAME,
             url: canonical,
+            publisher: { '@id': `${SITE_ORIGIN}/#organization` },
           },
           buildFaqSchema([
             {

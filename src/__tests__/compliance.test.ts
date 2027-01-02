@@ -17,6 +17,8 @@ const RAW_PROJECT_FILES = import.meta.glob<string>(
     '../../public/404.html',
     '../../public/robots.txt',
     '../../public/llms.txt',
+    '../../public/llms-full.txt',
+    '../../public/pricing.md',
     '../../public/sitemap.xml',
   ],
   { query: '?raw', import: 'default', eager: true }
