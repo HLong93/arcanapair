@@ -29,6 +29,36 @@
   max-width: 56ch;
 }
 
+.ap-fp-trust-strip {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 1rem;
+}
+
+.ap-fp-trust-strip li {
+  font-size: 0.84rem;
+  color: var(--ivory-muted);
+  padding-inline-end: 1rem;
+  border-right: 1px solid rgba(217, 179, 114, 0.3);
+}
+
+.ap-fp-trust-strip li:last-child {
+  border-right: none;
+  padding-inline-end: 0;
+}
+
+@media (max-width: 640px) {
+  .ap-fp-trust-strip li {
+    border-right: none;
+    padding-inline-end: 0;
+    width: 100%;
+  }
+}
+
 /* Dual-System Schematic Plaque */
 .ap-fp-diagram {
   margin: 0;

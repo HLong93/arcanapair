@@ -3,6 +3,7 @@ export const FORECAST_PATH = '/2027-forecast/';
 export const FOUR_PILLARS_PATH = '/destiny-matrix-vs-four-pillars/' as const;
 export const PRICING_PATH = '/pricing/' as const;
 export const LOVE_LINE_PATH = '/destiny-matrix-love-line-calculator/' as const;
+export const VS_THEMATRIXOFDESTINY_PATH = '/vs-thematrixofdestiny/' as const;
 
 export const KARMIC_TAIL_GUIDE_CODES = [
   '9-9-18',
@@ -46,7 +47,7 @@ export function localizedLanguage(path: string): LocalizedLanguage | undefined {
 }
 
 const englishPages = [
-  '/', '/2027-forecast/', '/compatibility', '/vs-costar/', FOUR_PILLARS_PATH, '/matrix-destiny-alternative/', '/help/', '/for-couples/',
+  '/', '/2027-forecast/', '/compatibility', '/vs-costar/', FOUR_PILLARS_PATH, '/matrix-destiny-alternative/', VS_THEMATRIXOFDESTINY_PATH, '/help/', '/for-couples/',
   '/karmic-tail',
   '/karmic-tail/9-9-18/',
   '/karmic-tail/18-9-9/',

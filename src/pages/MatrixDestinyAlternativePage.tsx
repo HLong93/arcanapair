@@ -322,6 +322,7 @@ export function MatrixDestinyAlternativePage() {
             </div>
             <div className="ap-costar-actions">
               <CompatibilityCta placement="closing" label="Open Free Compatibility Calculator" />
+              <a className="ap-hairline-link" href="/vs-thematrixofdestiny/">ArcanaPair vs TheMatrixOfDestiny</a>
               <a className="ap-hairline-link" href="/sample-report">Preview the Sample Report</a>
               <a className="ap-hairline-link" href="/legal#privacy">How your dates are handled</a>
             </div>

@@ -40,6 +40,44 @@
   color: var(--ivory-muted);
 }
 
+.tail-hero-actions {
+  margin-top: 1.1rem;
+}
+
+.tail-trust-strip {
+  list-style: none;
+  margin: 0.95rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0;
+}
+
+.tail-trust-strip li {
+  font-size: 0.85rem;
+  color: var(--ivory-muted);
+  padding-inline: 0.8rem;
+  border-right: 1px solid rgba(217, 179, 114, 0.3);
+}
+
+.tail-trust-strip li:first-child {
+  padding-inline-start: 0;
+}
+
+.tail-trust-strip li:last-child {
+  border-right: none;
+  padding-inline-end: 0;
+}
+
+@media (max-width: 640px) {
+  .tail-trust-strip li {
+    border-right: none;
+    padding-inline: 0;
+    width: 100%;
+  }
+}
+
 .tail-page .ap-btn,
 .tail-page .ap-filter-pill {
   min-height: 44px;
