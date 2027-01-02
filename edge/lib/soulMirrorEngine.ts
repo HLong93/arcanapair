@@ -1457,9 +1457,17 @@ export function buildSoulMirrorLlmMessages(
       },
     };
     const scopeHint =
-      tier === 'free-preview'
-        ? 'For tier="free-preview", write full Folio 1 (105-140w) and return only index/title/subtitle/teaser (20-30w, <=30 words) for Folios 2-4.'
-        : 'For tier="unlocked", write all 4 full folios.';
+      locale === 'es'
+        ? tier === 'free-preview'
+          ? 'Para tier="free-preview", escribe completo el Folio 1 (105-135 palabras) y devuelve solo index/title/subtitle/teaser (30-40 palabras, <=42) para los Folios 2-4.'
+          : 'Para tier="unlocked", escribe completos los 4 folios.'
+        : locale === 'pt-BR'
+          ? tier === 'free-preview'
+            ? 'Para tier="free-preview", escreva completo o Fólio 1 (105-135 palavras) e retorne apenas index/title/subtitle/teaser (30-40 palavras, <=42) para os Fólios 2-4.'
+            : 'Para tier="unlocked", escreva completos os 4 fólios.'
+          : tier === 'free-preview'
+            ? 'For tier="free-preview", write full Folio 1 (105-140w) and return only index/title/subtitle/teaser (20-30w, <=30 words) for Folios 2-4.'
+            : 'For tier="unlocked", write all 4 full folios.';
     const userInstruction =
       locale === 'es'
         ? `Redacta el JSON Soul-Mirror de ArcanaPair 100% en español (tú, sin vosotros, claves JSON en inglés) usando solo este vector Regla v1.1 sin PII (${scopeHint}):`
@@ -1529,9 +1537,17 @@ export function buildSoulMirrorLlmMessages(
   };
 
   const scopeHint =
-    tier === 'free-preview'
-      ? 'For tier="free-preview", write full Folios 1-2 (105-140w each, vivid scenes) and return only index/title/subtitle/teaser (20-30w, <=30 words) for Folios 3-5.'
-      : 'For tier="unlocked", write all 5 full folios.';
+    locale === 'es'
+      ? tier === 'free-preview'
+        ? 'Para tier="free-preview", escribe completos los Folios 1-2 (105-135 palabras cada uno, escenas concretas) y devuelve solo index/title/subtitle/teaser (30-40 palabras, <=42) para los Folios 3-5.'
+        : 'Para tier="unlocked", escribe completos los 5 folios.'
+      : locale === 'pt-BR'
+        ? tier === 'free-preview'
+          ? 'Para tier="free-preview", escreva completos os Fólios 1-2 (105-135 palavras cada, cenas concretas) e retorne apenas index/title/subtitle/teaser (30-40 palavras, <=42) para os Fólios 3-5.'
+          : 'Para tier="unlocked", escreva completos os 5 fólios.'
+        : tier === 'free-preview'
+          ? 'For tier="free-preview", write full Folios 1-2 (105-140w each, vivid scenes) and return only index/title/subtitle/teaser (20-30w, <=30 words) for Folios 3-5.'
+          : 'For tier="unlocked", write all 5 full folios.';
   const userInstruction =
     locale === 'es'
       ? `Redacta el JSON Soul-Mirror de ArcanaPair 100% en español (ustedes, Persona A y Persona B, sin vosotros, claves JSON en inglés) usando solo este vector Regla v1.1 sin PII (${scopeHint}):`

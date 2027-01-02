@@ -757,7 +757,8 @@ export function mergeValidatedLlmDossier(
     const body = !isLockedChapter && bodyCheck.status === 'ok' ? bodyCheck.value : base.body;
     const dinnerPrompt =
       !isLockedChapter && promptCheck.status === 'ok' ? promptCheck.value : base.dinnerPrompt;
-    const maxTeaserWords = tier === 'free-preview' && isLockedChapter ? 30 : 45;
+    const maxTeaserWords =
+      tier === 'free-preview' && isLockedChapter ? (locale === 'en' ? 30 : 42) : 45;
     const teaser =
       teaserCheck.status === 'ok' ? capTeaserWords(teaserCheck.value, maxTeaserWords) : base.teaser;
 

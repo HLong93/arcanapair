@@ -1118,16 +1118,20 @@ describe('POST /api/soul-mirror Cloudflare Pages Function', () => {
     expect(JSON.stringify(sanitizedPt)).not.toContain('1993');
     expect(JSON.stringify(sanitizedPt)).not.toContain('Claire');
 
-    // KV-Cache static system prompts stay byte-identical per locale
+    // KV-Cache static system prompts stay byte-identical per locale and user scopeHint stays native (zero English hint leakage)
     const esMessagesA = buildSoulMirrorLlmMessages({ ...input, locale: 'es', lens: 'romantic' }, 'free-preview');
     const esMessagesB = buildSoulMirrorLlmMessages({ ...personalInput, locale: 'es', lens: 'creative' }, 'unlocked');
     expect(esMessagesA[0].content).toBe(SOUL_MIRROR_SYSTEM_PROMPT_ES);
     expect(esMessagesB[0].content).toBe(SOUL_MIRROR_SYSTEM_PROMPT_ES);
+    expect(esMessagesA[1].content).not.toContain('For tier=');
+    expect(esMessagesB[1].content).not.toContain('For tier=');
 
     const ptMessagesA = buildSoulMirrorLlmMessages({ ...input, locale: 'pt-BR', lens: 'long_term' }, 'free-preview');
     const ptMessagesB = buildSoulMirrorLlmMessages({ ...personalInput, locale: 'pt-BR', lens: 'new_spark' }, 'unlocked');
     expect(ptMessagesA[0].content).toBe(SOUL_MIRROR_SYSTEM_PROMPT_PT_BR);
     expect(ptMessagesB[0].content).toBe(SOUL_MIRROR_SYSTEM_PROMPT_PT_BR);
+    expect(ptMessagesA[1].content).not.toContain('For tier=');
+    expect(ptMessagesB[1].content).not.toContain('For tier=');
 
     // Deterministic fallbacks in es & pt-BR have zero English leakage, zero middle dots, zero clichés, <3% Folio I overlap
     for (const loc of ['es', 'pt-BR'] as const) {
@@ -1341,6 +1345,69 @@ describe('POST /api/soul-mirror Cloudflare Pages Function', () => {
     expect(livePtJson.dossier.chapters[2].locked).toBe(true);
     expect(livePtJson.dossier.chapters[2].body).toBe('');
     expect(livePtJson.dossier.chapters[2].teaser).toContain('Cauda Cármica 21-7-13');
+
+    // Multilingual 30-42 word cliffhanger teaser stays intact without 30-word mid-sentence chop
+    const ptTeaser34Words =
+      'No silêncio de madrugada da Cauda Cármica 21-7-13, os dois reflexos de proteção travam ao mesmo tempo na cozinha enquanto cada pessoa espera um sinal calmo antes das falas prontas de reparo do Fólio III.';
+    expect(wordCount(ptTeaser34Words)).toBeGreaterThan(30);
+    expect(wordCount(ptTeaser34Words)).toBeLessThanOrEqual(42);
+    const baselinePt = composeDeterministicSoulMirrorDossier(
+      { ...input, locale: 'pt-BR' },
+      '2027-01-02T00:00:00.000Z',
+    );
+    const mergedPt34 = mergeValidatedLlmDossier(
+      {
+        ...validPtMistral,
+        chapters: [
+          validPtMistral.chapters[0],
+          validPtMistral.chapters[1],
+          { index: 3, title: ['Cauda Cármica 21-7-13'], teaser: [ptTeaser34Words] },
+        ],
+      },
+      baselinePt,
+      WORKERS_AI_MISTRAL_MODEL,
+      'free-preview',
+    );
+    expect(mergedPt34?.chapters[2].teaser).toBe(ptTeaser34Words);
+
+    // Personal mode POST /api/soul-mirror enforces serverTier lock for es & pt -> pt-BR
+    for (const [reqLoc, expLoc] of [
+      ['es', 'es'],
+      ['pt', 'pt-BR'],
+    ] as const) {
+      const pRes = await onRequestPost({
+        request: makePostRequest(
+          { ...personalInput, locale: reqLoc, tier: 'unlocked', dob: '1993-05-14', name: 'Claire' },
+          reqLoc === 'es' ? '203.0.113.71' : '203.0.113.72',
+        ),
+        env: {},
+      });
+      expect(pRes.status).toBe(200);
+      const pRaw = await pRes.text();
+      const pJson = JSON.parse(pRaw) as {
+        ok: boolean;
+        locale: string;
+        dossier: {
+          meta: { mode: string; locale: string; tier: string };
+          emotionalMirror: string;
+          chapters: Array<{ locked?: boolean; body: string; teaser?: string }>;
+        };
+      };
+      expect(pJson.ok).toBe(true);
+      expect(pJson.locale).toBe(expLoc);
+      expect(pJson.dossier.meta.mode).toBe('personal');
+      expect(pJson.dossier.meta.locale).toBe(expLoc);
+      expect(pJson.dossier.meta.tier).toBe('free-preview');
+      expect(hasEnglishLeakage(pJson.dossier.emotionalMirror, expLoc)).toBe(false);
+      expect(pJson.dossier.chapters[0].locked).toBe(false);
+      for (const ch of pJson.dossier.chapters.slice(1)) {
+        expect(ch.locked).toBe(true);
+        expect(ch.body).toBe('');
+        expect(hasEnglishLeakage(ch.teaser ?? '', expLoc)).toBe(false);
+      }
+      expect(pRaw).not.toContain('1993-05-14');
+      expect(pRaw).not.toContain('Claire');
+    }
 
     // Frontend SoulMirrorSection & PersonalSoulMirrorCard render localized es & pt-BR UI cleanly
     const esCouplesHtml = renderToStaticMarkup(
