@@ -1,10 +1,11 @@
 'use client'
-import {type FormEvent, useRef, useState} from 'react'
+import {type FormEvent, useId, useRef, useState} from 'react'
 import {requestRecoveryEmail, useBilling} from '../billing'
 import './account-nav.css'
 
 export function AccountNav() {
   const {account, guest, grants, access, credits} = useBilling()
+  const backupEmailId = useId()
   const panel = useRef<HTMLDialogElement>(null)
   const [error, setError] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -100,10 +101,10 @@ export function AccountNav() {
             <p>{summary || 'Active edition'}</p>
           </div>
           <form className="ap-backup-form" onSubmit={handleBackupSubmit}>
-            <label htmlFor="ap-nav-backup-email">Email backup recovery link</label>
+            <label htmlFor={backupEmailId}>Email backup recovery link</label>
             <div className="ap-backup-row">
               <input
-                id="ap-nav-backup-email"
+                id={backupEmailId}
                 type="email"
                 required
                 data-clarity-mask="true"

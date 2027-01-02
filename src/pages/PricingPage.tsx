@@ -17,6 +17,7 @@ import { ArcanaSigil } from '../components/ArcanaSigils';
 import { PricingExitSurvey } from '../components/PricingExitSurvey';
 import { UnlockTrust } from '../components/UnlockTrust';
 import { WaxSealSvg } from '../components/WaxSealSvg';
+import '../styles/home-vitrine.css';
 import '../styles/pricing-page.css';
 
 export interface PricingPageProps {
@@ -196,9 +197,9 @@ export function PricingPage({ onNavigate, onOpenCheckout }: PricingPageProps) {
                   key={sku}
                   className={
                     isCouples
-                      ? 'ap-edition-slab ap-edition-obsidian ap-pricing-card'
+                      ? 'ap-edition-slab ap-edition-obsidian ap-pricing-card ap-pricing-card-featured'
                       : sku === 'personal'
-                        ? 'ap-edition-slab ap-edition-parchment ap-pricing-card ap-pricing-card-light'
+                        ? 'ap-edition-slab ap-edition-ivory ap-pricing-card ap-pricing-card-light'
                         : 'ap-edition-slab ap-edition-obsidian ap-pricing-card'
                   }
                 >
@@ -217,15 +218,15 @@ export function PricingPage({ onNavigate, onOpenCheckout }: PricingPageProps) {
                       ) : isFamily ? (
                         <WaxSealSvg size={44} variant="copper" monogram="V" />
                       ) : (
-                        <div className="ap-drawer-sigil" style={{ width: 44, height: 44, flexShrink: 0 }} aria-hidden="true">
-                          <ArcanaSigil number={4} size={26} tone="ink" decorative />
+                        <div className="ap-pricing-sigil-cartouche" aria-hidden="true">
+                          <ArcanaSigil number={4} size={26} tone="copper" decorative />
                         </div>
                       )}
                     </div>
 
                     <div className="ap-pricing-price-block">
                       <strong className="ap-pricing-amount">{item.formattedPrice}</strong>
-                      <span style={{ fontSize: '0.84rem', opacity: 0.88 }}>{item.billingNote}</span>
+                      <span className="ap-pricing-billing-note">{item.billingNote}</span>
                       {item.valueNote && (
                         <span className="ap-edition-value-note" style={{ alignSelf: 'flex-start', marginTop: '0.2rem' }}>
                           {item.valueNote}
@@ -233,14 +234,14 @@ export function PricingPage({ onNavigate, onOpenCheckout }: PricingPageProps) {
                       )}
                     </div>
 
-                    <p style={{ fontSize: '0.92rem', lineHeight: 1.56, margin: 0, opacity: 0.92 }}>
+                    <p className="ap-pricing-card-summary">
                       {item.summary}
                     </p>
 
                     <ul className="ap-edition-list" style={{ margin: 0 }}>
                       {item.includes.map((line) => (
                         <li key={line}>
-                          <Check size={16} strokeWidth={1.9} color={sku === 'personal' ? '#1E6B52' : '#6AC2A8'} style={{ flexShrink: 0, marginTop: '0.18rem' }} />
+                          <Check size={16} strokeWidth={1.9} color={sku === 'personal' ? '#204A3F' : '#6AC2A8'} style={{ flexShrink: 0, marginTop: '0.18rem' }} />
                           <span>{line}</span>
                         </li>
                       ))}
@@ -295,7 +296,7 @@ export function PricingPage({ onNavigate, onOpenCheckout }: PricingPageProps) {
                       <button
                         type="button"
                         disabled={billing.opening && isReady}
-                        className={sku === 'personal' ? 'ap-btn ap-btn-ink' : 'ap-btn ap-btn-wax'}
+                        className={sku === 'personal' ? 'ap-btn ap-btn-ink' : isFamily ? 'ap-btn ap-btn-gold' : 'ap-btn ap-btn-wax'}
                         style={{ width: '100%', minHeight: '48px' }}
                         onClick={() => handleBuy(sku)}
                       >
@@ -459,6 +460,7 @@ export function PricingPage({ onNavigate, onOpenCheckout }: PricingPageProps) {
             <a href="/karmic-tail" onClick={(e) => go(e, '/karmic-tail')}>Karmic Tail Calculator</a>
             <a href="/2027-forecast/" onClick={(e) => go(e, '/2027-forecast/')}>2027 Year Card</a>
             <a href="/destiny-matrix-money-line-calculator/" onClick={(e) => go(e, '/destiny-matrix-money-line-calculator/')}>Money Line Calculator</a>
+            <a href="/destiny-matrix-love-line-calculator/" onClick={(e) => go(e, '/destiny-matrix-love-line-calculator/')}>Love Line Calculator</a>
             <a href="/child-matrix" onClick={(e) => go(e, '/child-matrix')}>Child Matrix</a>
           </nav>
         </section>

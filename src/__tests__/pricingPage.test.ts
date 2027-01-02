@@ -3,6 +3,7 @@ import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PricingPage } from '../pages/PricingPage';
+import { AccountNav } from '../components/AccountNav';
 import { PRICING_FAQ, PRICING_PATH } from '../data/pricing';
 import { getRouteSeo } from '../lib/seo';
 import { resolveRoute } from '../lib/routes';
@@ -10,21 +11,22 @@ import { resolveRoute } from '../lib/routes';
 const mockCheckout = vi.fn().mockResolvedValue({ ok: true });
 const mockClaimRecovery = vi.fn().mockResolvedValue({ ok: true, grants: ['couples'], access: ['personal', 'couples'] });
 const mockRequestRecoveryEmail = vi.fn().mockResolvedValue({ ok: true, emailed: true, code: 'AP-ABCD-EFGH-2345' });
+const mockBillingState = {
+  account: null as { label: string } | null,
+  guest: false,
+  products: ['personal', 'couples', 'family'],
+  grants: [] as string[],
+  access: [] as string[],
+  credits: 0,
+  ready: true,
+  mode: 'prod',
+  phase: 'loaded' as const,
+  opening: false,
+  returning: false,
+};
 
 vi.mock('../billing', () => ({
-  useBilling: () => ({
-    account: null,
-    guest: false,
-    products: ['personal', 'couples', 'family'],
-    grants: [],
-    access: [],
-    credits: 0,
-    ready: true,
-    mode: 'prod',
-    phase: 'loaded',
-    opening: false,
-    returning: false,
-  }),
+  useBilling: () => mockBillingState,
   checkout: (...args: unknown[]) => mockCheckout(...args),
   claimRecovery: (...args: unknown[]) => mockClaimRecovery(...args),
   requestRecoveryEmail: (...args: unknown[]) => mockRequestRecoveryEmail(...args),
@@ -40,6 +42,10 @@ describe('/pricing/ route, SEO, and guest 1-click checkout UI', () => {
     mockCheckout.mockClear();
     mockClaimRecovery.mockClear();
     mockRequestRecoveryEmail.mockClear();
+    mockBillingState.account = null;
+    mockBillingState.guest = false;
+    mockBillingState.grants = [];
+    mockBillingState.access = [];
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
@@ -114,5 +120,42 @@ describe('/pricing/ route, SEO, and guest 1-click checkout UI', () => {
       form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     });
     expect(mockClaimRecovery).toHaveBeenCalledWith({ code: 'AP-ABCD-EFGH-2345' });
+  });
+
+  it('uses .ap-edition-ivory (not .ap-edition-parchment), .ap-pricing-sigil-cartouche, and .ap-edition-obsidian on tier cards', async () => {
+    await act(async () => root.render(createElement(PricingPage)));
+    const cards = [...container.querySelectorAll<HTMLElement>('.ap-pricing-card')];
+    expect(cards).toHaveLength(3);
+
+    expect(cards[0].classList.contains('ap-edition-slab')).toBe(true);
+    expect(cards[0].classList.contains('ap-edition-ivory')).toBe(true);
+    expect(cards[0].classList.contains('ap-edition-parchment')).toBe(false);
+    expect(cards[0].querySelector('.ap-pricing-sigil-cartouche')).not.toBeNull();
+    expect(cards[0].querySelector('.ap-drawer-sigil')).toBeNull();
+
+    expect(cards[1].classList.contains('ap-edition-obsidian')).toBe(true);
+    expect(cards[2].classList.contains('ap-edition-obsidian')).toBe(true);
+  });
+
+  it('assigns unique backup email input IDs via useId when AccountNav is mounted twice', async () => {
+    mockBillingState.guest = true;
+    mockBillingState.grants = ['personal'];
+    mockBillingState.access = ['personal'];
+
+    await act(async () =>
+      root.render(
+        createElement('div', null, createElement(AccountNav), createElement(AccountNav))
+      )
+    );
+
+    const inputs = [...container.querySelectorAll<HTMLInputElement>('form.ap-backup-form input[type="email"]')];
+    const labels = [...container.querySelectorAll<HTMLLabelElement>('form.ap-backup-form label')];
+    expect(inputs).toHaveLength(2);
+    expect(labels).toHaveLength(2);
+    expect(inputs[0].id).toBeTruthy();
+    expect(inputs[1].id).toBeTruthy();
+    expect(inputs[0].id).not.toBe(inputs[1].id);
+    expect(labels[0].htmlFor).toBe(inputs[0].id);
+    expect(labels[1].htmlFor).toBe(inputs[1].id);
   });
 });
