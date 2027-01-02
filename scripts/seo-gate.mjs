@@ -210,8 +210,8 @@ for (const [fromPath, toPath] of [
 }
 const activeIndexNow = await request('/6d1b9e3a7c5f0824e1a9d3b7c2f5806c.txt', 200, 'text/plain');
 assert.equal(activeIndexNow.trim(), '6d1b9e3a7c5f0824e1a9d3b7c2f5806c', 'Active IndexNow key mismatch');
-const removedIndexNow = await fetchLocal('/indexnow-key.txt', 404, 'text/html');
-await removedIndexNow.body?.cancel();
+const compatIndexNow = await request('/indexnow-key.txt', 200, 'text/plain');
+assert.equal(compatIndexNow.trim(), '6d1b9e3a7c5f0824e1a9d3b7c2f5806c', 'IndexNow key compatibility file mismatch');
 // Keep the real Pages Functions router in the test, not a static preview with a mock 404.
 const plan = await fetchLocal('/api/pay/plan', 200, 'application/json');
 assert.match(plan.headers.get('content-type') ?? '', /^application\/json\b/);
