@@ -33,8 +33,12 @@ function FooterImpl({ onNavigate, isHome = false }: FooterProps) {
               </li>
             ))}
           </ul>
-          <p>One-time prices in USD. Use the same Google account to buy or restore reports.
-            {' '}<a href="/sample-report" onClick={e => {
+          <p>One-time prices in USD. No account required to buy; restore anytime with your recovery code, backup email link, or Google.
+            {' '}<a href="/pricing/" onClick={e => {
+              emitPricingViewOnce({ surface: 'footer_pricing', source: 'footer_pricing' });
+              go(e, '/pricing/');
+            }}>Compare editions</a>
+            {' / '}<a href="/sample-report" onClick={e => {
               emitSampleOpenOnce({ surface: 'footer_pricing', source: 'footer_pricing' });
               go(e, '/sample-report');
             }}>See a sample report</a>
@@ -109,9 +113,10 @@ function FooterImpl({ onNavigate, isHome = false }: FooterProps) {
           <div>
             <h3 className="ap-footer-heading">Library &amp; Folios</h3>
             <ul className="ap-footer-links">
-              <li><a href="#pricing" onClick={event => {
+              <li><a href="/pricing/" onClick={event => {
                 if (event.isTrusted) measure('nav_pricing_click');
                 emitPricingViewOnce({ surface: 'footer_pricing', source: 'footer_pricing' });
+                go(event, '/pricing/');
               }}>Report pricing</a></li>
               <li><a href="/for-couples/" onClick={e => go(e, '/for-couples/')}>For couples</a></li>
               <li><a href="/vs-costar/" onClick={(e) => go(e, '/vs-costar/')}>ArcanaPair vs Co-Star</a></li>

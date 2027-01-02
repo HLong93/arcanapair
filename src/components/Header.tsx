@@ -26,6 +26,7 @@ const PRIMARY_NAV_ITEMS: Array<{ path: StaticAppRoute; label: string }> = [
   { path: '/karmic-tail', label: 'Karmic Tail' },
   { path: '/child-matrix', label: 'Child Matrix' },
   { path: '/arcana', label: '22 Arcana' },
+  { path: '/pricing/', label: 'Pricing' },
 ];
 
 const SECONDARY_MOBILE_ITEMS: Array<{ path: StaticAppRoute; label: string }> = [

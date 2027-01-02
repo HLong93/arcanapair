@@ -22,14 +22,42 @@ test('Google signature, audience, issuer, expiry, challenge and stable subject',
  assert.notEqual(a.owner,(await check({sub:'456'})).owner)
  for(const bad of [{aud:'other'},{iss:'other'},{exp:1},{nonce:'other'},{azp:'other'}])await assert.rejects(check(bad))
 })
-test('guest, checkout gate, order isolation, cross-device recovery, refunds and logout',async()=>{
+test('guest direct checkout, signed cookie, tiered access, email recovery, claim and Google isolation',async t=>{
  const sql=new DatabaseSync(':memory:')
+ t.after(()=>sql.close())
  sql.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'))
- const db={prepare(q){const s=sql.prepare(q);return {bind(...a){return {first:()=>s.get(...a),all:()=>({results:s.all(...a)}),run:()=>({meta:s.run(...a)})}}}}}
- const origin='https://'+site,sku=Object.keys(prices)[0],scope=site+'|prod|store'
- const env={DB:db,WAFFO_PRIVATE_KEY:'test',WAFFO_CHECKOUT:JSON.stringify({origin,mode:'prod',store:'store',merchant:'m',webhookVerified:true,open:true,products:{[sku]:'PROD_example'}})}
- const request=(route,cookie='',body,from=origin)=>payment(new Request(origin+'/api/pay/'+route,{headers:{origin:from,cookie,'Content-Type':'application/json'},method:body?'POST':'GET',body:JSON.stringify(body)}),env)
- const plan=async c=>(await request('plan',c)).json()
+ const makeStmt=(q,a=[])=>({
+   first:()=>sql.prepare(q).get(...a),
+   all:()=>({results:sql.prepare(q).all(...a)}),
+   run:()=>({meta:sql.prepare(q).run(...a)}),
+ })
+ const db={
+   prepare(q){return {run:()=>({meta:sql.prepare(q).run()}),bind:(...a)=>makeStmt(q,a)}},
+   async batch(stmts){return stmts.map(s=>s.run())},
+ }
+ const merchantId='MER_'+'A'.repeat(22),storeId='STO_'+'B'.repeat(22)
+ const origin='https://'+site,sku=Object.keys(prices)[0],scope=site+'|prod|'+storeId
+ const waffoPem=generateKeyPairSync('rsa',{modulusLength:2048,privateKeyEncoding:{type:'pkcs8',format:'pem'}}).privateKey
+ const env={
+   DB:db,
+   WAFFO_PRIVATE_KEY:waffoPem,
+   RESEND_API_KEY:'re_test_key',
+   WAFFO_CHECKOUT:JSON.stringify({
+     origin,mode:'prod',store:storeId,merchant:merchantId,webhookVerified:true,open:true,
+     products:{personal:'PROD_personal',couples:'PROD_couples',family:'PROD_family'},
+   }),
+ }
+ const sentEmails=[]
+ const fakeFetch=async(url,init)=>{
+   sentEmails.push({url:String(url),body:JSON.parse(String(init?.body||'{}'))})
+   return new Response(JSON.stringify({id:'email_1'}),{status:200,headers:{'content-type':'application/json'}})
+ }
+ const request=(route,cookie='',body,from=origin,extra={})=>payment(new Request(origin+'/api/pay/'+route,{
+   headers:{origin:from,cookie,'Content-Type':'application/json',...extra},
+   method:body!==undefined?'POST':'GET',
+   body:body!==undefined?JSON.stringify(body):undefined,
+ }),env,fakeFetch)
+ const plan=async(c,ref)=>(await request('plan',c,undefined,origin,ref?{'X-Checkout-Ref':ref}:{})).json()
  for (const route of ['nested/plan','extra/status','unknown/checkout','extra/webhook']) {
    const miss=await request(route)
    assert.equal(miss.status,404)
@@ -38,6 +66,7 @@ test('guest, checkout gate, order isolation, cross-device recovery, refunds and 
  const guest=await plan()
  assert.equal(guest.ready,true)
  assert.equal(guest.account,null)
+ assert.equal(guest.guest,false)
  const page=await request('account?sku='+sku)
  assert.equal(page.status,200)
  assert.equal(page.headers.get('Cache-Control'),'private, no-store')
@@ -45,9 +74,101 @@ test('guest, checkout gate, order isolation, cross-device recovery, refunds and 
  assert.equal(privacy.status,200)
  assert.equal(privacy.headers.get('Cache-Control'),'private, no-store')
  assert.match(await page.text(),/google.accounts.id.initialize/)
- assert.equal((await request('checkout','',{sku})).status,401)
  assert.equal((await request('login',page.headers.get('set-cookie').split(';')[0],{credential:'invalid'})).status,401)
  assert.equal((await request('login','',{},'https://example.net')).status,403)
+ // Invalid optional email fails closed with 400
+ assert.equal((await request('checkout','',{sku:'couples',email:'not-an-email'})).status,400)
+ // Unauthenticated guest checkout with confirmation spoof still rejected with 401
+ assert.equal((await request('checkout','',{sku:'couples',confirmation:'fake'})).status,401)
+
+ // Stub Waffo createSession for guest checkout verification
+ const checkoutClient=new WaffoPancake({merchantId,privateKey:waffoPem,environment:'prod'}).checkout
+ const target='https://checkout.waffo.ai/checkout?session=guest-mock'
+ t.mock.method(Object.getPrototypeOf(checkoutClient),'createSession',async()=>({checkoutUrl:target}))
+
+ const checkoutRes=await request('checkout','',{sku:'couples',email:'Buyer@Example.com'})
+ assert.equal(checkoutRes.status,200)
+ const setCookie=checkoutRes.headers.get('set-cookie')
+ assert.ok(setCookie,'Expected signed __Host-waffo cookie')
+ assert.match(setCookie,/^__Host-waffo=g1\.[0-9a-f]{64}\.[0-9a-f]{64};/)
+ assert.match(setCookie,/HttpOnly/)
+ assert.match(setCookie,/Secure/)
+ assert.match(setCookie,/SameSite=Lax/)
+ const guestCookie=setCookie.split(';')[0]
+ const checkoutBody=await checkoutRes.json()
+ assert.equal(checkoutBody.mode,'guest')
+ assert.equal(checkoutBody.redirect,target)
+
+ // Tampered signature is rejected
+ const parts=guestCookie.split('.')
+ const tampered=parts[0]+'.'+parts[1]+'.'+parts[2].replace(/^[0-9a-f]/,ch=>ch==='0'?'1':'0')
+ assert.equal((await plan(tampered,checkoutBody.ref)).receiptStatus,'unknown')
+ assert.equal((await plan(tampered,checkoutBody.ref)).active,false)
+
+ // Before webhook: pending receipt status, no access yet
+ const pendingPlan=await plan(guestCookie,checkoutBody.ref)
+ assert.equal(pendingPlan.receiptStatus,'pending')
+ assert.equal(pendingPlan.active,false)
+
+ // Simulate verified order.completed for couples -> unlocks personal + couples tiered access
+ sql.prepare('INSERT INTO waffo_entries VALUES(?,?,?,?,?,?,?)').run(scope,'order.completed','ev_guest_1',checkoutBody.ref,'pay_1',Date.now(),Date.now()+500000)
+ const paidPlan=await plan(guestCookie,checkoutBody.ref)
+ assert.equal(paidPlan.active,true)
+ assert.equal(paidPlan.guest,true)
+ assert.equal(paidPlan.receiptStatus,'confirmed')
+ assert.deepEqual(paidPlan.grants,['couples'])
+ assert.deepEqual(paidPlan.access,['personal','couples'])
+
+ // Already owned tier cannot be purchased again
+ assert.equal((await request('checkout',guestCookie,{sku:'personal'})).status,409)
+ assert.equal((await request('checkout',guestCookie,{sku:'couples'})).status,409)
+
+ // Family purchase unlocks all 3 tiers
+ const famRes=await request('checkout',guestCookie,{sku:'family'})
+ assert.equal(famRes.status,200)
+ const famBody=await famRes.json()
+ sql.prepare('INSERT INTO waffo_entries VALUES(?,?,?,?,?,?,?)').run(scope,'order.completed','ev_guest_2',famBody.ref,'pay_2',Date.now(),Date.now()+500000)
+ const famPlan=await plan(guestCookie,famBody.ref)
+ assert.deepEqual(famPlan.access,['personal','couples','family'])
+
+ // Recovery email & code issuance
+ assert.equal((await request('recovery','',{email:'buyer@example.com'})).status,403)
+ assert.equal((await request('recovery',guestCookie,{email:'invalid'})).status,400)
+ const recRes=await request('recovery',guestCookie,{email:'buyer@example.com'})
+ assert.equal(recRes.status,200)
+ const rec=await recRes.json()
+ assert.equal(rec.ok,true)
+ assert.equal(rec.emailed,true)
+ assert.match(rec.code,/^AP-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/)
+ assert.equal(sentEmails.length,1)
+ const tokenMatch=sentEmails[0].body.text.match(/https:\/\/arcanapair\.com\/pricing\/#claim=([a-f0-9]{64})/)
+ assert.ok(tokenMatch,'Expected recovery link targeting /pricing/#claim=<64hex>')
+
+ // Invalid claims fail closed
+ assert.equal((await request('claim','',{code:'AP-AAAA-BBBB-CCCC'})).status,404)
+ assert.equal((await request('claim','',{code:'bad'})).status,400)
+
+ // Claim via AP code restores tiered access and sets signed cookie
+ const claimCodeRes=await request('claim','',{code:rec.code})
+ assert.equal(claimCodeRes.status,200)
+ const claimedBody=await claimCodeRes.json()
+ assert.equal(claimedBody.ok,true)
+ assert.deepEqual(claimedBody.access,['personal','couples','family'])
+ const freshCookie=claimCodeRes.headers.get('set-cookie').split(';')[0]
+ assert.deepEqual((await plan(freshCookie)).access,['personal','couples','family'])
+
+ // Claim via email link token also restores tiered access
+ const claimTokenRes=await request('claim','',{token:tokenMatch[1]})
+ assert.equal(claimTokenRes.status,200)
+ assert.deepEqual((await claimTokenRes.json()).access,['personal','couples','family'])
+
+ // Refund revokes both editions and blocks further claims
+ sql.prepare('INSERT INTO waffo_entries VALUES(?,?,?,?,?,?,?)').run(scope,'refund.succeeded','ev_ref_1',checkoutBody.ref,'pay_1',Date.now(),Date.now()+500000)
+ sql.prepare('INSERT INTO waffo_entries VALUES(?,?,?,?,?,?,?)').run(scope,'refund.succeeded','ev_ref_2',famBody.ref,'pay_2',Date.now(),Date.now()+500000)
+ assert.equal((await plan(freshCookie)).active,false)
+ assert.equal((await request('claim','',{code:rec.code})).status,404)
+
+ // Existing Google account flow: confirmation mismatch (409), expired session with confirmation (401), isolation, logout, refund
  const session=(char,owner,age=3600000)=>{
    const token=char.repeat(64)
    sql.prepare('INSERT INTO purchase_sessions VALUES(?,?,?,?,?,?)').run(createHash('sha256').update(token).digest('hex'),owner,'masked',char,Date.now()+age,char)
@@ -55,8 +176,7 @@ test('guest, checkout gate, order isolation, cross-device recovery, refunds and 
  }
  const a=session('a','user1'),b=session('b','user1'),c=session('c','user2'),expired=session('d','user1',-1)
  assert.equal((await request('checkout',a,{sku,confirmation:'c'})).status,409)
- assert.equal((await request('checkout',expired,{sku})).status,401)
- assert.equal(sql.prepare('SELECT count(*) AS n FROM waffo_intents').get().n,0)
+ assert.equal((await request('checkout',expired,{sku,confirmation:'d'})).status,401)
  sql.prepare('INSERT INTO waffo_intents VALUES(?,?,?,?,?,?,?,?)').run('ref',scope,'user1',sku,'p',100,1,null)
  const entry=kind=>sql.prepare('INSERT INTO waffo_entries VALUES(?,?,?,?,?,?,?)').run(scope,kind,'ev','ref','p',1,Date.now()+500000)
  assert.equal((await plan(a)).active,false)

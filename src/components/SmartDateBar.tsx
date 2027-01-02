@@ -10,6 +10,7 @@ import {
   formatMonthOption,
   matchMonthQuery,
   MONTHS,
+  normalizeSwappedMonthDay,
   parsePastedBirthDate,
   validateDateFields,
   type DateFieldName,
@@ -45,6 +46,7 @@ export function SmartDateBar({
   const [blurredFields, setBlurredFields] = useState<Partial<Record<DateFieldName, boolean>>>({});
   const [monthOpen, setMonthOpen] = useState(false);
   const [monthDraft, setMonthDraft] = useState<string | null>(null);
+  const [autoNotice, setAutoNotice] = useState<string | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const monthBoxRef = useRef<HTMLDivElement | null>(null);
   const dayRef = useRef<HTMLInputElement | null>(null);
@@ -58,6 +60,7 @@ export function SmartDateBar({
     setBlurredFields({});
     setMonthDraft(null);
     setMonthOpen(false);
+    setAutoNotice(null);
   }, [idPrefix]);
 
   useEffect(() => {
@@ -94,14 +97,26 @@ export function SmartDateBar({
     : (error ?? null);
   const invalidField = !validation.valid && shouldShowValidationError ? validation.field : null;
 
-  const handlePaste = (event: ReactClipboardEvent<HTMLInputElement>) => {
-    const pasted = event.clipboardData?.getData('text') ?? '';
-    const parsed = parsePastedBirthDate(pasted);
-    if (!parsed) return;
-    event.preventDefault();
+  const applySwappedNormalization = (candidate: DateFields): boolean => {
+    const normalized = normalizeSwappedMonthDay(candidate);
+    if (!normalized.swapped) return false;
+    setMonthDraft(null);
+    setMonthOpen(false);
+    setAutoNotice(normalized.notice ?? null);
+    onChange(normalized.fields);
+    if (validateDateFields(normalized.fields).valid) {
+      onCommitComplete?.(normalized.fields);
+    }
+    return true;
+  };
+
+  const applyTypedFullDate = (raw: string): boolean => {
+    const parsed = parsePastedBirthDate(raw);
+    if (!parsed) return false;
     playPlateReveal();
     setMonthDraft(null);
     setMonthOpen(false);
+    setAutoNotice(null);
     const nextFields: DateFields = {
       ...fields,
       day: parsed.day,
@@ -110,6 +125,13 @@ export function SmartDateBar({
     };
     onChange(nextFields);
     onCommitComplete?.(nextFields);
+    return true;
+  };
+
+  const handlePaste = (event: ReactClipboardEvent<HTMLInputElement>) => {
+    const pasted = event.clipboardData?.getData('text') ?? '';
+    if (!applyTypedFullDate(pasted)) return;
+    event.preventDefault();
   };
 
   const stepDay = (delta: number) => {
@@ -204,9 +226,11 @@ export function SmartDateBar({
             onBlur={() => {
               setFocusedField((cur) => (cur === 'day' ? null : cur));
               setBlurredFields((prev) => ({ ...prev, day: true }));
+              applySwappedNormalization(fields);
             }}
             onPaste={handlePaste}
             onChange={(e) => {
+              setAutoNotice(null);
               const digits = e.target.value.replace(/\D/g, '').slice(0, 2);
               const nextFields: DateFields = { ...fields, day: digits };
               onChange(nextFields);
@@ -270,6 +294,7 @@ export function SmartDateBar({
               }}
               onPaste={handlePaste}
               onChange={(e) => {
+                setAutoNotice(null);
                 const raw = e.target.value;
                 setMonthDraft(raw);
                 const matched = matchMonthQuery(raw);
@@ -292,8 +317,11 @@ export function SmartDateBar({
               onBlur={(e) => {
                 setFocusedField((cur) => (cur === 'month' ? null : cur));
                 setBlurredFields((prev) => ({ ...prev, month: true }));
-                if (matchedMonth) {
-                  setMonthDraft(null);
+                const candidateRaw = monthDraft ?? fields.month;
+                if (!applyTypedFullDate(candidateRaw) && !applySwappedNormalization({ ...fields, month: candidateRaw.trim() })) {
+                  if (matchedMonth) {
+                    setMonthDraft(null);
+                  }
                 }
                 if (!monthBoxRef.current?.contains(e.relatedTarget as Node | null)) {
                   setMonthOpen(false);
@@ -308,6 +336,10 @@ export function SmartDateBar({
                   stepMonth(-1);
                 } else if (e.key === 'Enter') {
                   e.preventDefault();
+                  const candidateRaw = monthDraft ?? fields.month;
+                  if (applyTypedFullDate(candidateRaw) || applySwappedNormalization({ ...fields, month: candidateRaw.trim() })) {
+                    return;
+                  }
                   if (matchedMonth) setMonthDraft(null);
                   setMonthOpen(false);
                   yearRef.current?.focus();
@@ -433,6 +465,10 @@ export function SmartDateBar({
         {visibleError ? (
           <p role="alert" className="ap-smart-feedback-error">
             {visibleError}
+          </p>
+        ) : autoNotice ? (
+          <p role="status" className="ap-smart-feedback-hint" style={{ color: 'var(--emerald-glow)' }}>
+            {autoNotice}
           </p>
         ) : (
           <p className="ap-smart-feedback-hint">

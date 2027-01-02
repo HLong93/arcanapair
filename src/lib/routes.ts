@@ -1,6 +1,7 @@
 // Only the six home pages are translations. Never infer translated deep links.
 export const FORECAST_PATH = '/2027-forecast/';
 export const FOUR_PILLARS_PATH = '/destiny-matrix-vs-four-pillars/' as const;
+export const PRICING_PATH = '/pricing/' as const;
 export const LOVE_LINE_PATH = '/destiny-matrix-love-line-calculator/' as const;
 export const VS_THEMATRIXOFDESTINY_PATH = '/vs-thematrixofdestiny/' as const;
 
@@ -55,7 +56,7 @@ const englishPages = [
   '/karmic-tail/15-20-5/',
   '/karmic-tail/6-17-11/',
   '/destiny-matrix-money-line-calculator/', LOVE_LINE_PATH, '/child-matrix', '/arcana',
-  '/sample-report', '/methodology', '/legal',
+  PRICING_PATH, '/sample-report', '/methodology', '/legal',
 ] as const;
 export type StaticAppRoute = typeof englishPages[number];
 export type AppRoute = StaticAppRoute | HomePath | `/arcana/${number}`;

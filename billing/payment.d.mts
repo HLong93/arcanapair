@@ -1,1 +1,1 @@
-export declare function payment(request:Request, env:unknown):Promise<Response>;
+export declare function payment(request:Request, env:unknown, sendFetch?:typeof fetch):Promise<Response>;

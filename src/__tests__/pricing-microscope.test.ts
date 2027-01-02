@@ -699,9 +699,9 @@ describe('MonographVitrine micro-funnel integration & /pricing redirect', () => 
     });
   });
 
-  it('redirects /pricing and /pricing/ to /#act-editions with HTTP 308', () => {
+  it('serves /pricing/ directly without a temporary /#act-editions redirect in _redirects', () => {
     const rules = redirects.split(/\r?\n/).map((line) => line.trim().split(/\s+/));
-    expect(rules.filter(([source]) => source === '/pricing')).toEqual([['/pricing', '/#act-editions', '308']]);
-    expect(rules.filter(([source]) => source === '/pricing/')).toEqual([['/pricing/', '/#act-editions', '308']]);
+    expect(rules.filter(([source]) => source === '/pricing')).toEqual([]);
+    expect(rules.filter(([source]) => source === '/pricing/')).toEqual([]);
   });
 });

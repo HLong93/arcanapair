@@ -1,7 +1,7 @@
 import { memo, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { playPlateReveal, playSwitchDetent } from '../lib/atelierAudio';
-import { validateDateFields, type DateFields } from '../lib/dateFields';
+import { normalizeSwappedMonthDay, validateDateFields, type DateFields } from '../lib/dateFields';
 import { SmartDateBar } from './SmartDateBar';
 
 export interface MobileCastingCommit {
@@ -39,11 +39,13 @@ function MobileCastingBarImpl({
 }: MobileCastingBarProps) {
   const [slot, setSlot] = useState<'A' | 'B'>('A');
   const [showErrors, setShowErrors] = useState(false);
+  const [slotPrompt, setSlotPrompt] = useState<string | null>(null);
 
   const activeFields = mode === 'pair' && slot === 'B' ? dateB : dateA;
   const activeError = mode === 'pair' && slot === 'B' ? errorB : errorA;
   const handleActiveChange = (next: DateFields) => {
     setShowErrors(false);
+    setSlotPrompt(null);
     if (mode === 'pair' && slot === 'B') {
       onDateBChange(next);
     } else {
@@ -52,22 +54,60 @@ function MobileCastingBarImpl({
   };
 
   const handleCastClick = () => {
-    setShowErrors(true);
-    const checkA = validateDateFields(dateA);
-    const checkB = validateDateFields(dateB);
+    const normA = normalizeSwappedMonthDay(dateA);
+    const normB = normalizeSwappedMonthDay(dateB);
+    const effectiveA = normA.swapped ? normA.fields : dateA;
+    const effectiveB = normB.swapped ? normB.fields : dateB;
+    if (normA.swapped) onDateAChange(effectiveA);
+    if (normB.swapped) onDateBChange(effectiveB);
 
+    const checkA = validateDateFields(effectiveA);
+    const checkB = validateDateFields(effectiveB);
+
+    // Pair mode slot auto-advance: guide user softly without calling onCast() / firing task_error.
     if (mode === 'pair' && !checkA.valid && slot !== 'A') {
       setSlot('A');
-    } else if (mode === 'pair' && checkA.valid && !checkB.valid && slot !== 'B') {
-      setSlot('B');
+      setShowErrors(false);
+      setSlotPrompt("Enter Partner A's birth date first.");
+      return;
     }
+    if (mode === 'pair' && checkA.valid && !checkB.valid && slot !== 'B') {
+      setSlot('B');
+      setShowErrors(false);
+      setSlotPrompt("Partner A locked in — now enter Partner B's birth date.");
+      return;
+    }
+
+    // Incomplete fields guide focus inline without firing task_error.
+    const hasIncomplete =
+      (!checkA.valid && checkA.isIncomplete) ||
+      (mode === 'pair' && !checkB.valid && checkB.isIncomplete);
+    if (hasIncomplete) {
+      setShowErrors(true);
+      setSlotPrompt(null);
+      const missingField = !checkA.valid ? checkA.field : !checkB.valid ? checkB.field : null;
+      if (missingField && typeof document !== 'undefined') {
+        const prefix = `mobile-${mode}-${(mode === 'pair' ? slot : 'A').toLowerCase()}`;
+        document.getElementById(`${prefix}-${missingField}`)?.focus();
+      }
+      return;
+    }
+
+    setShowErrors(true);
+    setSlotPrompt(normA.notice ?? normB.notice ?? null);
 
     const allValid = checkA.valid && (mode !== 'pair' || checkB.valid);
     if (allValid) {
       playPlateReveal();
     }
 
-    onCast?.();
+    onCast?.(
+      normA.swapped
+        ? { slot: 'A', fields: effectiveA }
+        : normB.swapped
+          ? { slot: 'B', fields: effectiveB }
+          : undefined
+    );
 
     if (allValid) {
       const orrery = document.querySelector('.ap-orrery-frame');
@@ -95,6 +135,7 @@ function MobileCastingBarImpl({
               if (mode !== 'solo') {
                 playSwitchDetent();
                 setShowErrors(false);
+                setSlotPrompt(null);
                 onModeChange('solo');
               }
             }}
@@ -110,6 +151,7 @@ function MobileCastingBarImpl({
               if (mode !== 'pair') {
                 playSwitchDetent();
                 setShowErrors(false);
+                setSlotPrompt(null);
                 onModeChange('pair');
               }
             }}
@@ -128,6 +170,7 @@ function MobileCastingBarImpl({
               onClick={() => {
                 playSwitchDetent();
                 setShowErrors(false);
+                setSlotPrompt(null);
                 setSlot('A');
               }}
             >
@@ -141,6 +184,7 @@ function MobileCastingBarImpl({
               onClick={() => {
                 playSwitchDetent();
                 setShowErrors(false);
+                setSlotPrompt(null);
                 setSlot('B');
               }}
             >
@@ -172,6 +216,18 @@ function MobileCastingBarImpl({
             onCast?.({ slot: mode === 'pair' ? slot : 'A', fields: nextFields })
           }
         />
+        {slotPrompt && (
+          <p
+            role="status"
+            style={{
+              margin: '0.35rem 0 0',
+              fontSize: '0.78rem',
+              color: 'var(--emerald-glow)',
+            }}
+          >
+            {slotPrompt}
+          </p>
+        )}
       </div>
     </div>
   );

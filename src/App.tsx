@@ -14,6 +14,7 @@ import { reportPageView, trackEvent } from './lib/analytics';
 import {
   FORECAST_PATH,
   FOUR_PILLARS_PATH,
+  PRICING_PATH,
   LOVE_LINE_PATH,
   VS_THEMATRIXOFDESTINY_PATH,
   homeLanguage,
@@ -28,7 +29,7 @@ import { Footer } from './components/Footer';
 import { CheckoutDialog } from './components/CheckoutDialog';
 import { PrintButton, PrintFooter } from './components/Print';
 import type {FolioDraft, OpenEdition} from './lib/folio';
-import {useBilling} from './billing';
+import {claimRecovery, useBilling} from './billing';
 import { HomePage, type ExternalVaultLoad } from './pages/HomePage';
 import type { PartnerCorePair, PosterEdition } from './lib/posterCanvas';
 import type { Forecast } from './lib/forecast';
@@ -82,6 +83,9 @@ const ArcanaDetailPage = lazy(() =>
 );
 const SampleReportPage = lazy(() =>
   import('./pages/SampleReportPage').then((m) => ({ default: m.SampleReportPage }))
+);
+const PricingPage = lazy(() =>
+  import('./pages/PricingPage').then((m) => ({ default: m.PricingPage }))
 );
 const MethodologyPage = lazy(() =>
   import('./pages/MethodologyPage').then((m) => ({ default: m.MethodologyPage }))
@@ -236,6 +240,35 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
   const [externalVaultLoad, setExternalVaultLoad] = useState<ExternalVaultLoad | null>(null);
   const [unlockVersion, setUnlockVersion] = useState(0);
   const [pairModeNonce, setPairModeNonce] = useState(0);
+  const [claimBanner, setClaimBanner] = useState<{ ok: boolean; message: string } | null>(null);
+
+  useEffect(() => {
+    const consumeClaimHash = () => {
+      const match = window.location.hash.match(/^#claim=([a-f0-9]{64})$/i);
+      if (!match) return;
+      const token = match[1].toLowerCase();
+      // Strip sensitive token immediately before any network call or telemetry reads location.hash.
+      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+      setClaimBanner({ ok: true, message: 'Restoring your unlocked editions…' });
+      void claimRecovery({ token }).then((res) => {
+        if (res.ok) {
+          setUnlockVersion((v) => v + 1);
+          setClaimBanner({
+            ok: true,
+            message: 'Purchase restored in this browser. Your unlocked editions are ready.',
+          });
+        } else {
+          setClaimBanner({
+            ok: false,
+            message: 'Recovery link is invalid, expired, or has been refunded.',
+          });
+        }
+      });
+    };
+    consumeClaimHash();
+    window.addEventListener('hashchange', consumeClaimHash);
+    return () => window.removeEventListener('hashchange', consumeClaimHash);
+  }, []);
 
   useEffect(() => {
     const saved = listSavedCharts().length;
@@ -458,6 +491,40 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
       />
 
       {route === '/' && <LocaleHint current="en" />}
+      {claimBanner && (
+        <div
+          className="no-print"
+          role="status"
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '0.75rem',
+            margin: '0.85rem auto 0',
+            width: 'min(1180px, calc(100% - 2rem))',
+            padding: '0.78rem 1.1rem',
+            borderRadius: '10px',
+            border: claimBanner.ok
+              ? '1px solid rgba(106, 194, 168, 0.45)'
+              : '1px solid rgba(246, 184, 157, 0.45)',
+            background: claimBanner.ok
+              ? 'rgba(12, 30, 24, 0.92)'
+              : 'rgba(46, 18, 16, 0.92)',
+            color: 'var(--ivory)',
+            fontSize: '0.9rem',
+          }}
+        >
+          <span>{claimBanner.message}</span>
+          <button
+            type="button"
+            className="ap-btn ap-btn-sm ap-btn-brass"
+            onClick={() => setClaimBanner(null)}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
       <main id="main-content" tabIndex={-1} style={{ flex: 1 }}>
         {route === '/' && (
           <HomePage
@@ -567,6 +634,13 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
                 selectedNodeId={drawerTarget?.nodeId ?? null}
                 onInspectNode={handleInspectNode}
                 onOpenPoster={handleOpenPoster}
+              />
+            )}
+
+            {route === PRICING_PATH && (
+              <PricingPage
+                onNavigate={navigate}
+                onOpenCheckout={openEdition}
               />
             )}
 

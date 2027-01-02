@@ -7,11 +7,14 @@ import {
   formatMonthOption,
   matchMonthQuery,
   MONTHS,
+  normalizeSwappedMonthDay,
   parseForecastMonthDay,
   parsePastedBirthDate,
+  parseTypedForecastInput,
   validateDateFields,
   type DateFields,
 } from '../lib/dateFields';
+import { finishChartTask, startChartTask } from '../lib/analytics';
 import { validateBirthDate } from '../lib/matrix';
 import { SmartDateBar } from '../components/SmartDateBar';
 import { CommandDock } from '../components/CommandDock';
@@ -168,16 +171,50 @@ describe('parseForecastMonthDay', () => {
       valid: false,
       field: 'month',
       error: 'Select a birth month from 01 (January) to 12 (December).',
+      isIncomplete: true,
     });
     expect(parseForecastMonthDay('2', '30')).toEqual({
       valid: false,
       field: 'day',
       error: 'February only has 29 days (leap day welcome).',
+      isIncomplete: false,
     });
     expect(parseForecastMonthDay('4', '31')).toEqual({
       valid: false,
       field: 'day',
       error: 'April only has 30 days.',
+      isIncomplete: false,
+    });
+  });
+
+  it('auto-normalizes unambiguous US MM/DD swaps and typed full dates', () => {
+    expect(
+      normalizeSwappedMonthDay({ name: '', day: '7', month: '24', year: '1988' })
+    ).toEqual({
+      fields: { name: '', day: '24', month: '7', year: '1988' },
+      swapped: true,
+      notice: 'Adjusted to 07 - July, Day 24',
+    });
+    expect(
+      normalizeSwappedMonthDay({ name: '', day: '14', month: '7', year: '1988' })
+    ).toEqual({
+      fields: { name: '', day: '14', month: '7', year: '1988' },
+      swapped: false,
+    });
+    expect(
+      normalizeSwappedMonthDay({ name: '', day: '2', month: '31', year: '1988' }).swapped
+    ).toBe(false);
+
+    expect(parseTypedForecastInput('07/14/1988', '')).toEqual({
+      month: 7,
+      day: 14,
+      swapped: false,
+    });
+    expect(parseTypedForecastInput('24', '7')).toEqual({
+      month: 7,
+      day: 24,
+      swapped: true,
+      notice: 'Adjusted to 07 - July, Day 24',
     });
   });
 });
@@ -603,5 +640,68 @@ describe('date input UI controls (desktop & mobile)', () => {
     });
     expect(container.querySelector('.forecast-month-popover')).toBeNull();
     expect(monthInput.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('does not call onCast when Pair mode auto-advances A to B or when solo fields are incomplete', async () => {
+    const onCast = vi.fn();
+
+    function PairHarness() {
+      const [dateA, setDateA] = useState<DateFields>({
+        name: '',
+        day: '14',
+        month: '7',
+        year: '1988',
+      });
+      const [dateB, setDateB] = useState<DateFields>({
+        name: '',
+        day: '',
+        month: '',
+        year: '',
+      });
+      return createElement(MobileCastingBar, {
+        mode: 'pair',
+        onModeChange: vi.fn(),
+        dateA,
+        dateB,
+        onDateAChange: setDateA,
+        onDateBChange: setDateB,
+        onCast,
+      });
+    }
+
+    await act(async () => root.render(createElement(PairHarness)));
+    const castBtn = container.querySelector<HTMLButtonElement>('.ap-mobile-cast-btn')!;
+    await act(async () => castBtn.click());
+
+    // Switched cleanly to Partner B with gentle inline prompt and zero onCast/task_error.
+    expect(onCast).not.toHaveBeenCalled();
+    expect(container.querySelector('[role="status"]')?.textContent).toContain("Partner B's birth date");
+  });
+
+  it('does not emit task_error on blank ForecastPage submit but still emits on Feb 31 and auto-recovers US MM/DD swap', async () => {
+    await act(async () => root.render(createElement(ForecastPage)));
+    const monthInput = container.querySelector<HTMLInputElement>('.forecast-month-input')!;
+    const dayInput = container.querySelector<HTMLInputElement>('.forecast-fields input:not(.forecast-month-input)')!;
+    const submitBtn = container.querySelector<HTMLButtonElement>('.forecast-fields button[type="submit"]')!;
+
+    // Blank submit: guides user, 0 task_start / 0 task_error
+    await act(async () => submitBtn.click());
+    expect(container.querySelector('#forecast-error')).not.toBeNull();
+    expect(startChartTask).not.toHaveBeenCalled();
+    expect(finishChartTask).not.toHaveBeenCalled();
+
+    // Complete invalid calendar date (Feb 31): emits invalid_date
+    await act(async () => setInputValue(monthInput, '2'));
+    await act(async () => setInputValue(dayInput, '31'));
+    await act(async () => submitBtn.click());
+    expect(finishChartTask).toHaveBeenCalledWith('invalid_date');
+
+    // Unambiguous US MM/DD swap (month=24, day=7): auto-recovers and reveals card
+    vi.mocked(finishChartTask).mockClear();
+    await act(async () => setInputValue(monthInput, '24'));
+    await act(async () => setInputValue(dayInput, '7'));
+    await act(async () => submitBtn.click());
+    expect(finishChartTask).toHaveBeenCalledWith();
+    expect(container.textContent).toContain('2027 Personal Year Card Calculator');
   });
 });

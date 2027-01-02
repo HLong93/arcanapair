@@ -162,7 +162,7 @@ describe('ArcanaPair compliance & data integrity audit', () => {
     expect(['waffo', 'paypal', 'creem', 'demo']).toContain(getCheckoutConfig().provider);
   });
 
-  it('ships required Cloudflare Pages, full 50-URL sitemap with 100% lastmod, SEO, and Google Fonts config files', () => {
+  it('ships required Cloudflare Pages, full 51-URL sitemap with 100% lastmod, SEO, and Google Fonts config files', () => {
     // A root 404 disables the implicit Pages SPA fallback. No wildcard rewrite may mask it.
     expect(RAW_PROJECT_FILES['../../public/_redirects']).not.toMatch(/^\s*\/\*\s+\S+\s+200/m);
     const notFound = RAW_PROJECT_FILES['../../public/404.html'];
@@ -178,9 +178,9 @@ describe('ArcanaPair compliance & data integrity audit', () => {
     const sitemap = RAW_PROJECT_FILES['../../public/sitemap.xml'] ?? '';
     const locs = Array.from(sitemap.matchAll(/<loc>(.*?)<\/loc>/g), (m) => m[1]);
     const lastmods = Array.from(sitemap.matchAll(/<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/g), (m) => m[1]);
-    expect(locs).toHaveLength(50);
-    expect(new Set(locs).size).toBe(50);
-    expect(lastmods).toHaveLength(50);
+    expect(locs).toHaveLength(51);
+    expect(new Set(locs).size).toBe(51);
+    expect(lastmods).toHaveLength(51);
     expect(sitemap).not.toContain('/widgets/');
     expect(sitemap).not.toContain('/embed/');
     const llms = RAW_PROJECT_FILES['../../public/llms.txt'];
@@ -217,6 +217,7 @@ describe('ArcanaPair compliance & data integrity audit', () => {
       'https://arcanapair.com/destiny-matrix-love-line-calculator/',
       'https://arcanapair.com/child-matrix',
       'https://arcanapair.com/arcana',
+      'https://arcanapair.com/pricing/',
       'https://arcanapair.com/sample-report',
       'https://arcanapair.com/methodology',
       'https://arcanapair.com/legal',
