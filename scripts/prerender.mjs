@@ -48,6 +48,7 @@ function resolveRouteEntryCss(routePath) {
   else if (routePath === '/compatibility') entryKey = 'src/pages/CompatibilityPage.tsx';
   else if (routePath === '/vs-costar/') entryKey = 'src/pages/CostarComparisonPage.tsx';
   else if (routePath === '/destiny-matrix-vs-four-pillars/') entryKey = 'src/pages/FourPillarsComparisonPage.tsx';
+  else if (routePath === '/matrix-destiny-alternative/') entryKey = 'src/pages/MatrixDestinyAlternativePage.tsx';
   else if (routePath === '/karmic-tail') entryKey = 'src/pages/KarmicTailPage.tsx';
   else if (/^\/karmic-tail\/[0-9-]+\/$/.test(routePath)) entryKey = 'src/pages/KarmicTailGuidePage.tsx';
   else if (routePath === '/destiny-matrix-money-line-calculator/') entryKey = 'src/pages/MoneyLinePage.tsx';

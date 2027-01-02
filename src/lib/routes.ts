@@ -44,7 +44,7 @@ export function localizedLanguage(path: string): LocalizedLanguage | undefined {
 }
 
 const englishPages = [
-  '/', '/2027-forecast/', '/compatibility', '/vs-costar/', FOUR_PILLARS_PATH, '/help/', '/for-couples/',
+  '/', '/2027-forecast/', '/compatibility', '/vs-costar/', FOUR_PILLARS_PATH, '/matrix-destiny-alternative/', '/help/', '/for-couples/',
   '/karmic-tail',
   '/karmic-tail/9-9-18/',
   '/karmic-tail/18-9-9/',

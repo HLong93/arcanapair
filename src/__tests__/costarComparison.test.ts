@@ -22,3 +22,17 @@ describe('ArcanaPair vs Co-Star', () => {
     expect([a.nodes.E.value, b.nodes.E.value, pair.nodes.E.value]).toEqual([10, 7, 8]);
   });
 });
+
+describe('Matrix-Destiny Alternative', () => {
+  it('keeps a single directory canonical and 5-item FAQPage schema across navigation variants', () => {
+    for (const input of ['/matrix-destiny-alternative', '/matrix-destiny-alternative/', '/matrix-destiny-alternative/?utm_source=test#merge-math']) {
+      const meta = getRouteSeo(input);
+      expect(meta.path).toBe('/matrix-destiny-alternative/');
+      expect(meta.canonical).toBe('https://arcanapair.com/matrix-destiny-alternative/');
+      expect(meta.ogType).toBe('article');
+      expect(meta.description).toMatch(/for reflection only/i);
+      expect(meta.jsonLd).toContainEqual(expect.objectContaining({ '@type': 'Article', mainEntityOfPage: meta.canonical }));
+      expect(meta.jsonLd.find(schema => schema['@type'] === 'FAQPage')?.mainEntity).toHaveLength(5);
+    }
+  });
+});

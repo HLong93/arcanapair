@@ -168,6 +168,7 @@ export function CostarComparisonPage() {
             </div>
             <div className="ap-costar-actions">
               <PairLink placement="closing" />
+              <a className="ap-hairline-link" href="/matrix-destiny-alternative/">Matrix-Destiny alternative</a>
               <a className="ap-hairline-link" href="/legal#privacy">How your dates are handled</a>
             </div>
           </div>
