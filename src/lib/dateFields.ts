@@ -60,19 +60,47 @@ export const ARCHIVE_PRESETS: readonly ArchivePreset[] = [
 ];
 
 export const MONTHS = [
-  { num: 1, name: 'January', dial: 'Jan', short: 'Jan', roman: 'I' },
-  { num: 2, name: 'February', dial: 'Feb', short: 'Feb', roman: 'II' },
-  { num: 3, name: 'March', dial: 'March', short: 'Mar', roman: 'III' },
-  { num: 4, name: 'April', dial: 'April', short: 'Apr', roman: 'IV' },
-  { num: 5, name: 'May', dial: 'May', short: 'May', roman: 'V' },
-  { num: 6, name: 'June', dial: 'June', short: 'Jun', roman: 'VI' },
-  { num: 7, name: 'July', dial: 'July', short: 'Jul', roman: 'VII' },
-  { num: 8, name: 'August', dial: 'Aug', short: 'Aug', roman: 'VIII' },
-  { num: 9, name: 'September', dial: 'Sept', short: 'Sep', roman: 'IX' },
-  { num: 10, name: 'October', dial: 'Oct', short: 'Oct', roman: 'X' },
-  { num: 11, name: 'November', dial: 'Nov', short: 'Nov', roman: 'XI' },
-  { num: 12, name: 'December', dial: 'Dec', short: 'Dec', roman: 'XII' },
+  { num: 1, code: '01', name: 'January', dial: 'Jan', short: 'Jan', roman: 'I' },
+  { num: 2, code: '02', name: 'February', dial: 'Feb', short: 'Feb', roman: 'II' },
+  { num: 3, code: '03', name: 'March', dial: 'March', short: 'Mar', roman: 'III' },
+  { num: 4, code: '04', name: 'April', dial: 'April', short: 'Apr', roman: 'IV' },
+  { num: 5, code: '05', name: 'May', dial: 'May', short: 'May', roman: 'V' },
+  { num: 6, code: '06', name: 'June', dial: 'June', short: 'Jun', roman: 'VI' },
+  { num: 7, code: '07', name: 'July', dial: 'July', short: 'Jul', roman: 'VII' },
+  { num: 8, code: '08', name: 'August', dial: 'Aug', short: 'Aug', roman: 'VIII' },
+  { num: 9, code: '09', name: 'September', dial: 'Sept', short: 'Sep', roman: 'IX' },
+  { num: 10, code: '10', name: 'October', dial: 'Oct', short: 'Oct', roman: 'X' },
+  { num: 11, code: '11', name: 'November', dial: 'Nov', short: 'Nov', roman: 'XI' },
+  { num: 12, code: '12', name: 'December', dial: 'Dec', short: 'Dec', roman: 'XII' },
 ] as const;
+
+export type DateFieldName = 'day' | 'month' | 'year';
+
+export type DateFieldsValidation =
+  | { valid: true; day: number; month: number; year: number }
+  | { valid: false; field: DateFieldName; error: string; isIncomplete: boolean };
+
+export type ForecastMonthDayValidation =
+  | { valid: true; month: number; day: number }
+  | { valid: false; field: 'month' | 'day'; error: string };
+
+export function formatMonthOption(month: (typeof MONTHS)[number]): string {
+  return `${month.code} - ${month.name}`;
+}
+
+export function formatMonthCompact(month: (typeof MONTHS)[number]): string {
+  return `${month.code} - ${month.short}`;
+}
+
+export function isMonthInputPrefix(raw: string): boolean {
+  const cleaned = raw.trim().toLowerCase();
+  if (!cleaned) return true;
+  if (cleaned === '0') return true;
+  if (/^[a-z]{1,2}$/.test(cleaned)) {
+    return MONTHS.some((m) => m.name.toLowerCase().startsWith(cleaned));
+  }
+  return false;
+}
 
 export function clampInt(n: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, Math.trunc(n)));
@@ -86,7 +114,7 @@ export function daysInMonth(year: number, month: number): number {
 }
 
 export function matchMonthQuery(raw: string): number | null {
-  const cleaned = raw.trim().toLowerCase();
+  const cleaned = raw.trim().toLowerCase().replace(/\.$/, '');
   if (!cleaned) return null;
 
   if (/^\d{1,2}$/.test(cleaned)) {
@@ -95,17 +123,170 @@ export function matchMonthQuery(raw: string): number | null {
     return null;
   }
 
+  // Numbered label such as "07 - July", "07 — July", "7 Jul", "07/July"
+  const numbered = /^(\d{1,2})\s*[-–—/\s]+\s*([a-z]+)$/.exec(cleaned);
+  if (numbered) {
+    const num = Number(numbered[1]);
+    const labelMatch = matchMonthQuery(numbered[2]);
+    if (num >= 1 && num <= 12 && (labelMatch === null || labelMatch === num)) {
+      return labelMatch === num ? num : null;
+    }
+    return null;
+  }
+
   for (const m of MONTHS) {
+    const lowerName = m.name.toLowerCase();
     if (
-      m.name.toLowerCase().startsWith(cleaned) ||
+      lowerName === cleaned ||
       m.short.toLowerCase() === cleaned ||
       m.dial.toLowerCase() === cleaned ||
-      m.roman.toLowerCase() === cleaned
+      m.roman.toLowerCase() === cleaned ||
+      (cleaned.length >= 3 && lowerName.startsWith(cleaned))
     ) {
       return m.num;
     }
   }
   return null;
+}
+
+export function validateDateFields(fields: DateFields): DateFieldsValidation {
+  const dayStr = fields.day.trim();
+  const monthStr = fields.month.trim();
+  const yearStr = fields.year.trim();
+
+  if (!dayStr) {
+    return {
+      valid: false,
+      field: 'day',
+      error: 'Enter a day between 1 and 31.',
+      isIncomplete: true,
+    };
+  }
+  if (!/^\d{1,2}$/.test(dayStr)) {
+    return {
+      valid: false,
+      field: 'day',
+      error: 'Enter a day between 1 and 31.',
+      isIncomplete: false,
+    };
+  }
+  const day = Number(dayStr);
+  if (day < 1 || day > 31) {
+    return {
+      valid: false,
+      field: 'day',
+      error: 'Enter a day between 1 and 31.',
+      isIncomplete: dayStr === '0',
+    };
+  }
+
+  if (!monthStr) {
+    return {
+      valid: false,
+      field: 'month',
+      error: 'Select a month from 01 (January) to 12 (December).',
+      isIncomplete: true,
+    };
+  }
+  const month = matchMonthQuery(monthStr);
+  if (month === null) {
+    return {
+      valid: false,
+      field: 'month',
+      error: 'Select a month from 01 (January) to 12 (December).',
+      isIncomplete: isMonthInputPrefix(monthStr),
+    };
+  }
+
+  if (!yearStr || yearStr.length < 4) {
+    return {
+      valid: false,
+      field: 'year',
+      error: `Enter a 4-digit birth year (${MIN_BIRTH_YEAR}–${MAX_BIRTH_YEAR}).`,
+      isIncomplete: true,
+    };
+  }
+  if (!/^\d{4}$/.test(yearStr)) {
+    return {
+      valid: false,
+      field: 'year',
+      error: `Enter a 4-digit birth year (${MIN_BIRTH_YEAR}–${MAX_BIRTH_YEAR}).`,
+      isIncomplete: false,
+    };
+  }
+  const year = Number(yearStr);
+  if (year < MIN_BIRTH_YEAR || year > MAX_BIRTH_YEAR) {
+    return {
+      valid: false,
+      field: 'year',
+      error: `Year must be between ${MIN_BIRTH_YEAR} and ${MAX_BIRTH_YEAR}.`,
+      isIncomplete: false,
+    };
+  }
+
+  const check = validateBirthDate(year, month, day);
+  if (!check.valid) {
+    return {
+      valid: false,
+      field: 'day',
+      error: check.error ?? 'Enter a valid calendar date.',
+      isIncomplete: false,
+    };
+  }
+
+  return { valid: true, day, month, year };
+}
+
+export function parseForecastMonthDay(
+  monthRaw: string,
+  dayRaw: string
+): ForecastMonthDayValidation {
+  const month = matchMonthQuery(monthRaw);
+  if (month === null) {
+    return {
+      valid: false,
+      field: 'month',
+      error: 'Select a birth month from 01 (January) to 12 (December).',
+    };
+  }
+
+  const dayStr = dayRaw.trim();
+  if (!/^\d{1,2}$/.test(dayStr)) {
+    return {
+      valid: false,
+      field: 'day',
+      error: 'Enter a birth day between 1 and 31.',
+    };
+  }
+
+  const day = Number(dayStr);
+  if (day < 1 || day > 31) {
+    return {
+      valid: false,
+      field: 'day',
+      error: 'Enter a birth day between 1 and 31.',
+    };
+  }
+
+  // Forecast uses a leap-year calendar (2000) so February 29 is valid.
+  const check = validateBirthDate(2000, month, day);
+  if (!check.valid) {
+    const monthEntry = MONTHS[month - 1];
+    if (month === 2) {
+      return {
+        valid: false,
+        field: 'day',
+        error: 'February only has 29 days (leap day welcome).',
+      };
+    }
+    return {
+      valid: false,
+      field: 'day',
+      error: `${monthEntry?.name ?? 'That month'} only has ${daysInMonth(2000, month)} days.`,
+    };
+  }
+
+  return { valid: true, month, day };
 }
 
 export function parsePastedBirthDate(
@@ -141,7 +322,7 @@ export function parsePastedBirthDate(
     }
   }
 
-  const dayMonYear = /^(\d{1,2})\s+([A-Za-z]+),?\s+(\d{4})$/.exec(text);
+  const dayMonYear = /^(\d{1,2})[\s\-/]+([A-Za-z]+\.?),?[\s\-/]+(\d{4})$/.exec(text);
   if (dayMonYear) {
     const day = Number(dayMonYear[1]);
     const month = matchMonthQuery(dayMonYear[2]);
@@ -151,7 +332,7 @@ export function parsePastedBirthDate(
     }
   }
 
-  const monDayYear = /^([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})$/.exec(text);
+  const monDayYear = /^([A-Za-z]+\.?)[\s\-/]+(\d{1,2}),?[\s\-/]+(\d{4})$/.exec(text);
   if (monDayYear) {
     const month = matchMonthQuery(monDayYear[1]);
     const day = Number(monDayYear[2]);

@@ -13,8 +13,8 @@ import {
   ALL_NODE_IDS,
   computePersonalYear,
   computeSoloMatrix,
-  validateBirthDate,
 } from '../lib/matrix';
+import { validateDateFields } from '../lib/dateFields';
 import { ARCANA_QUADRANTS, getArcana } from '../data/arcana';
 import { playSwitchDetent } from '../lib/atelierAudio';
 import { ArcanaFoilCard } from '../components/ArcanaFoilCard';
@@ -45,12 +45,9 @@ export function ArcanaDetailPage({
   const [checkFields, setCheckFields] = useState<DateFields>(DEFAULT_CHECK_DATE);
 
   const parsedCheck = useMemo(() => {
-    const day = Number(checkFields.day);
-    const month = Number(checkFields.month);
-    const year = Number(checkFields.year);
-    const res = validateBirthDate(year, month, day);
-    if (!res.valid) return { valid: false as const, error: res.error ?? 'Enter a valid date.' };
-    return { valid: true as const, day, month, year };
+    const res = validateDateFields(checkFields);
+    if (!res.valid) return { valid: false as const, error: res.error };
+    return { valid: true as const, day: res.day, month: res.month, year: res.year };
   }, [checkFields]);
 
   const checkChart = useMemo(() => {

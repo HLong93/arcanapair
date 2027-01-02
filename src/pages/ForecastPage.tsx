@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useId, useRef, useState, type ClipboardEvent as ReactClipboardEvent, type FormEvent, type ReactNode } from 'react';
 import '../styles/forecast.css';
 import '../styles/monograph-sheet.css';
 import { ArrowRight, Check, ChevronDown, Copy, Download, LockKeyhole, RotateCcw } from 'lucide-react';
@@ -8,6 +8,13 @@ import { MonographDossierPreview } from '../components/MonographDossierPreview';
 import type { AppRoute } from '../components/Header';
 import { FORECAST_FAQ } from '../data/forecast';
 import { finishChartTask, startChartTask, track } from '../lib/analytics';
+import {
+  formatMonthOption,
+  matchMonthQuery,
+  MONTHS as DATE_MONTHS,
+  parseForecastMonthDay,
+  parsePastedBirthDate,
+} from '../lib/dateFields';
 import { calculateForecast, forecastSummary, type Forecast } from '../lib/forecast';
 import { SKU_CATALOG } from '../lib/checkout';
 import type { FolioDraft, OpenEdition } from '../lib/folio';
@@ -211,36 +218,73 @@ export default function ForecastPage({
 }: ForecastPageProps = {}) {
   const [reading, setReading] = useState<Forecast | null>(null);
   const [submittedDate, setSubmittedDate] = useState<{ month: number; day: number } | null>(null);
-  const [error, setError] = useState<'month' | 'day' | null>(null);
+  const [monthValue, setMonthValue] = useState('');
+  const [monthOpen, setMonthOpen] = useState(false);
+  const [dayValue, setDayValue] = useState('');
+  const [error, setError] = useState<{ field: 'month' | 'day'; message: string } | null>(null);
   const [localExportOpen, setLocalExportOpen] = useState(false);
   const localExportTriggerRef = useRef<HTMLElement | null>(null);
   const billing = useBilling();
+  const monthWrapRef = useRef<HTMLDivElement>(null);
   const month = useRef<HTMLInputElement>(null);
   const day = useRef<HTMLInputElement>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const restarting = useRef(false);
+  const monthListboxId = useId();
 
   useEffect(() => {
     if (reading) resultHeading.current?.focus();
     else if (restarting.current) month.current?.focus();
   }, [reading]);
 
+  useEffect(() => {
+    if (!monthOpen) return;
+    const onDown = (event: MouseEvent) => {
+      if (monthWrapRef.current && !monthWrapRef.current.contains(event.target as Node)) {
+        setMonthOpen(false);
+      }
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMonthOpen(false);
+    };
+    window.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [monthOpen]);
+
+  const matchedForecastMonth = matchMonthQuery(monthValue);
+
+  function handleDatePaste(event: ReactClipboardEvent<HTMLInputElement>) {
+    const pasted = event.clipboardData?.getData('text') ?? '';
+    const parsed = parsePastedBirthDate(pasted);
+    if (!parsed) return;
+    event.preventDefault();
+    const matched = DATE_MONTHS[Number(parsed.month) - 1];
+    setMonthValue(matched ? formatMonthOption(matched) : parsed.month);
+    setDayValue(parsed.day);
+    setMonthOpen(false);
+    setError(null);
+  }
+
   function calculate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     startChartTask();
-    const m = month.current!.value.trim();
-    const d = day.current!.value.trim();
-    const validMonth = /^(0?[1-9]|1[0-2])$/.test(m);
-    const numMonth = Number(m);
-    const numDay = Number(d);
-    const result = validMonth && /^\d{1,2}$/.test(d) ? calculateForecast(numMonth, numDay) : null;
-    if (!result) {
-      setError(validMonth ? 'day' : 'month');
-      (validMonth ? day : month).current?.focus();
+    const checked = parseForecastMonthDay(monthValue, dayValue);
+    const result = checked.valid ? calculateForecast(checked.month, checked.day) : null;
+    if (!checked.valid || !result) {
+      const nextErr = !checked.valid
+        ? { field: checked.field, message: checked.error }
+        : { field: 'day' as const, message: 'Enter a valid day for that month. February 29 is welcome.' };
+      setError(nextErr);
+      (nextErr.field === 'month' ? month : day).current?.focus();
       finishChartTask('invalid_date');
       return;
     }
-    setSubmittedDate({ month: numMonth, day: numDay });
+    setError(null);
+    setSubmittedDate({ month: checked.month, day: checked.day });
     setReading(result);
     finishChartTask();
   }
@@ -367,22 +411,124 @@ export default function ForecastPage({
               <>
                 <p className="forecast-lead">Find your 2027 tarot card, a theme for each half of the year and three questions to take to your journal.</p>
                 <noscript>Enable JavaScript to calculate your card on this device, or follow the steps below.</noscript>
-                <form className="forecast-casting-form no-print" onSubmit={calculate} autoComplete="off" noValidate data-clarity-mask="true" onInput={() => setError(null)}>
+                <form className="forecast-casting-form no-print" onSubmit={calculate} autoComplete="off" noValidate data-clarity-mask="true">
                   <div className="forecast-fields">
                     <label>
                       <span>Birth month</span>
-                      <input className="ap-input tabular" inputMode="numeric" placeholder="MM" ref={month} required
-                        aria-invalid={error === 'month'} aria-describedby={error === 'month' ? 'forecast-error' : undefined} />
+                      <div className="forecast-select-wrap" ref={monthWrapRef}>
+                        <input
+                          className="ap-input forecast-month-input tabular"
+                          type="text"
+                          inputMode="text"
+                          role="combobox"
+                          aria-expanded={monthOpen}
+                          aria-controls={monthListboxId}
+                          aria-autocomplete="list"
+                          placeholder="01-12 or Jul"
+                          autoComplete="off"
+                          ref={month}
+                          required
+                          value={monthValue}
+                          aria-invalid={error?.field === 'month'}
+                          aria-describedby={error?.field === 'month' ? 'forecast-error' : undefined}
+                          onPaste={handleDatePaste}
+                          onChange={(e) => {
+                            setMonthValue(e.target.value);
+                            setError(null);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'ArrowDown' && !monthOpen) {
+                              e.preventDefault();
+                              setMonthOpen(true);
+                            } else if (e.key === 'Escape') {
+                              setMonthOpen(false);
+                            }
+                          }}
+                        />
+                        <button
+                          type="button"
+                          className="forecast-select-toggle"
+                          aria-label="Choose birth month from 01 January to 12 December"
+                          aria-expanded={monthOpen}
+                          aria-controls={monthListboxId}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            month.current?.blur();
+                            setMonthOpen((prev) => !prev);
+                          }}
+                        >
+                          <ChevronDown size={15} strokeWidth={1.8} aria-hidden="true" />
+                        </button>
+                        {monthOpen && (
+                          <div
+                            id={monthListboxId}
+                            className="ap-dock-popover is-below forecast-month-popover"
+                            role="listbox"
+                            aria-label="Choose birth month"
+                          >
+                            <div className="ap-month-grid">
+                              {DATE_MONTHS.map((m) => (
+                                <button
+                                  key={m.num}
+                                  type="button"
+                                  role="option"
+                                  aria-selected={m.num === matchedForecastMonth}
+                                  aria-label={formatMonthOption(m)}
+                                  className={
+                                    m.num === matchedForecastMonth
+                                      ? 'ap-month-cell is-active'
+                                      : 'ap-month-cell'
+                                  }
+                                  onMouseDown={(e) => e.preventDefault()}
+                                  onClick={() => {
+                                    setMonthValue(formatMonthOption(m));
+                                    setMonthOpen(false);
+                                    setError(null);
+                                    day.current?.focus();
+                                  }}
+                                >
+                                  <span className="ap-month-cell-code tabular">{m.code}</span>
+                                  <span className="ap-month-cell-name">{m.short}</span>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     </label>
                     <label>
                       <span>Birth day</span>
-                      <input className="ap-input tabular" inputMode="numeric" placeholder="DD" ref={day} required
-                        aria-invalid={error === 'day'} aria-describedby={error === 'day' ? 'forecast-error' : undefined} />
+                      <input
+                        className="ap-input tabular"
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        maxLength={2}
+                        min={1}
+                        max={31}
+                        placeholder="DD"
+                        autoComplete="off"
+                        ref={day}
+                        required
+                        value={dayValue}
+                        aria-invalid={error?.field === 'day'}
+                        aria-describedby={error?.field === 'day' ? 'forecast-error' : undefined}
+                        onPaste={handleDatePaste}
+                        onChange={(e) => {
+                          setDayValue(e.target.value.replace(/\D/g, '').slice(0, 2));
+                          setError(null);
+                        }}
+                      />
                     </label>
                     <button className="ap-btn ap-btn-gold" type="submit">Reveal my card <ArrowRight size={17} aria-hidden /></button>
                   </div>
-                  {error && <p id="forecast-error" role="alert">{error === 'month' ? 'Enter a month from 1 to 12.' : 'Enter a valid day for that month. February 29 is welcome.'}</p>}
-                  <p className="forecast-note"><LockKeyhole size={14} aria-hidden /> Free, no sign-in. Your date stays in this tab.</p>
+                  <div className="forecast-error-slot">
+                    {error ? (
+                      <p id="forecast-error" role="alert">{error.message}</p>
+                    ) : (
+                      <p className="forecast-note"><LockKeyhole size={14} aria-hidden /> Free, no sign-in. Your date stays in this tab.</p>
+                    )}
+                  </div>
                 </form>
               </>
             )}

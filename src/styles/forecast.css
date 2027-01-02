@@ -166,10 +166,10 @@
 .forecast-fields {
   display: grid;
   align-items: end;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1.38fr) minmax(0, 0.72fr) auto;
   gap: 0.85rem;
   width: 100%;
-  max-width: 32rem;
+  max-width: 34rem;
   padding: 1rem 1.05rem;
   border-radius: 14px;
   border: 1px solid rgba(217, 179, 114, 0.34);
@@ -190,6 +190,39 @@
   font-weight: 500;
 }
 
+.forecast-select-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.forecast-select-toggle {
+  position: absolute;
+  right: 0.25rem;
+  top: 50%;
+  transform: translateY(-50%);
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--gold);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 40px;
+  padding: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: color 150ms ease, background 150ms ease;
+}
+
+.forecast-select-toggle:hover,
+.forecast-select-toggle:focus-visible {
+  color: var(--gold-bright);
+  background: rgba(217, 179, 114, 0.14);
+}
+
 .forecast-fields input {
   display: block;
   width: 100%;
@@ -202,10 +235,25 @@
   background: rgba(5, 10, 8, 0.9);
   border: 1px solid rgba(217, 179, 114, 0.3);
   border-radius: 8px;
+  color: #f5ebd8;
   scroll-margin-top: 6rem;
 }
 
+.forecast-fields input.forecast-month-input {
+  text-align: left;
+  font-size: 1.08rem;
+  letter-spacing: 0.02em;
+  padding: 0 2.35rem 0 0.78rem;
+}
+
+.forecast-month-popover {
+  left: 0;
+  transform: none;
+  z-index: 40;
+}
+
 .forecast-fields input:focus {
+  outline: none;
   border-color: var(--gold-bright);
   box-shadow: 0 0 0 3px rgba(217, 179, 114, 0.14);
 }
@@ -218,9 +266,16 @@
   border-color: var(--copper-glow);
 }
 
+.forecast-error-slot {
+  min-height: 1.5rem;
+  display: flex;
+  align-items: center;
+}
+
 .forecast #forecast-error {
   color: #ffb49c;
   font-size: 0.92rem;
+  margin: 0;
 }
 
 /* Balanced 3-Card Horological Almanac Spread */
@@ -691,7 +746,7 @@
 
 @media (max-width: 960px) {
   .forecast-fields {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
   }
   .forecast-fields .ap-btn {
     grid-column: 1 / -1;

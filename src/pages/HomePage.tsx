@@ -31,7 +31,6 @@ import {
   computePersonalYear,
   computeSoloMatrix,
   reduce22,
-  validateBirthDate,
 } from '../lib/matrix';
 import { listSavedCharts, saveChartRecord } from '../lib/vault';
 import type { ParseInviteResult } from '../lib/invite';
@@ -60,7 +59,7 @@ import {
   type DateFields,
 } from '../components/CommandDock';
 import { MobileCastingBar } from '../components/MobileCastingBar';
-import { SAMPLE_PAIR, sameDate, clampInt } from '../lib/dateFields';
+import { SAMPLE_PAIR, sameDate, clampInt, validateDateFields } from '../lib/dateFields';
 import { SmartDateBar } from '../components/SmartDateBar';
 import { SamplePairButton } from '../components/SamplePairButton';
 import { WaxSealSvg } from '../components/WaxSealSvg';
@@ -170,14 +169,17 @@ function hasUnconfirmedSample(draft?: FolioDraft | null) {
 }
 
 function parseFields(fields: DateFields) {
-  const day = Number(fields.day);
-  const month = Number(fields.month);
-  const year = Number(fields.year);
-  const check = validateBirthDate(year, month, day);
+  const check = validateDateFields(fields);
   if (!check.valid) {
-    return { valid: false as const, error: check.error ?? 'Enter a valid calendar date.' };
+    return { valid: false as const, error: check.error };
   }
-  return { valid: true as const, year, month, day, label: fields.name.trim() || undefined };
+  return {
+    valid: true as const,
+    year: check.year,
+    month: check.month,
+    day: check.day,
+    label: fields.name.trim() || undefined,
+  };
 }
 
 function buildInvitePartnerAChart(invite: InvitePayload, template: MatrixChart): MatrixChart {
@@ -1259,9 +1261,14 @@ export function HomePage({
             onDateBChange={handleDateBChange}
             errorA={parsedA.valid ? null : parsedA.error}
             errorB={parsedB.valid ? null : parsedB.error}
-            onCast={() => {
-              // A valid date already recalculates live; Cast only reveals that result.
-              if (!pendingCalculation.current && (!parsedA.valid || (mode === 'pair' && !parsedB.valid))) {
+            onCast={(committed) => {
+              // Use committed fields if provided so synchronous 4-digit year commit never reads a stale closure.
+              const effectiveA = committed?.slot === 'A' ? committed.fields : dateA;
+              const effectiveB = committed?.slot === 'B' ? committed.fields : dateB;
+              const checkA = parseFields(effectiveA);
+              const checkB = parseFields(effectiveB);
+              const allValid = checkA.valid && (mode !== 'pair' || checkB.valid);
+              if (!pendingCalculation.current && !allValid) {
                 startChartTask();
                 finishChartTask('invalid_date');
               } else {
