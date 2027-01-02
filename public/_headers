@@ -8,3 +8,6 @@ https://arcanapair.com/*
 
 /pinterest/feed.xml
   Content-Type: application/rss+xml; charset=utf-8
+
+/pricing.md
+  Content-Type: text/markdown; charset=utf-8

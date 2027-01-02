@@ -1048,8 +1048,19 @@ export function MoneyLinePage({
                   <strong>{reading.crossCheck.materialVertex}</strong>
                 </li>
                 <li>
-                  <span>Love Line (D2-L-M)</span>
-                  <strong>{reading.crossCheck.loveLineCode}</strong>
+                  <span>Love Line (D2-L-M, shares hinge M)</span>
+                  <strong>
+                    <a
+                      className="ap-chart-link"
+                      href="/destiny-matrix-love-line-calculator/"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        onNavigate('/destiny-matrix-love-line-calculator/');
+                      }}
+                    >
+                      {reading.crossCheck.loveLineCode} (Love Line Calculator)
+                    </a>
+                  </strong>
                 </li>
                 <li>
                   <span>Karmic Tail (D2-D1-D)</span>
@@ -1177,6 +1188,18 @@ export function MoneyLinePage({
                 }}
               >
                 Couples Compatibility
+              </a>
+            </li>
+            <li>
+              <a
+                className="ap-filter-pill"
+                href="/destiny-matrix-love-line-calculator/"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate('/destiny-matrix-love-line-calculator/');
+                }}
+              >
+                Love Line Calculator
               </a>
             </li>
             <li>

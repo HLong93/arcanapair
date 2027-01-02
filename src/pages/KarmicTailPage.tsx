@@ -685,7 +685,15 @@ export function KarmicTailPage({
               See how your karmic tail connects to the rest of your 39-node chart
             </h2>
             <p>
-              Your three karmic tail numbers sit at the bottom of a larger octagram. In Rule v1.1, your inner tail number (D2) is also the exact entry node for your Love and Money bridge (D2 - L - M - K - C2). Everything in this decoder — your code, all 26 solo triad meanings, the 5-step pattern reset, and the shareable Karmic Card PNG — stays free.
+              Your three karmic tail numbers sit at the bottom of a larger octagram. In Rule v1.1, your inner tail number (D2) is also the exact entry node for your Love and Money bridge (D2 - L - M - K - C2) —{' '}
+              <a
+                className="ap-chart-link"
+                href="/destiny-matrix-love-line-calculator/"
+                onClick={linkHandler('/destiny-matrix-love-line-calculator/')}
+              >
+                Explore your Personal Love Line (D2-L-M)
+              </a>
+              . Everything in this decoder — your code, all 26 solo triad meanings, the 5-step pattern reset, and the shareable Karmic Card PNG — stays free.
             </p>
           </div>
 

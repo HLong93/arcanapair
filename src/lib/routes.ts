@@ -2,6 +2,7 @@
 export const FORECAST_PATH = '/2027-forecast/';
 export const FOUR_PILLARS_PATH = '/destiny-matrix-vs-four-pillars/' as const;
 export const PRICING_PATH = '/pricing/' as const;
+export const LOVE_LINE_PATH = '/destiny-matrix-love-line-calculator/' as const;
 
 export const KARMIC_TAIL_GUIDE_CODES = [
   '9-9-18',
@@ -53,7 +54,7 @@ const englishPages = [
   '/karmic-tail/9-21-12/',
   '/karmic-tail/15-20-5/',
   '/karmic-tail/6-17-11/',
-  '/destiny-matrix-money-line-calculator/', '/child-matrix', '/arcana',
+  '/destiny-matrix-money-line-calculator/', LOVE_LINE_PATH, '/child-matrix', '/arcana',
   PRICING_PATH, '/sample-report', '/methodology', '/legal',
 ] as const;
 export type StaticAppRoute = typeof englishPages[number];

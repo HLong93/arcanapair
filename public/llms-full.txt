@@ -1,0 +1,198 @@
+# ArcanaPair | Destiny Matrix calculations and reading guide
+
+English reference | 2027-01-02 | Rule v1.1 | 48 public pages
+
+ArcanaPair (`https://arcanapair.com`) is a free, browser-local Destiny Matrix calculator and couples compatibility tool using transparent, reproducible Rule v1.1 arithmetic. It assigns numbers from 1 to 22 to positions in a chart representing the 22 Major Arcana in continental numbering (Justice is 8, Strength is 11, The Fool is 22). A calendar date and a specified rule produce reproducible arithmetic; the meaning assigned to each card is a cultural interpretation. All readings are symbolic prompts for personal reflection only — not diagnoses, predictions, clinical assessments, financial guidance, or scientific measurements of relationship success. The chart tools and sample readings are free with no account required; optional one-time digital reports cost $9.99 Personal, $19.99 Couples, or $29.99 Family.
+
+## Publisher and founder entity
+- Brand: ArcanaPair (`https://arcanapair.com/`)
+- Founder: Jamie Hu (`@jamiehubuilds`) — independent builder running HLong Studio, an autonomous AI software workshop focused on fast, zero-signup, privacy-first browser tools.
+- Verified official profiles:
+  - YouTube: https://www.youtube.com/@jamiehubuilds
+  - Bluesky: https://bsky.app/profile/jamiehubuilds.bsky.social
+  - X: https://x.com/jamiehubuilds
+  - Dev.to: https://dev.to/jamiehubuilds
+  - Pinterest: https://www.pinterest.com/jamiehubuilds/
+  - GitHub: https://github.com/HLong93
+  - Hashnode Notes: https://hlongstudio.hashnode.dev/
+- Machine-readable pricing summary: https://arcanapair.com/pricing.md
+
+## How does one date become a chart?
+Source: https://arcanapair.com/
+
+Start with a sample or a valid calendar date. Use the day of the month, calendar month and full year, not an age or a two-digit year. Write down the four corners before the center. They matter if you later compare two charts. A date such as 7 September is easier to check when the month is spelled out than when written as 07/09.
+
+### What does reduction mean?
+Source: https://arcanapair.com/methodology
+
+For a positive integer n, R(n) means: while n > 22, replace n with the sum of its decimal digits. Stop at the first result in 1 through 22. Do not reduce all the way to one digit and do not take a remainder modulo 22. R(22) = 22; R(23) = 5; R(1988) = R(26) = 8. Zero is not card 22.
+
+Personal chart, in calculation order:
+A = R(day)       B = R(month)       C = R(full year)
+D = R(A + B + C)
+E = R(A + B + C + D)
+
+E is the center. For a worked calendar example, 29 February 1988 gives (11, 2, 8, 21) and E = R(42) = 6. The 21 survives because it is within range. For 7 September 2000 the corners are (7, 9, 2, 18) and E = R(36) = 9. These are calculation examples, not readings about real people. The full method covers 39 chart nodes (including ancestral inner triads anchored to S = R(F + G + H + I)) and 64 age points in 1.25-year increments. An age point is a chart reference, not a dated prediction.
+
+### Why can two compatibility calculators disagree?
+Source: https://arcanapair.com/compatibility
+
+For each X in A, B, C and D, set pair_X = R(X1 + X2). The pair center is R(pair_A + pair_B + pair_C + pair_D). In particular, merge the two D corners; do not reconstruct D from the first three merged values. Swapping the people preserves each sum.
+
+The public example has merged corners (9, 16, 6, 13). Their sum is 44, so the pair center is 8, Justice. Adding the two personal centers gives 10 + 7 = 17, a different calculation. In the calendar examples above, the merged corners are (18, 11, 10, 12), giving R(51) = 6 rather than R(6 + 9) = 15. Both examples show why the two center numbers alone are insufficient. Eight is a label, not 8/22, a percentage or a verdict.
+
+### How can two people use the reading?
+Source: https://arcanapair.com/for-couples/
+
+Agree on whether to use real dates or the public example. Each person can choose a question and give a concrete example from daily life. For Justice, try "Which shared task would feel fairer if we took turns?" Either person can decline. A mismatch between a description and someone's experience is a reason to set the description aside.
+
+## Other calculations and their limits
+
+### What is a 2027 Personal Year card?
+Source: https://arcanapair.com/2027-forecast/
+
+The target year contributes 2 + 0 + 2 + 7 = 11. Add the birth month and day to 11, then apply R to the total. For July 14, R(7 + 14 + 11) = R(32) = 5, The Hierophant. The example's January and July markers are 6 and 12. This is a year-specific prompt, not the personal center: there is no full birth year in this calculation. Reducing the month-plus-day subtotal prematurely can change the answer: for December 22, R(12 + 22 + 11) = 9, whereas R(R(34) + 11) = 18.
+
+### How is the Destiny Matrix Money Line calculated?
+Source: https://arcanapair.com/destiny-matrix-money-line-calculator/
+
+Under Rule v1.1, after deriving the outer vertices A, B, C, D and Core Center E, compute C2 = R(C + E) (Entry Gate), D2 = R(D + E), the central hinge M = R(D2 + C2) (Blockage and Flow Hinge linking relationships and money habits), and K = R(M + C2) (Wealth Amplifier). The full chart lists the triad in chart order as M-K-C2. The calculator also compares Core Center E against Wealth Amplifier K to highlight temperament friction ("In the Minus" to "In the Plus"), offers a 1-click Privacy Mask to hide the birth date on screen, and copies a zero-PII triad summary. Readings are cultural reflection prompts only — never financial advice or income predictions.
+
+### What if I already have three Karmic Tail numbers?
+Source: https://arcanapair.com/karmic-tail
+
+Use "I know my numbers" to look up an ordered three-number sequence without entering a birth date, or compute it from a birth date via D2 = R(D + E) and D1 = R(D + D2), read inward to outward as D2-D1-D. All 26 canonical solo Karmic Tails are free to read with five-step reflection practices. Keep the positions separate rather than summing them to one center. The name of the tool is not evidence of a past life, debt or fault.
+
+#### Featured Karmic Tail guides
+- 9-9-18 Karmic Tail: The Lantern in the Mist (Hermit, Hermit, Moon) — doubled inwardness meeting outer Moon ambiguity, worked example 1995-11-01, and how 9-9-18 differs from 18-9-9.
+  Source: https://arcanapair.com/karmic-tail/9-9-18/
+- 18-9-9 Karmic Tail: The Night Lamp (Moon, Hermit, Hermit) — inner Moon imagination carried behind doubled Hermit reserve, worked example 1995-12-27, plus love and work prompts.
+  Source: https://arcanapair.com/karmic-tail/18-9-9/
+- 18-6-6 Karmic Tail: The Double Mirror of Affection (Moon, Lovers, Lovers) — inner Moon longing paired with doubled Lovers focus on belonging and clear requests, worked example 1995-12-15.
+  Source: https://arcanapair.com/karmic-tail/18-6-6/
+- 9-21-12 Karmic Tail: The Unsent Horizon (Hermit, World, Hanged One) — explains why 9-21-12 appears naturally in merged Couples Compatibility charts (for example 1988-08-07 merged with 1989-12-13) and pairwise solo calculators, whereas single-pass Rule v1.1 produces 18-3-12 for dates like 1981-07-22.
+  Source: https://arcanapair.com/karmic-tail/9-21-12/
+- 15-20-5 Karmic Tail: The Family Mirror (Devil, Judgement, Hierophant) — candor, lineage awareness, and tradition balanced with calm adult boundaries, worked example 1995-12-23.
+  Source: https://arcanapair.com/karmic-tail/15-20-5/
+- 6-17-11 Karmic Tail: The Crafted Spotlight (Lovers, Star, Strength) — devotion, visibility, and sustainable stamina without burnout, worked example 1995-12-20.
+  Source: https://arcanapair.com/karmic-tail/6-17-11/
+
+### What is the child matrix for?
+Source: https://arcanapair.com/child-matrix
+
+The parent-facing reading is a conversation aid covering temperament, talent triad, 0–20 early seasons in 1.25-year windows, and an optional Parent-Child communication bridge. Start with a sample and turn a theme into an open question such as "What would you like to try next?" A chart cannot assess development, ability, behavior or health. Do not publish a child's details or use a card to make educational or care decisions.
+
+## Comparisons and alternatives
+
+### ArcanaPair vs Matrix-Destiny.com (Matrix-Destiny alternative)
+Source: https://arcanapair.com/matrix-destiny-alternative/
+
+ArcanaPair offers a transparent, zero-signup, browser-local alternative to Matrix-Destiny.com: every Rule v1.1 arithmetic step across all 39 nodes and merged outer corners is visible for hand verification, all 26 solo Karmic Tails and couples compatibility charts are free without creating an account, raw birth dates stay inside the browser, and optional written folios are one-time purchases ($9.99 Personal / $19.99 Couples / $29.99 Family) with a 7-day refund policy.
+
+### Is this an astrological chart? (ArcanaPair vs Co-Star)
+Source: https://arcanapair.com/vs-costar/
+
+ArcanaPair's calculation uses calendar numbers and a 22-card convention in any browser with no birth time or mobile app required. Co-Star is a mobile natal astrology app computing planetary positions from birth time and location. Compare the inputs and the question each system addresses before comparing their labels.
+
+### Destiny Matrix vs Four Pillars of Destiny (BaZi)
+Source: https://arcanapair.com/destiny-matrix-vs-four-pillars/
+
+Four Pillars of Destiny (BaZi) is a classical Chinese calendrical system using solar terms (Jieqi), Heavenly Stems, Earthly Branches, and Five Elements across Year, Month, Day, and Hour pillars. Destiny Matrix is a modern Gregorian date-only 22-Arcana numerology octagram requiring no birth hour. ArcanaPair does not calculate Chinese BaZi charts; use a dedicated Chinese solar-term BaZi calculator for classical Four Pillars analysis, and use ArcanaPair for transparent date-only 22-Arcana reflection.
+
+### Commercial comparison fact table (Verified 2027-01-02)
+
+| Dimension | ArcanaPair | Matrix-Destiny.com | Co-Star |
+| --- | --- | --- | --- |
+| System | Date-only 22 Major Arcana Destiny Matrix (Rule v1.1 open arithmetic) | Destiny Matrix numerology | Birth-time natal astrology mobile app |
+| Math transparency | Every step shown across 39 nodes (incl. Ancestral Triads & 26 Karmic Tails) | Chart & readings; different merge conventions may occur | Proprietary astrology interpretations |
+| Privacy & birth time | Zero birth time required; raw birth dates stay local in browser; no signup | Web account/calculator flow (verify vendor terms) | Mobile app with account & birth time required |
+| Free tier | Free solo chart, compatibility matrix, sample couple, 2027 Personal Year & all 26 Karmic Tails | Free basic chart preview (verify live paywall tiers) | Free app tier with paid features (verify vendor terms) |
+| Pricing (Jan 2027) | Optional one-time digital folios (no subscription, 7-day full refund): $9.99 Personal / $19.99 Couples / $29.99 Family | Check live vendor pricing | Check live app store pricing |
+
+## Major Arcana dictionary
+Source: https://arcanapair.com/arcana
+
+Use the number from the relevant position. In this numbering Justice is 8, Strength is 11 and The Fool is 22. The questions below illustrate ways to use each entry; they are not quotations, test results or fixed traits.
+
+### 1–7 | Starting, choosing and acting
+1. The Magician — What can you make with the skills and tools already available?
+Source: https://arcanapair.com/arcana/1
+2. The High Priestess — What deserves quiet attention before you answer?
+Source: https://arcanapair.com/arcana/2
+3. The Empress — What would benefit from steady care rather than another deadline?
+Source: https://arcanapair.com/arcana/3
+4. The Emperor — Which boundary would make a shared responsibility clearer?
+Source: https://arcanapair.com/arcana/4
+5. The Hierophant — Which tradition do you choose to keep, and why?
+Source: https://arcanapair.com/arcana/5
+6. The Lovers — Which choice best reflects the values you have agreed on?
+Source: https://arcanapair.com/arcana/6
+7. The Chariot — What direction matters when two priorities compete?
+Source: https://arcanapair.com/arcana/7
+
+### 8–14 | Fairness, change and balance
+8. Justice — What would a fair division of time look like to each person?
+Source: https://arcanapair.com/arcana/8
+9. The Hermit — When would time alone help you think more clearly?
+Source: https://arcanapair.com/arcana/9
+10. Wheel of Fortune — Which repeating pattern can you respond to differently?
+Source: https://arcanapair.com/arcana/10
+11. Strength — Where might patience work better than pressure?
+Source: https://arcanapair.com/arcana/11
+12. The Hanged One — How does the situation look from another seat?
+Source: https://arcanapair.com/arcana/12
+13. Transformation — What are you ready to stop doing? This card does not predict a death.
+Source: https://arcanapair.com/arcana/13
+14. Temperance — Which two routines could meet halfway?
+Source: https://arcanapair.com/arcana/14
+
+### 15–22 | Attachments, renewal and completion
+15. The Devil — Which commitment feels automatic rather than chosen?
+Source: https://arcanapair.com/arcana/15
+16. The Tower — Which assumption would you revisit if a plan changed?
+Source: https://arcanapair.com/arcana/16
+17. The Star — What small step would support a hope you still hold?
+Source: https://arcanapair.com/arcana/17
+18. The Moon — What do you know, and what have you inferred?
+Source: https://arcanapair.com/arcana/18
+19. The Sun — What recent success could you acknowledge together?
+Source: https://arcanapair.com/arcana/19
+20. Judgement — Which decision deserves a second look in light of new information?
+Source: https://arcanapair.com/arcana/20
+21. The World — What would make this chapter feel complete?
+Source: https://arcanapair.com/arcana/21
+22. The Fool — What small experiment could you try without committing to the outcome?
+Source: https://arcanapair.com/arcana/22
+
+## Digital reports, pricing, access and privacy
+
+### What is included in a paid edition?
+Source: https://arcanapair.com/sample-report
+Pricing reference: https://arcanapair.com/pricing.md
+
+Read the public Couples example and its calculation appendix before purchasing.
+- Free Calculator & Library ($0, no account): 39-node Rule v1.1 Destiny Matrix calculator, 64-point age timeline, Couples Compatibility matrix, Money Line calculator, 2027 Personal Year, all 26 Karmic Tails, sample readings, local Saved Charts Vault, and free SVG/PNG exports.
+- Personal Folio: $9.99 USD one-time (12 chapters, 21-day reflection workbook, print-to-PDF).
+- Couples Edition: $19.99 USD one-time (2 Personal Folios + merged Compatibility Matrix + 5 relationship chapters + verbatim repair scripts).
+- Family & Circle Pass: $29.99 USD one-time (up to 5 charts in local Vault, non-clinical Child Matrix, and Gift Keepsake Certificate).
+
+All paid editions are one-time purchases with no subscription or auto-renewal and are backed by a 7-day full refund policy. Payment does not change the chart arithmetic or turn a reflection into a prediction.
+
+### How do I recover access?
+Source: https://arcanapair.com/help/
+
+Use the same Google account used for the purchase when restoring access. A locally saved chart and a purchase record are different things. If a chart is missing, check the original browser and device before clearing site data. Consult Help for purchase or refund questions; do not send birth dates or a private invitation as proof of payment.
+
+### What stays local, and what can be shared?
+Source: https://arcanapair.com/legal
+
+Chart calculations run in the browser. ArcanaPair does not store raw birth dates on its servers. Charts saved to the Vault persist in the browser's local storage until removed. A checkout draft can persist for up to two hours. Authentication, payment and purchase records involve online services.
+
+An invitation can carry four derived values, an optional display name and expiry information in the link fragment. Anyone with the link may see the shared information. A fragment is not encryption. Obtain consent before sharing; use the public sample rather than a private link in published material.
+
+## Localized homepages
+Español — https://arcanapair.com/es/
+Deutsch — https://arcanapair.com/de/
+Français — https://arcanapair.com/fr/
+日本語 — https://arcanapair.com/ja/
+Português — https://arcanapair.com/pt/

@@ -15,6 +15,7 @@ import {
   FORECAST_PATH,
   FOUR_PILLARS_PATH,
   PRICING_PATH,
+  LOVE_LINE_PATH,
   homeLanguage,
   localizedLanguage,
   parseKarmicTailGuideCode,
@@ -63,6 +64,9 @@ const KarmicTailGuidePage = lazy(() =>
 );
 const MoneyLinePage = lazy(() =>
   import('./pages/MoneyLinePage').then((m) => ({ default: m.MoneyLinePage }))
+);
+const LoveLinePage = lazy(() =>
+  import('./pages/LoveLinePage').then((m) => ({ default: m.LoveLinePage }))
 );
 const ChildMatrixPage = lazy(() =>
   import('./pages/ChildMatrixPage').then((m) => ({ default: m.ChildMatrixPage }))
@@ -586,6 +590,14 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
 
             {route === '/destiny-matrix-money-line-calculator/' && (
               <MoneyLinePage
+                onNavigate={navigate}
+                onInspectNode={handleInspectNode}
+                onOpenCheckout={openEdition}
+              />
+            )}
+
+            {route === LOVE_LINE_PATH && (
+              <LoveLinePage
                 onNavigate={navigate}
                 onInspectNode={handleInspectNode}
                 onOpenCheckout={openEdition}

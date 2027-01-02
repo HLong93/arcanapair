@@ -52,6 +52,7 @@ function resolveRouteEntryCss(routePath) {
   else if (routePath === '/karmic-tail') entryKey = 'src/pages/KarmicTailPage.tsx';
   else if (/^\/karmic-tail\/[0-9-]+\/$/.test(routePath)) entryKey = 'src/pages/KarmicTailGuidePage.tsx';
   else if (routePath === '/destiny-matrix-money-line-calculator/') entryKey = 'src/pages/MoneyLinePage.tsx';
+  else if (routePath === '/destiny-matrix-love-line-calculator/') entryKey = 'src/pages/LoveLinePage.tsx';
   else if (routePath === '/child-matrix') entryKey = 'src/pages/ChildMatrixPage.tsx';
   else if (routePath === '/arcana') entryKey = 'src/pages/ArcanaLibraryPage.tsx';
   else if (/^\/arcana\/\d+$/.test(routePath)) entryKey = 'src/pages/ArcanaDetailPage.tsx';
@@ -94,7 +95,7 @@ assert.equal(new Set(paths).size, paths.length, 'Duplicate sitemap URL');
 const homes = { en: '/', es: '/es/', de: '/de/', fr: '/fr/', ja: '/ja/', pt: '/pt/', 'x-default': '/' };
 for (const path of Object.values(homes)) assert.ok(paths.includes(path), 'Missing home ' + path);
 const pages = {};
-const interactive = new Set(['/', '/compatibility', '/karmic-tail', '/destiny-matrix-money-line-calculator/', '/child-matrix', '/2027-forecast/']);
+const interactive = new Set(['/', '/compatibility', '/karmic-tail', '/destiny-matrix-money-line-calculator/', '/destiny-matrix-love-line-calculator/', '/child-matrix', '/2027-forecast/']);
 for (const path of interactive) assert.ok(paths.includes(path), 'Missing page ' + path);
 await buildDailyWidget();
 const headers = await readFile('dist/_headers');
@@ -202,6 +203,18 @@ for (const { path, entry } of entries) {
     assert.ok(plainMain.length > 2000, `/pricing/ <main> visible text too short (${plainMain.length} chars)`);
     for (const marker of ['$9.99', '$19.99', '$29.99', 'For symbolic reflection only']) {
       assert.ok(body.includes(marker), '/pricing/ missing required text: ' + marker);
+    }
+  }
+  if (path === '/destiny-matrix-love-line-calculator/') {
+    assert.ok(meta.jsonLd.some(item => item['@type'] === 'WebApplication'));
+    const faq = meta.jsonLd.find(item => item['@type'] === 'FAQPage');
+    assert.ok(faq && faq.mainEntity.length === 5, path + ' needs five FAQs');
+    for (const question of faq.mainEntity) {
+      assert.ok(
+        body.includes(escapeReactText(question.name)) &&
+        body.includes(escapeReactText(question.acceptedAnswer.text)),
+        path + ' FAQ text mismatch: ' + question.name
+      );
     }
   }
   const schemas = JSON.stringify(meta.jsonLd.length === 1 ? meta.jsonLd[0] : meta.jsonLd).replaceAll('<', '\\u003c');

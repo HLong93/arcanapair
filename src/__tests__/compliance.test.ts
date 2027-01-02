@@ -17,6 +17,8 @@ const RAW_PROJECT_FILES = import.meta.glob<string>(
     '../../public/404.html',
     '../../public/robots.txt',
     '../../public/llms.txt',
+    '../../public/llms-full.txt',
+    '../../public/pricing.md',
     '../../public/sitemap.xml',
   ],
   { query: '?raw', import: 'default', eager: true }
@@ -160,7 +162,7 @@ describe('ArcanaPair compliance & data integrity audit', () => {
     expect(['waffo', 'paypal', 'creem', 'demo']).toContain(getCheckoutConfig().provider);
   });
 
-  it('ships required Cloudflare Pages, full 49-URL sitemap with 100% lastmod, SEO, and Google Fonts config files', () => {
+  it('ships required Cloudflare Pages, full 50-URL sitemap with 100% lastmod, SEO, and Google Fonts config files', () => {
     // A root 404 disables the implicit Pages SPA fallback. No wildcard rewrite may mask it.
     expect(RAW_PROJECT_FILES['../../public/_redirects']).not.toMatch(/^\s*\/\*\s+\S+\s+200/m);
     const notFound = RAW_PROJECT_FILES['../../public/404.html'];
@@ -176,15 +178,16 @@ describe('ArcanaPair compliance & data integrity audit', () => {
     const sitemap = RAW_PROJECT_FILES['../../public/sitemap.xml'] ?? '';
     const locs = Array.from(sitemap.matchAll(/<loc>(.*?)<\/loc>/g), (m) => m[1]);
     const lastmods = Array.from(sitemap.matchAll(/<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/g), (m) => m[1]);
-    expect(locs).toHaveLength(49);
-    expect(new Set(locs).size).toBe(49);
-    expect(lastmods).toHaveLength(49);
+    expect(locs).toHaveLength(50);
+    expect(new Set(locs).size).toBe(50);
+    expect(lastmods).toHaveLength(50);
     expect(sitemap).not.toContain('/widgets/');
     expect(sitemap).not.toContain('/embed/');
     const llms = RAW_PROJECT_FILES['../../public/llms.txt'];
     expect(llms).toContain('(https://arcanapair.com/vs-costar/)');
     expect(llms).toContain('(https://arcanapair.com/destiny-matrix-vs-four-pillars/)');
     expect(llms).toContain('(https://arcanapair.com/matrix-destiny-alternative/)');
+    expect(llms).toContain('(https://arcanapair.com/destiny-matrix-love-line-calculator/)');
     for (const [, url] of llms.matchAll(/\]\(([^)]+)\)/g)) expect(locs).toContain(url);
 
     for (const route of [
@@ -209,6 +212,7 @@ describe('ArcanaPair compliance & data integrity audit', () => {
       'https://arcanapair.com/karmic-tail/15-20-5/',
       'https://arcanapair.com/karmic-tail/6-17-11/',
       'https://arcanapair.com/destiny-matrix-money-line-calculator/',
+      'https://arcanapair.com/destiny-matrix-love-line-calculator/',
       'https://arcanapair.com/child-matrix',
       'https://arcanapair.com/arcana',
       'https://arcanapair.com/pricing/',
