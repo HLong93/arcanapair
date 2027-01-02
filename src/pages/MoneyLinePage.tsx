@@ -460,6 +460,15 @@ export function MoneyLinePage({
               Exact Rule v1.1 Full-Chart Parity
             </li>
           </ul>
+          <nav className="no-print" aria-label="Available languages" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', marginTop: '0.75rem', fontSize: '0.88rem' }}>
+            <a href="/es/linea-del-dinero/" lang="es" hrefLang="es" style={{ color: 'var(--gold-bright)' }}>
+              Español (Línea del Dinero)
+            </a>
+            <span aria-hidden="true">/</span>
+            <a href="/pt/linha-do-dinheiro/" lang="pt-BR" hrefLang="pt-BR" style={{ color: 'var(--gold-bright)' }}>
+              Português (Linha do Dinheiro)
+            </a>
+          </nav>
         </header>
 
         <section className="ml-folio" aria-label="Money Line calculator">

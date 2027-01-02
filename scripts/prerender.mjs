@@ -40,8 +40,16 @@ const viteManifest = JSON.parse(await readFile('dist/.vite/manifest.json', 'utf8
 
 function resolveRouteEntryCss(routePath) {
   let entryKey;
-  if (routePath === '/es/' || routePath === '/de/') entryKey = 'src/pages/LocalizedHome.tsx';
-  else if (routePath === '/fr/' || routePath === '/ja/' || routePath === '/pt/') entryKey = 'src/pages/LocalizedLanding.tsx';
+  if (routePath === '/es/' || routePath === '/pt/' || routePath === '/de/') entryKey = 'src/pages/LocalizedHome.tsx';
+  else if (
+    routePath === '/es/compatibilidad/' ||
+    routePath === '/pt/compatibilidade/' ||
+    routePath === '/es/cola-karmica/' ||
+    routePath === '/pt/cauda-carmica/' ||
+    routePath === '/es/linea-del-dinero/' ||
+    routePath === '/pt/linha-do-dinheiro/'
+  ) entryKey = 'src/pages/LocalizedCommercialPage.tsx';
+  else if (routePath === '/fr/' || routePath === '/ja/') entryKey = 'src/pages/LocalizedLanding.tsx';
   else if (routePath === '/2027-forecast/') entryKey = 'src/pages/ForecastPage.tsx';
   else if (routePath === '/help/') entryKey = 'src/pages/HelpPage.tsx';
   else if (routePath === '/for-couples/') entryKey = 'src/pages/ForCouplesPage.tsx';
@@ -92,11 +100,55 @@ const entries = [...sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(([, entry])
 });
 const paths = entries.map(({ path }) => path);
 assert.equal(new Set(paths).size, paths.length, 'Duplicate sitemap URL');
-const homes = { en: '/', es: '/es/', de: '/de/', fr: '/fr/', ja: '/ja/', pt: '/pt/', 'x-default': '/' };
-for (const path of Object.values(homes)) assert.ok(paths.includes(path), 'Missing home ' + path);
+const homeCluster = [
+  ['en', '/'], ['es', '/es/'], ['de', '/de/'], ['fr', '/fr/'], ['ja', '/ja/'], ['pt-BR', '/pt/'], ['pt', '/pt/'], ['x-default', '/'],
+];
+const homePathSet = new Set(['/', '/es/', '/de/', '/fr/', '/ja/', '/pt/']);
+const subpageClusters = [
+  [
+    ['en', '/compatibility'],
+    ['es', '/es/compatibilidad/'],
+    ['pt-BR', '/pt/compatibilidade/'],
+    ['pt', '/pt/compatibilidade/'],
+    ['x-default', '/compatibility'],
+  ],
+  [
+    ['en', '/karmic-tail'],
+    ['es', '/es/cola-karmica/'],
+    ['pt-BR', '/pt/cauda-carmica/'],
+    ['pt', '/pt/cauda-carmica/'],
+    ['x-default', '/karmic-tail'],
+  ],
+  [
+    ['en', '/destiny-matrix-money-line-calculator/'],
+    ['es', '/es/linea-del-dinero/'],
+    ['pt-BR', '/pt/linha-do-dinheiro/'],
+    ['pt', '/pt/linha-do-dinheiro/'],
+    ['x-default', '/destiny-matrix-money-line-calculator/'],
+  ],
+];
+const localizedSubpageSet = new Set([
+  '/es/compatibilidad/', '/pt/compatibilidade/',
+  '/es/cola-karmica/', '/pt/cauda-carmica/',
+  '/es/linea-del-dinero/', '/pt/linha-do-dinheiro/',
+]);
+for (const path of homePathSet) assert.ok(paths.includes(path), 'Missing home ' + path);
+for (const path of localizedSubpageSet) assert.ok(paths.includes(path), 'Missing localized subpage ' + path);
 const pages = {};
 const interactive = new Set(['/', '/compatibility', '/karmic-tail', '/destiny-matrix-money-line-calculator/', '/destiny-matrix-love-line-calculator/', '/child-matrix', '/2027-forecast/']);
 for (const path of interactive) assert.ok(paths.includes(path), 'Missing page ' + path);
+
+function expectedAlternatesFor(path) {
+  if (homePathSet.has(path)) {
+    return homeCluster.map(([lang, target]) => `rel="alternate" hreflang="${lang}" href="https://arcanapair.com${target}"`);
+  }
+  for (const cluster of subpageClusters) {
+    if (cluster.some(([, target]) => target === path)) {
+      return cluster.map(([lang, target]) => `rel="alternate" hreflang="${lang}" href="https://arcanapair.com${target}"`);
+    }
+  }
+  return [];
+}
 await buildDailyWidget();
 const headers = await readFile('dist/_headers');
 assert.ok(!paths.some(path => /^\/(embed|widgets)\//.test(path)));
@@ -107,10 +159,9 @@ for (const { path, entry } of entries) {
   assert.match(path, /^\/(?:[a-z0-9-]+(?:\/[a-z0-9-]+)*\/?)?$/);
   const { app, meta } = pageFor(path);
   assert.equal(meta.path, path);
-  const expected = Object.values(homes).includes(path) ? Object.entries(homes).map(([lang, target]) =>
-    `rel="alternate" hreflang="${lang}" href="https://arcanapair.com${target}"`) : [];
+  const expected = expectedAlternatesFor(path);
   const links = meta.alternates.map(({ lang, href }) => `rel="alternate" hreflang="${lang}" href="${href}"`);
-  assert.deepEqual(links, expected, 'Incomplete home alternates: ' + path);
+  assert.deepEqual(links, expected, 'Incomplete alternates: ' + path);
   assert.deepEqual(entry.match(/<xhtml:link\b[^>]*>/g) ?? [], expected.map(link => `<xhtml:link ${link} />`),
     'Sitemap alternates differ: ' + path);
   const body = await render(app);
@@ -143,14 +194,20 @@ for (const { path, entry } of entries) {
   ].join('\n    '));
   for (const [name, value] of Object.entries({
     description: meta.description, 'og:type': meta.ogType ?? 'website',
+    'og:locale': meta.ogLocale,
     'og:title': meta.ogTitle, 'og:description': meta.ogDescription,
     'og:url': meta.canonical, 'og:image': meta.ogImage, 'twitter:title': meta.ogTitle,
     'twitter:description': meta.ogDescription, 'twitter:image': meta.ogImage,
   })) {
     const attr = name.startsWith('og:') ? 'property' : 'name';
     const key = attr + '="' + name + '"';
+    const extraAlt = name === 'og:locale' && meta.ogLocaleAlternates?.length
+      ? '\n    ' + meta.ogLocaleAlternates
+        .map(alt => `<meta property="og:locale:alternate" content="${escape(alt)}" />`)
+        .join('\n    ')
+      : '';
     replaceOnce(new RegExp('<meta\\s+' + key + '[^>]*>', 'g'),
-      '<meta ' + key + ' content="' + escape(value) + '" />');
+      '<meta ' + key + ' content="' + escape(value) + '" />' + extraAlt);
   }
   if (path === '/karmic-tail') {
     assert.ok(meta.jsonLd.some(item => item['@type'] === 'SoftwareApplication'));
@@ -212,10 +269,27 @@ for (const { path, entry } of entries) {
     assert.doesNotMatch(html, /fonts\.googleapis\.com|fonts\.gstatic\.com/i, path + ' must not load external Google Fonts');
   }
   assert.equal((html.match(/<link rel="alternate"/g) ?? []).length, expected.length, path);
-  if (meta.lang === 'es' || meta.lang === 'de') {
+  if (path === '/es/' || path === '/pt/' || path === '/de/') {
     assert.equal((body.match(/<details><summary>/g) ?? []).length, 8, path + ' needs eight FAQs');
     assert.equal(meta.jsonLd.find(schema => schema['@type'] === 'FAQPage')?.mainEntity.length, 8);
     assert.ok(body.includes('href="/compatibility"'), path + ' needs a couples link');
+    if (path === '/es/' || path === '/pt/') {
+      assert.ok(body.includes('<input'), path + ' needs an embedded local calculator input');
+    }
+  } else if (localizedSubpageSet.has(path)) {
+    assert.equal((body.match(/<details><summary>/g) ?? []).length, 5, path + ' needs five FAQs');
+    const faq = meta.jsonLd.find(schema => schema['@type'] === 'FAQPage');
+    assert.equal(faq?.mainEntity.length, 5, path + ' FAQPage needs five questions');
+    for (const question of faq.mainEntity) {
+      assert.ok(
+        body.includes(escapeReactText(question.name)) &&
+        body.includes(escapeReactText(question.acceptedAnswer.text)),
+        path + ' FAQ text mismatch: ' + question.name
+      );
+    }
+    assert.ok(body.includes('<input'), path + ' needs an embedded local calculator input');
+    assert.ok(body.includes('href="/compatibility"'), path + ' needs a couples link');
+    assert.ok(body.includes('href="/"'), path + ' needs a root link');
   } else if (meta.lang !== 'en') {
     assert.ok(body.includes('href="/compatibility"'), path + ' needs a couples link');
   }

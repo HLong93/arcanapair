@@ -14,7 +14,7 @@ const labels = {
     name: 'Español', nav: 'Idioma', hint: 'Ver esta página en español', close: 'Cerrar', never: 'No volver a sugerir',
     optIn: 'Recordar en este navegador si descarto las sugerencias de idioma',
     note: 'Al cambiar de idioma, se ocultan durante 180 días. Si cierras una sugerencia, no volverán a aparecer hasta que desmarques la casilla o borres los datos del sitio.',
-    error: 'No se ha guardado el ajuste. Revisa los permisos de almacenamiento del navegador.',
+    error: 'No se pudo guardar el ajuste. Revisa los permisos de almacenamiento del navegador.',
   },
   de: {
     name: 'Deutsch', nav: 'Sprache', hint: 'Diese Seite auf Deutsch lesen', close: 'Schließen', never: 'Nicht mehr vorschlagen',
@@ -35,7 +35,7 @@ const labels = {
     error: '設定を保存できませんでした。ブラウザのストレージ設定をご確認ください。',
   },
   pt: {
-    name: 'Português', nav: 'Idioma', hint: 'Ler esta página em português', close: 'Fechar', never: 'Não sugerir novamente',
+    name: 'Português (BR)', nav: 'Idioma', hint: 'Ver esta página em português (Brasil)', close: 'Fechar', never: 'Não sugerir novamente',
     optIn: 'Lembrar neste navegador quando eu ocultar sugestões de idioma',
     note: 'Trocar de idioma oculta as sugestões por 180 dias. Fechar uma sugestão mantém o aviso oculto até desmarcar esta opção ou limpar os dados do site.',
     error: 'Não foi possível salvar esta configuração. Verifique as permissões de armazenamento do navegador.',
@@ -69,8 +69,17 @@ export function LanguageLinks({ current }: Props) {
   return (
     <nav className="ap-languages" aria-label={labels[current].nav}>
       {(Object.keys(homePaths) as HomeLanguage[]).map(lang => (
-        <a key={lang} lang={lang} hrefLang={lang} href={homePaths[lang]} referrerPolicy="no-referrer" onClick={choose}
-          aria-current={current === lang ? 'page' : undefined}>{labels[lang].name}</a>
+        <a
+          key={lang}
+          lang={lang === 'pt' ? 'pt-BR' : lang}
+          hrefLang={lang === 'pt' ? 'pt-BR' : lang}
+          href={homePaths[lang]}
+          referrerPolicy="no-referrer"
+          onClick={choose}
+          aria-current={current === lang ? 'page' : undefined}
+        >
+          {labels[lang].name}
+        </a>
       ))}
     </nav>
   );

@@ -7,6 +7,8 @@ import { SAMPLE_PERSONAS } from '../data/compatibility';
 import {
   SOUL_MIRROR_LENSES,
   SOUL_MIRROR_SYSTEM_PROMPT,
+  SOUL_MIRROR_SYSTEM_PROMPT_ES,
+  SOUL_MIRROR_SYSTEM_PROMPT_PT_BR,
   buildPersonalSoulMirrorInputFromChart,
   buildSoulMirrorInputFromCharts,
   buildSoulMirrorLlmMessages,
@@ -15,6 +17,9 @@ import {
   composeEmotionalMirrorPreview,
   composePersonalMirrorPreview,
   hasBannedAiCliche,
+  hasEnglishLeakage,
+  normalizeSoulMirrorLocale,
+  sanitizeAnySoulMirrorRequest,
   sanitizeSoulMirrorRequest,
   stripSoulMirrorPii,
 } from '../lib/soulMirrorEngine';
@@ -1093,5 +1098,282 @@ describe('POST /api/soul-mirror Cloudflare Pages Function', () => {
       expect(wordCount(lockedCh.teaser ?? '')).toBeGreaterThan(10);
       expect(wordCount(lockedCh.teaser ?? '')).toBeLessThanOrEqual(45);
     }
+  });
+
+  it('supports multilingual locale="es" and locale="pt-BR" (with pt -> pt-BR) across Couples & Personal modes with zero English leakage, zero vosotros, KV-cache prompts, and serverTier hard paywall', async () => {
+    const { chartA, chartB, compatChart, pairDossier, input, personalInput } = buildSampleCharts();
+    expect(normalizeSoulMirrorLocale('pt')).toBe('pt-BR');
+    expect(normalizeSoulMirrorLocale('pt-BR')).toBe('pt-BR');
+    expect(normalizeSoulMirrorLocale('es-MX')).toBe('es');
+    expect(normalizeSoulMirrorLocale(undefined)).toBe('en');
+
+    // Sanitizer normalizes locale and preserves Zero-PII
+    const sanitizedPt = sanitizeAnySoulMirrorRequest({
+      ...input,
+      locale: 'pt',
+      birthDate: '1993-05-14',
+      name: 'Claire',
+    });
+    expect(sanitizedPt).toMatchObject({ locale: 'pt-BR' });
+    expect(JSON.stringify(sanitizedPt)).not.toContain('1993');
+    expect(JSON.stringify(sanitizedPt)).not.toContain('Claire');
+
+    // KV-Cache static system prompts stay byte-identical per locale
+    const esMessagesA = buildSoulMirrorLlmMessages({ ...input, locale: 'es', lens: 'romantic' }, 'free-preview');
+    const esMessagesB = buildSoulMirrorLlmMessages({ ...personalInput, locale: 'es', lens: 'creative' }, 'unlocked');
+    expect(esMessagesA[0].content).toBe(SOUL_MIRROR_SYSTEM_PROMPT_ES);
+    expect(esMessagesB[0].content).toBe(SOUL_MIRROR_SYSTEM_PROMPT_ES);
+
+    const ptMessagesA = buildSoulMirrorLlmMessages({ ...input, locale: 'pt-BR', lens: 'long_term' }, 'free-preview');
+    const ptMessagesB = buildSoulMirrorLlmMessages({ ...personalInput, locale: 'pt-BR', lens: 'new_spark' }, 'unlocked');
+    expect(ptMessagesA[0].content).toBe(SOUL_MIRROR_SYSTEM_PROMPT_PT_BR);
+    expect(ptMessagesB[0].content).toBe(SOUL_MIRROR_SYSTEM_PROMPT_PT_BR);
+
+    // Deterministic fallbacks in es & pt-BR have zero English leakage, zero middle dots, zero clichés, <3% Folio I overlap
+    for (const loc of ['es', 'pt-BR'] as const) {
+      const couplesDossiers = SOUL_MIRROR_LENSES.map((lens) =>
+        composeDeterministicSoulMirrorDossier(
+          { ...input, locale: loc, lens: lens.id },
+          '2027-01-02T00:00:00.000Z',
+        ),
+      );
+      expect(new Set(couplesDossiers.map((d) => d.emotionalMirror)).size).toBe(4);
+      for (const dossier of couplesDossiers) {
+        expect(dossier.meta.locale).toBe(loc);
+        expect(dossier.chapters).toHaveLength(5);
+        expect(hasEnglishLeakage(dossier.emotionalMirror, loc)).toBe(false);
+        expect(hasEnglishLeakage(dossier.headline, loc)).toBe(false);
+        expect(hasEnglishLeakage(dossier.chapters[0].body, loc)).toBe(false);
+        expect(hasBannedAiCliche(JSON.stringify(dossier), loc)).toBe(false);
+        expect(JSON.stringify(dossier)).not.toContain('\u00B7');
+        expect(eightGramOverlap(dossier.emotionalMirror, dossier.chapters[0].body)).toBeLessThan(0.03);
+        for (const ch of dossier.chapters.slice(2)) {
+          expect(hasEnglishLeakage(ch.teaser ?? '', loc)).toBe(false);
+          expect(wordCount(ch.teaser ?? '')).toBeLessThanOrEqual(45);
+        }
+      }
+
+      const personalDossier = composeDeterministicPersonalDossier(
+        { ...personalInput, locale: loc },
+        '2027-01-02T00:00:00.000Z',
+      );
+      expect(personalDossier.meta.locale).toBe(loc);
+      expect(personalDossier.chapters).toHaveLength(4);
+      expect(hasEnglishLeakage(personalDossier.emotionalMirror, loc)).toBe(false);
+      expect(hasEnglishLeakage(personalDossier.chapters[0].body, loc)).toBe(false);
+      expect(hasBannedAiCliche(JSON.stringify(personalDossier), loc)).toBe(false);
+      expect(eightGramOverlap(personalDossier.emotionalMirror, personalDossier.chapters[0].body)).toBeLessThan(0.03);
+    }
+
+    // POST /api/soul-mirror enforces serverTier hard lock & returns normalized locale (pt -> pt-BR)
+    const ptRes = await onRequestPost({
+      request: makePostRequest(
+        { ...input, locale: 'pt', tier: 'unlocked', dob: '1993-05-14', name: 'Claire' },
+        '203.0.113.51',
+      ),
+      env: {},
+    });
+    expect(ptRes.status).toBe(200);
+    const ptRaw = await ptRes.text();
+    const ptJson = JSON.parse(ptRaw) as {
+      ok: boolean;
+      locale: string;
+      dossier: {
+        meta: { locale: string; tier: string; engine: string };
+        emotionalMirror: string;
+        chapters: Array<{ locked?: boolean; body: string; teaser?: string; partnerAVoice?: string }>;
+      };
+    };
+    expect(ptJson.ok).toBe(true);
+    expect(ptJson.locale).toBe('pt-BR');
+    expect(ptJson.dossier.meta.locale).toBe('pt-BR');
+    expect(ptJson.dossier.meta.tier).toBe('free-preview');
+    expect(hasEnglishLeakage(ptJson.dossier.emotionalMirror, 'pt-BR')).toBe(false);
+    expect(ptJson.dossier.chapters[2].locked).toBe(true);
+    expect(ptJson.dossier.chapters[2].body).toBe('');
+    expect(ptJson.dossier.chapters[2].partnerAVoice).toBeUndefined();
+    expect(ptRaw).not.toContain('1993-05-14');
+    expect(ptRaw).not.toContain('Claire');
+
+    // English leakage or Spanish redline/vosotros from upstream LLM MUST reject and fall back to native es (never English)
+    const badEsPayloads = [
+      // English leakage
+      {
+        headline: 'The Scales and the Wheel',
+        emotionalMirror:
+          'Partner A wears XIV Temperance calmly while X Wheel of Fortune waits underneath for honest momentum between both partners.',
+        chapters: [
+          {
+            index: 1,
+            title: 'Why These Charts Meet',
+            body: 'At a quiet kitchen table after an ordinary evening shift, Partner A and Partner B recognize their shared rhythm cleanly.',
+          },
+        ],
+      },
+      // Spanish doom redline
+      {
+        headline: 'La Balanza y la Rueda',
+        emotionalMirror:
+          'Esta lectura predice un divorcio garantizado para Persona A y Persona B porque la Cola Kármica marca un conflicto inevitable en casa.',
+        chapters: [
+          {
+            index: 1,
+            title: 'Encuentro de cartas',
+            body: 'Persona A y Persona B comparten una conversación honesta en la mesa de la cocina mientras organizan sus acuerdos cotidianos.',
+          },
+        ],
+      },
+      // Spain-only vosotros slip
+      {
+        headline: 'La Balanza y la Rueda',
+        emotionalMirror:
+          'Comparad vuestras fechas y hablad de la Cola Kármica porque recorred el mismo camino en silencio cada noche sin decíroslo.',
+        chapters: [
+          {
+            index: 1,
+            title: 'Encuentro de cartas',
+            body: 'Persona A y Persona B comparten una conversación honesta en la mesa de la cocina mientras organizan sus acuerdos cotidianos.',
+          },
+        ],
+      },
+    ];
+
+    for (const [idx, badDraft] of badEsPayloads.entries()) {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () =>
+          new Response(
+            JSON.stringify({ choices: [{ message: { content: JSON.stringify(badDraft) } }] }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        ),
+      );
+      const esGuardRes = await onRequestPost({
+        request: makePostRequest({ ...input, locale: 'es' }, `203.0.113.${60 + idx}`),
+        env: { OPENAI_API_KEY: 'sk-test-es-guard' },
+      });
+      expect(esGuardRes.status).toBe(200);
+      const esGuardJson = (await esGuardRes.json()) as {
+        ok: boolean;
+        locale: string;
+        dossier: { meta: { engine: string; locale: string }; emotionalMirror: string };
+      };
+      expect(esGuardJson.ok).toBe(true);
+      expect(esGuardJson.locale).toBe('es');
+      expect(esGuardJson.dossier.meta.engine).toBe('deterministic-atelier');
+      expect(esGuardJson.dossier.meta.locale).toBe('es');
+      expect(hasEnglishLeakage(esGuardJson.dossier.emotionalMirror, 'es')).toBe(false);
+    }
+
+    // Valid Mistral 3.1 array-wrapped pt-BR response passes validation and preserves English keys + paywall
+    const validPtMistral = {
+      headline: ['A Balança e a Roda na Mesa'],
+      subhead: ['Pessoa A e Pessoa B em VIII A Justiça'],
+      emotionalMirror: [
+        'Pessoa A mostra XIV A Temperança por fora enquanto X A Roda da Fortuna pede movimento franco em casa.',
+        'Pessoa B chega com XXII O Louco e encontra firmeza em VII O Carro na Cauda Cármica 21-7-13.',
+      ],
+      unspokenQuestion: ['Qual pequena tarefa silenciosa podemos dividir melhor nesta semana?'],
+      chapters: [
+        {
+          index: 1,
+          title: ['Por que esses mapas se reconhecem'],
+          subtitle: ['Ritmo e medida em VIII A Justiça'],
+          body: [
+            'Em uma mesa calma depois de um dia comprido, Pessoa A traz a serenidade de XIV A Temperança enquanto Pessoa B oferece a direção de VII O Carro, transformando contraste em parceria real.',
+          ],
+          dinnerPrompt: ['Conte um gesto simples que trouxe alívio nesta semana.'],
+        },
+        {
+          index: 2,
+          title: ['A dança silenciosa do apego'],
+          subtitle: ['Afeto e clareza sob pressão'],
+          body: [
+            'Quando uma mensagem chega curta demais, Pessoa A recua para pensar enquanto Pessoa B acelera para resolver, até que uma frase simples devolve calma à conversa.',
+          ],
+          partnerAVoice: ['Pessoa A relaxa quando uma pausa breve é acolhida com respeito.'],
+          partnerBVoice: ['Pessoa B descansa quando expectativas são ditas sem rodeios.'],
+          dinnerPrompt: ['Como combinar uma pausa de vinte minutos sem gerar distância?'],
+        },
+        {
+          index: 3,
+          title: ['Cauda Cármica 21-7-13'],
+          subtitle: ['Ciclo de madrugada'],
+          teaser: [
+            'No silêncio de madrugada da Cauda Cármica 21-7-13, os dois reflexos travam ao mesmo tempo logo antes de o Fólio III mostrar as falas prontas de reparo.',
+          ],
+        },
+      ],
+      closingNote: ['Apenas para reflexão simbólica e diálogo sincero entre adultos.'],
+    };
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({ choices: [{ message: { content: JSON.stringify(validPtMistral) } }] }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      ),
+    );
+    const livePtRes = await onRequestPost({
+      request: makePostRequest({ ...input, locale: 'pt-BR' }, '203.0.113.70'),
+      env: {
+        AI_API_KEY: 'cf-test-token',
+        AI_API_BASE_URL: 'https://api.cloudflare.com/client/v4/accounts/acct-test/ai/v1',
+        AI_MODEL: WORKERS_AI_MISTRAL_MODEL,
+      },
+    });
+    expect(livePtRes.status).toBe(200);
+    const livePtJson = (await livePtRes.json()) as {
+      ok: boolean;
+      locale: string;
+      dossier: {
+        meta: { engine: string; locale: string; tier: string };
+        headline: string;
+        chapters: Array<{ locked?: boolean; body: string; teaser?: string }>;
+      };
+    };
+    expect(livePtJson.locale).toBe('pt-BR');
+    expect(livePtJson.dossier.meta.engine).toBe('llm-atelier');
+    expect(livePtJson.dossier.meta.tier).toBe('free-preview');
+    expect(livePtJson.dossier.headline).toBe('A Balança e a Roda na Mesa');
+    expect(livePtJson.dossier.chapters[2].locked).toBe(true);
+    expect(livePtJson.dossier.chapters[2].body).toBe('');
+    expect(livePtJson.dossier.chapters[2].teaser).toContain('Cauda Cármica 21-7-13');
+
+    // Frontend SoulMirrorSection & PersonalSoulMirrorCard render localized es & pt-BR UI cleanly
+    const esCouplesHtml = renderToStaticMarkup(
+      createElement(SoulMirrorSection, {
+        chartA,
+        chartB,
+        compatChart,
+        sharedArcanaNumbers: pairDossier.sharedArcana.map((i) => i.arcana),
+        targetYear: 2027,
+        readingReady: true,
+        unlockedCouples: false,
+        locale: 'es',
+        onUnlockCouples: () => {},
+        onOpenSample: () => {},
+      }),
+    );
+    expect(esCouplesHtml).toContain('FOLIO I — ESPEJO EMOCIONAL GRATIS');
+    expect(esCouplesHtml).toContain('Generar dossier Soul-Mirror (5 capítulos)');
+    expect(esCouplesHtml).not.toContain('\u00B7');
+
+    const ptPersonalHtml = renderToStaticMarkup(
+      createElement(PersonalSoulMirrorCard, {
+        chart: chartA,
+        targetYear: 2027,
+        readingReady: true,
+        unlockedPersonal: false,
+        locale: 'pt-BR',
+        onUnlockPersonal: () => {},
+        onOpenSample: () => {},
+      }),
+    );
+    expect(ptPersonalHtml).toContain('FÓLIO INDIVIDUAL I — ESPELHO EMOCIONAL GRÁTIS');
+    expect(ptPersonalHtml).toContain('Gerar espelho pessoal (4 fólios)');
+    expect(ptPersonalHtml).not.toContain('\u00B7');
   });
 });

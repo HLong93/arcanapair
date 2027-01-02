@@ -417,6 +417,15 @@ export function KarmicTailPage({
             <li>100% browser-local, zero signup</li>
             <li>Plain-English reflection prompts, no guilt framing</li>
           </ul>
+          <nav className="no-print" aria-label="Available languages" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', marginTop: '0.65rem', fontSize: '0.88rem' }}>
+            <a href="/es/cola-karmica/" lang="es" hrefLang="es" style={{ color: 'var(--gold-bright)' }}>
+              Español (Cola Kármica)
+            </a>
+            <span aria-hidden="true">/</span>
+            <a href="/pt/cauda-carmica/" lang="pt-BR" hrefLang="pt-BR" style={{ color: 'var(--gold-bright)' }}>
+              Português (Cauda Cármica)
+            </a>
+          </nav>
         </header>
 
         <section className="ap-v3-folio-card ap-route-panel ap-split-2 tail-decoder" aria-label="Three-number decoder">

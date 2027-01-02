@@ -3,7 +3,12 @@ import { createRoot, hydrateRoot } from 'react-dom/client';
 import './index.css';
 import App from './App';
 import { initializeAnalytics, reportPageView } from './lib/analytics';
-import { homeLanguage, homePaths, localizedLanguage } from './lib/routes';
+import {
+  homeLanguage,
+  homePaths,
+  localizedLanguage,
+  resolveLocalizedSubpage,
+} from './lib/routes';
 import { installErrorTelemetry } from './lib/telemetry';
 
 // Upgrade non-blocking Google Fonts stylesheet after first paint (strict CSP safe, zero inline handlers).
@@ -37,6 +42,7 @@ installErrorTelemetry();
 const rootEl = document.getElementById('root')!;
 const pathname = window.location.pathname;
 const lang = homeLanguage(pathname);
+const subpage = resolveLocalizedSubpage(pathname);
 const entry = localizedLanguage(pathname);
 
 if (rootEl.hasChildNodes() && pathname === '/') {
@@ -48,7 +54,7 @@ if (rootEl.hasChildNodes() && pathname === '/') {
       </StrictMode>
     );
   });
-} else if (rootEl.hasChildNodes() && (lang === 'es' || lang === 'de')) {
+} else if (rootEl.hasChildNodes() && (lang === 'es' || lang === 'pt' || lang === 'de')) {
   reportPageView(homePaths[lang]);
   void import('./pages/LocalizedHome').then(({ LocalizedHome }) => {
     startTransition(() => {
@@ -56,6 +62,18 @@ if (rootEl.hasChildNodes() && pathname === '/') {
         rootEl,
         <StrictMode>
           <LocalizedHome lang={lang} />
+        </StrictMode>
+      );
+    });
+  });
+} else if (rootEl.hasChildNodes() && subpage) {
+  reportPageView(subpage.path);
+  void import('./pages/LocalizedCommercialPage').then(({ LocalizedCommercialPage }) => {
+    startTransition(() => {
+      hydrateRoot(
+        rootEl,
+        <StrictMode>
+          <LocalizedCommercialPage path={subpage.path} />
         </StrictMode>
       );
     });
