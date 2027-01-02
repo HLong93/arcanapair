@@ -381,28 +381,34 @@
 .ap-arcana-context-strip {
   display: flex;
   align-items: flex-start;
-  gap: 0.85rem;
-  padding: 1rem 1.25rem;
-  border-radius: 12px;
-  border: 1px solid rgba(217, 179, 114, 0.32);
+  gap: 0.72rem;
+  margin-top: -0.95rem;
+  padding: 0.72rem 1.05rem;
+  border-radius: 10px;
+  border: 1px solid rgba(217, 179, 114, 0.34);
   border-left: 3px solid var(--gold);
-  background: linear-gradient(135deg, rgba(16, 28, 24, 0.9) 0%, rgba(8, 15, 13, 0.94) 100%);
+  background: linear-gradient(135deg, rgba(16, 28, 24, 0.92) 0%, rgba(8, 15, 13, 0.95) 100%);
   color: var(--ivory-muted);
-  font-size: 0.96rem;
-  line-height: 1.62;
+  font-size: 0.91rem;
+  line-height: 1.52;
 }
 
 .ap-arcana-context-strip.is-priority {
-  border-color: rgba(217, 179, 114, 0.46);
+  border-color: rgba(217, 179, 114, 0.48);
   border-left-color: var(--gold-bright);
   background:
-    radial-gradient(ellipse 60% 100% at 0% 50%, rgba(217, 179, 114, 0.11), transparent 72%),
-    linear-gradient(135deg, rgba(17, 30, 25, 0.94) 0%, rgba(8, 15, 13, 0.96) 100%);
+    radial-gradient(ellipse 60% 100% at 0% 50%, rgba(217, 179, 114, 0.12), transparent 72%),
+    linear-gradient(135deg, rgba(17, 30, 25, 0.95) 0%, rgba(8, 15, 13, 0.97) 100%);
+}
+
+.ap-arcana-context-lead {
+  color: var(--ivory);
+  font-weight: 600;
 }
 
 .ap-arcana-context-icon {
   flex-shrink: 0;
-  margin-top: 0.22rem;
+  margin-top: 0.18rem;
   color: var(--gold-bright);
 }
 

@@ -1,8 +1,8 @@
 export const FOUR_PILLARS_SEO = {
-  title: 'Destiny Matrix vs Four Pillars of Destiny | ArcanaPair',
+  title: 'Four Pillars of Destiny vs Destiny Matrix | ArcanaPair',
   description:
-    'Searching for a Four Pillars of Destiny (BaZi) calculator? Compare Chinese BaZi with 22-Arcana Destiny Matrix, then try our free date-only chart.',
-  headline: 'Destiny Matrix vs. Four Pillars of Destiny (BaZi)',
+    'Looking for a Four Pillars (BaZi) calculator? Compare Chinese BaZi with 22-Arcana Destiny Matrix, then try a free date-only chart locally. Reflection only.',
+  headline: 'Four Pillars of Destiny (BaZi) vs. Destiny Matrix',
 } as const;
 
 export interface ComparisonRow {

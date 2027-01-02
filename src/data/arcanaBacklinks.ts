@@ -15,10 +15,10 @@ export interface ArcanaBacklinkModule {
   readonly priority?: boolean;
 }
 
-const DM_CALC = { label: 'Destiny Matrix calculator', href: '/' } as const;
-const KT_CALC = { label: 'Karmic Tail calculator', href: '/karmic-tail' } as const;
+const DM_CALC = { label: 'Destiny Matrix Calculator', href: '/' } as const;
+const KT_CALC = { label: 'Karmic Tail Calculator', href: '/karmic-tail' } as const;
 const FOUR_PILLARS = {
-  label: 'Destiny Matrix vs. Four Pillars of Destiny',
+  label: 'Four Pillars of Destiny (BaZi) vs. Destiny Matrix',
   href: '/destiny-matrix-vs-four-pillars/',
 } as const;
 
@@ -168,13 +168,13 @@ export const ARCANA_BACKLINKS: Record<ArcanaNumber, ArcanaBacklinkModule> = {
   9: {
     priority: true,
     topStrip: [
-      'Searching for a calculator rather than a single card guide? Start with our free ',
+      'Calculate your 39-node ',
       DM_CALC,
-      ' for your 39-node chart, decode your 3-number triad in the ',
+      ' or decode your 3-number ',
       KT_CALC,
-      ', or compare systems in ',
+      ' locally in your browser. Comparing systems? Read ',
       FOUR_PILLARS,
-      ' (for reflection only).',
+      '. For reflection only.',
     ],
     midHeading: 'Arcana 9 in High-Search Karmic Tails (9-9-18, 18-9-9, and 9-21-12)',
     midBody: [
@@ -285,13 +285,13 @@ export const ARCANA_BACKLINKS: Record<ArcanaNumber, ArcanaBacklinkModule> = {
   15: {
     priority: true,
     topStrip: [
-      'Looking for a full chart calculator instead of a single archetype page? Cast all 39 nodes in the free ',
+      'Calculate your 39-node ',
       DM_CALC,
-      ', decode your 3-number triad with the ',
+      ' or decode your 3-number ',
       KT_CALC,
-      ', or read ',
+      ' locally in your browser. Comparing systems? Read ',
       FOUR_PILLARS,
-      ' if you searched for Chinese BaZi (for reflection only).',
+      '. For reflection only.',
     ],
     midHeading: 'Arcana 15 in the Karmic Tail (Featured in 15-20-5)',
     midBody: [

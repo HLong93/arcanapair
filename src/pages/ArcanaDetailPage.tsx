@@ -132,6 +132,22 @@ export function ArcanaDetailPage({
           </span>
         </nav>
 
+        {/* Above-the-Fold Calculator & Karmic Tail Diversion Strip */}
+        <aside
+          className={`ap-arcana-context-strip${backlink.priority ? ' is-priority' : ''}`}
+          aria-label="Full chart calculators"
+        >
+          <Compass size={17} className="ap-arcana-context-icon" aria-hidden="true" />
+          <p>
+            {backlink.priority && (
+              <strong className="ap-arcana-context-lead">
+                Want your full chart instead of one card?{' '}
+              </strong>
+            )}
+            {renderInlineSegments(backlink.topStrip, onNavigate)}
+          </p>
+        </aside>
+
         {/* Hero with 3D Foil Card & Monograph Intro */}
         <section className="ap-v3-folio-card">
           <div className="ap-arcana-detail-hero">
@@ -178,15 +194,6 @@ export function ArcanaDetailPage({
             </div>
           </div>
         </section>
-
-        {/* Contextual Calculator & Karmic Tail Backlink Strip */}
-        <aside
-          className={`ap-arcana-context-strip${backlink.priority ? ' is-priority' : ''}`}
-          aria-label="Related calculators"
-        >
-          <Compass size={18} className="ap-arcana-context-icon" aria-hidden="true" />
-          <p>{renderInlineSegments(backlink.topStrip, onNavigate)}</p>
-        </aside>
 
         {/* Deep Essay Grid */}
         <section className="ap-split-2" aria-label="In-depth archetype study">

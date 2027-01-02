@@ -49,7 +49,7 @@ describe('HLO-1251 Arcana backlinks, Karmic Tail pSEO guides, and Four Pillars c
         onOpenPoster: noop,
       })
     );
-    expect(html).toContain('Free Karmic Tail Calculator &amp; 3-Number Decoder');
+    expect(html).toContain('<h1>Karmic Tail Calculator</h1>');
     expect(html).toContain('Reading order:');
     expect(html).toContain('$9.99');
     expect(html).toContain('$19.99');
@@ -122,14 +122,14 @@ describe('HLO-1251 Arcana backlinks, Karmic Tail pSEO guides, and Four Pillars c
     const meta = getRouteSeo(FOUR_PILLARS_PATH);
     expect(meta.canonical).toBe(`${SITE_ORIGIN}${FOUR_PILLARS_PATH}`);
     expect(meta.ogType).toBe('article');
-    expect(meta.title).toBe('Destiny Matrix vs Four Pillars of Destiny | ArcanaPair');
+    expect(meta.title).toBe('Four Pillars of Destiny vs Destiny Matrix | ArcanaPair');
     expect(meta.jsonLd.map((s) => s['@type'])).toEqual(
       expect.arrayContaining(['Article', 'FAQPage', 'BreadcrumbList'])
     );
     expect(meta.jsonLd.find((s) => s['@type'] === 'FAQPage')?.mainEntity).toHaveLength(6);
 
     const html = renderToStaticMarkup(createElement(FourPillarsComparisonPage, { onNavigate: noop }));
-    expect(html).toContain('Destiny Matrix vs. Four Pillars of Destiny (BaZi)');
+    expect(html).toContain('Four Pillars of Destiny (BaZi) vs. Destiny Matrix');
     expect(html).toContain('does not calculate Chinese BaZi');
     expect(html).toContain('href="/"');
     expect(html).toContain('href="/arcana/15"');
