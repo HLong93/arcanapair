@@ -19,6 +19,7 @@ import { getArcana } from '../data/arcana';
 import { FIT_CHECK_COPY, TRUST_PILLARS } from '../data/workbook';
 import { playSwitchDetent } from '../lib/atelierAudio';
 import { InteractiveBookPreview } from './InteractiveBookPreview';
+import { AntiSubscriptionTrustBar } from './PersonalTocPreview';
 import { UnlockTrust } from './UnlockTrust';
 import { useOffer } from './useFunnel';
 import { ArcanaSigil } from './ArcanaSigils';
@@ -411,6 +412,9 @@ export function MonographVitrine({
             </button>
           </div>
         </article>
+
+        {/* 3-Point Anti-Subscription Guarantee Strip */}
+        <AntiSubscriptionTrustBar />
 
         {/* 4-Pillar Trust Bar */}
         <div className="ap-trust-pillars-grid" aria-label="ArcanaPair trust commitments">

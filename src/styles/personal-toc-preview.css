@@ -1,0 +1,286 @@
+/* Personal real-number TOC preview & 3-point anti-subscription trust bar */
+.ap-ptoc {
+  display: flex;
+  flex-direction: column;
+  gap: 0.78rem;
+  min-width: 0;
+}
+
+.ap-ptoc-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.78rem 1rem;
+  border-radius: 10px;
+  border: 1px solid rgba(217, 179, 114, 0.34);
+  background: linear-gradient(180deg, rgba(16, 27, 23, 0.9) 0%, rgba(8, 15, 13, 0.94) 100%);
+  color: var(--ivory);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.ap-ptoc-toggle:hover {
+  border-color: rgba(242, 217, 162, 0.58);
+}
+
+.ap-ptoc-toggle:focus-visible,
+.ap-ptoc-row:focus-visible {
+  outline: 2px solid var(--gold-bright);
+  outline-offset: 2px;
+}
+
+.ap-ptoc-heading-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+  min-width: 0;
+}
+
+.ap-ptoc-title {
+  font-family: var(--font-display);
+  font-size: 1.18rem;
+  font-weight: 600;
+  line-height: 1.24;
+  color: var(--gold-bright);
+}
+
+.ap-ptoc.is-compact .ap-ptoc-title {
+  font-size: 1.04rem;
+}
+
+.ap-ptoc-sub {
+  font-size: 0.82rem;
+  color: var(--ivory-muted);
+  line-height: 1.38;
+}
+
+.ap-ptoc-chevron {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--gold);
+}
+
+.ap-ptoc-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.ap-ptoc-example-note {
+  margin: 0;
+  padding: 0.55rem 0.8rem;
+  border-radius: 8px;
+  border: 1px dashed rgba(217, 179, 114, 0.34);
+  background: rgba(217, 179, 114, 0.06);
+  color: var(--ivory-muted);
+  font-size: 0.83rem;
+  line-height: 1.45;
+  max-width: none;
+}
+
+.ap-ptoc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.48rem;
+  min-width: 0;
+}
+
+.ap-ptoc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem 0.85rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.66rem 0.88rem;
+  border-radius: 9px;
+  border: 1px solid rgba(217, 179, 114, 0.22);
+  background: rgba(6, 12, 10, 0.82);
+  color: var(--ivory);
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.ap-ptoc-row:hover {
+  border-color: rgba(217, 179, 114, 0.52);
+  background: rgba(14, 24, 20, 0.92);
+}
+
+.ap-ptoc-row.is-active {
+  border-color: rgba(242, 217, 162, 0.78);
+  background: rgba(217, 179, 114, 0.11);
+}
+
+.ap-ptoc-row-main {
+  display: flex;
+  align-items: baseline;
+  gap: 0.58rem;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.ap-ptoc-code {
+  flex-shrink: 0;
+  font-family: var(--font-lapidary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--gold);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.ap-ptoc-row-title {
+  font-size: 0.9rem;
+  line-height: 1.42;
+  color: var(--ivory);
+  min-width: 0;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.ap-ptoc.is-compact .ap-ptoc-row {
+  flex-wrap: wrap;
+  padding: 0.58rem 0.74rem;
+  gap: 0.42rem 0.65rem;
+}
+
+.ap-ptoc.is-compact .ap-ptoc-row-title {
+  font-size: 0.83rem;
+}
+
+.ap-ptoc-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.38rem;
+  flex-shrink: 0;
+}
+
+.ap-ptoc-example-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.16rem 0.48rem;
+  border-radius: 999px;
+  border: 1px solid rgba(229, 133, 88, 0.45);
+  background: rgba(229, 133, 88, 0.12);
+  color: #ffc5a6;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.ap-ptoc-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.18rem 0.52rem;
+  border-radius: 999px;
+  border: 1px solid rgba(217, 179, 114, 0.3);
+  background: rgba(217, 179, 114, 0.08);
+  color: var(--gold-bright);
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.ap-ptoc-lock svg {
+  color: var(--gold);
+  flex-shrink: 0;
+}
+
+/* 3-Point Anti-Subscription Transparent Trust Bar */
+.ap-trust-bar-3 {
+  list-style: none;
+  margin: 0.2rem 0 0;
+  padding: 0.78rem 0.9rem;
+  border-radius: 10px;
+  border: 1px solid rgba(106, 194, 168, 0.28);
+  background:
+    radial-gradient(ellipse 80% 120% at 0% 0%, rgba(106, 194, 168, 0.08), transparent 68%),
+    rgba(7, 14, 12, 0.86);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.72rem 1rem;
+  min-width: 0;
+}
+
+.ap-trust-bar-3.is-compact {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.52rem;
+  padding: 0.68rem 0.8rem;
+  margin: 0 0 0.35rem;
+}
+
+.ap-trust-bar-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ap-trust-bar-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+  color: var(--emerald-glow);
+}
+
+.ap-trust-bar-copy {
+  font-size: 0.82rem;
+  line-height: 1.44;
+  color: var(--ivory-muted);
+  min-width: 0;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.ap-trust-bar-copy strong {
+  color: var(--gold-bright);
+  font-weight: 600;
+}
+
+@media (max-width: 780px) {
+  .ap-trust-bar-3 {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.58rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .ap-ptoc-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.48rem;
+    padding: 0.68rem 0.76rem;
+  }
+
+  .ap-ptoc-row-main {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.16rem;
+    flex: none;
+    width: 100%;
+  }
+
+  .ap-ptoc-badges {
+    justify-content: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ap-ptoc-toggle,
+  .ap-ptoc-row {
+    transition: none;
+  }
+}

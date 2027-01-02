@@ -2,15 +2,18 @@ import { useEffect, useRef, useState } from 'react';
 import '../styles/karmic-decoder.css';
 import '../styles/karmic-child-pages.css';
 import '../styles/monograph-sheet.css';
-import { ArrowRight, ArrowUpRight, Check, ChevronDown, ChevronUp, Compass, Copy, Download, Search } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Check, ChevronDown, ChevronUp, Compass, Copy, Download, Search, Sparkles } from 'lucide-react';
 import type { KarmicTailEntry, MatrixChart, NodeId } from '../types/matrix';
 import { KARMIC_TAILS, findCanonicalKarmicTail } from '../data/karmicTails';
 import { KARMIC_TAIL_GUIDES, KARMIC_TAIL_GUIDE_LIST } from '../data/karmicTailGuides';
 import { getArcana } from '../data/arcana';
 import { tailPractices } from '../data/tailPractices';
 import { decodeTail, localDay, type DecoderMode, type Decoding } from '../lib/karmicDecoder';
+import { parseBirthDateIso } from '../lib/matrix';
+import type { FolioDraft, OpenEdition } from '../lib/folio';
 import { KARMIC_FAQ, SITE_ORIGIN } from '../lib/seo';
 import { playSwitchDetent } from '../lib/atelierAudio';
+import { PersonalTocPreview } from '../components/PersonalTocPreview';
 import type { PosterEdition } from '../lib/posterCanvas';
 import type { AppRoute, KarmicTailGuideCode } from '../lib/routes';
 
@@ -18,6 +21,18 @@ export interface KarmicTailPageProps {
   onNavigate?: (path: AppRoute | string) => void;
   onInspectNode: (chart: MatrixChart, nodeId: NodeId) => void;
   onOpenPoster: (chart: MatrixChart, edition: PosterEdition, initialFormat: 'karmic-card') => void;
+  onOpenCheckout?: OpenEdition;
+}
+
+export function buildKarmicCrossInsights(chart: MatrixChart, tail: KarmicTailEntry): [string, string] {
+  const coreE = getArcana(chart.nodes.E.value);
+  const loveL = getArcana(chart.nodes.L.value);
+  const hingeM = getArcana(chart.nodes.M.value);
+  const moneyK = getArcana(chart.nodes.K.value);
+  return [
+    `Your tail ${tail.key} (${tail.title}) pulls against Core ${coreE.roman} ${coreE.title} (${coreE.number}) when stress hits — showing where your core ${coreE.keyword.toLowerCase()} meets this repeating loop.`,
+    `Because inner node D2 (${tail.inner}) opens your Love and Money bridge, this pattern echoes directly into Love (${loveL.number} — ${loveL.title}), Hinge (${hingeM.number} — ${hingeM.title}), and Money (${moneyK.number} — ${moneyK.title}).`,
+  ];
 }
 
 const EXAMPLE = findCanonicalKarmicTail('15-8-11');
@@ -264,12 +279,20 @@ function Archive({
   );
 }
 
-export function KarmicTailPage({ onNavigate, onInspectNode, onOpenPoster }: KarmicTailPageProps) {
+export function KarmicTailPage({
+  onNavigate,
+  onInspectNode,
+  onOpenPoster,
+  onOpenCheckout,
+}: KarmicTailPageProps) {
   const [mode, setMode] = useState<DecoderMode>('date');
   const [value, setValue] = useState('');
   const [result, setResult] = useState<Decoding>();
   const [archiveVersion, setArchiveVersion] = useState(0);
+  const [ctaHighlighted, setCtaHighlighted] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const unlockCtaRef = useRef<HTMLButtonElement>(null);
+  const highlightTimerRef = useRef<number | null>(null);
   const dateMode = mode === 'date';
   const error = result && 'error' in result ? result.error : undefined;
   const isVariant92112 = result?.status === 'unmatched' && result.variantGuide === '9-21-12';
@@ -278,6 +301,10 @@ export function KarmicTailPage({ onNavigate, onInspectNode, onOpenPoster }: Karm
   const tail = matched?.entry;
   const tailGuidePath = tail ? findFeaturedGuidePath(tail.key) : null;
   const example = !value && !result ? EXAMPLE : undefined;
+  const crossInsights = chart && tail ? buildKarmicCrossInsights(chart, tail) : null;
+  const coreE = chart ? getArcana(chart.nodes.E.value) : null;
+  const loveL = chart ? getArcana(chart.nodes.L.value) : null;
+  const moneyK = chart ? getArcana(chart.nodes.K.value) : null;
 
   const linkHandler = (href: string) =>
     onNavigate
@@ -287,14 +314,66 @@ export function KarmicTailPage({ onNavigate, onInspectNode, onOpenPoster }: Karm
         }
       : undefined;
 
+  function clearHighlightTimer() {
+    if (highlightTimerRef.current !== null) {
+      window.clearTimeout(highlightTimerRef.current);
+      highlightTimerRef.current = null;
+    }
+  }
+
   function clear() {
+    clearHighlightTimer();
+    setCtaHighlighted(false);
     setValue('');
     setResult(undefined);
     setArchiveVersion(v => v + 1);
   }
+
+  function focusUnlockCta() {
+    clearHighlightTimer();
+    setCtaHighlighted(true);
+    unlockCtaRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+    unlockCtaRef.current?.focus();
+    highlightTimerRef.current = window.setTimeout(() => {
+      setCtaHighlighted(false);
+      highlightTimerRef.current = null;
+    }, 1800);
+  }
+
+  function handleUnlockPersonal() {
+    const parsed = parseBirthDateIso(value);
+    if (parsed && tail && onOpenCheckout) {
+      const draft: FolioDraft = {
+        dateA: {
+          name: '',
+          year: String(parsed.year),
+          month: String(parsed.month),
+          day: String(parsed.day),
+        },
+        view: 'personal',
+        confirmedA: true,
+        confirmedB: false,
+      };
+      onOpenCheckout('personal', `Karmic Tail ${tail.key} — ${tail.title}`, draft);
+      return;
+    }
+    onNavigate?.('/');
+  }
+
+  function handleSwitchToDateMode() {
+    clear();
+    setMode('date');
+    window.setTimeout(() => {
+      input.current?.focus();
+    }, 0);
+  }
+
   useEffect(() => {
     window.addEventListener('pagehide', clear);
-    return () => window.removeEventListener('pagehide', clear);
+    return () => {
+      window.removeEventListener('pagehide', clear);
+      clearHighlightTimer();
+    };
   }, []);
 
   return (
@@ -483,6 +562,91 @@ export function KarmicTailPage({ onNavigate, onInspectNode, onOpenPoster }: Karm
               )}
               <p className="tail-disclaimer">{DISCLAIMER}</p>
             </div>
+          </section>
+        )}
+
+        {tail && (
+          <section
+            className="ap-v3-folio-card tail-matrix-bridge"
+            aria-labelledby="tail-matrix-bridge-heading"
+          >
+            <div className="tail-matrix-bridge-head">
+              <span className="ap-act-eyebrow">Your Karmic Tail × Full Matrix Bridge</span>
+              <h2 id="tail-matrix-bridge-heading">
+                {chart && coreE && loveL && moneyK
+                  ? `How ${tail.key} connects to your Core ${coreE.roman}, Love (${loveL.number}) & Money (${moneyK.number})`
+                  : `See how ${tail.key} (${tail.title}) maps across your full 39-node chart`}
+              </h2>
+              {crossInsights ? (
+                <ul className="tail-cross-insights">
+                  {crossInsights.map((insight) => (
+                    <li key={insight}>{insight}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="tail-bridge-zero-pii">
+                  Direct 3-number lookup keeps your birth date completely private, so your personal
+                  Core (E), Love (L), Hinge (M), Money (K), and Lineage (S) nodes are not computed
+                  yet. Enter your birth date to replace the example rows below with your exact
+                  Rule v1.1 chart.
+                </p>
+              )}
+            </div>
+
+            <PersonalTocPreview
+              chart={chart ?? null}
+              tail={tail}
+              defaultExpanded={true}
+              showTrustBar={true}
+              onSelectChapter={() => focusUnlockCta()}
+            />
+
+            <div className="tail-row tail-bridge-actions">
+              {chart ? (
+                <button
+                  ref={unlockCtaRef}
+                  type="button"
+                  className={`ap-btn ap-btn-gold${ctaHighlighted ? ' is-highlighted' : ''}`}
+                  onClick={handleUnlockPersonal}
+                >
+                  <Sparkles size={16} aria-hidden="true" />
+                  <span>Unlock Full 12-Chapter Personal Folio — $9.99 one-time</span>
+                </button>
+              ) : (
+                <button
+                  ref={unlockCtaRef}
+                  type="button"
+                  className={`ap-btn ap-btn-gold${ctaHighlighted ? ' is-highlighted' : ''}`}
+                  onClick={handleSwitchToDateMode}
+                >
+                  <Sparkles size={16} aria-hidden="true" />
+                  <span>Enter birth date to unlock Personal Folio — $9.99 one-time</span>
+                </button>
+              )}
+
+              <a
+                className="ap-btn ap-btn-brass"
+                href="/compatibility"
+                onClick={linkHandler('/compatibility')}
+              >
+                Compare with a Partner ($19.99 Couples)
+              </a>
+
+              {!chart && (
+                <a className="ap-chart-link" href="/" onClick={linkHandler('/')}>
+                  Open full Destiny Matrix calculator
+                </a>
+              )}
+            </div>
+
+            <p className="tail-report-footnote">
+              Optional one-time readings: $9.99 Personal, $19.99 Couples, and $29.99 Family. Never
+              auto-renews, instant in-browser A4 PDF, and backed by a 7-day refund policy — see{' '}
+              <a className="ap-chart-link" href="/legal#refunds" onClick={linkHandler('/legal#refunds')}>
+                Policies
+              </a>
+              . For reflection only.
+            </p>
           </section>
         )}
 

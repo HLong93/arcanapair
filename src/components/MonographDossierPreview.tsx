@@ -21,7 +21,7 @@ import { COMPATIBILITY_DATA } from '../data/compatibility';
 import { playSwitchDetent } from '../lib/atelierAudio';
 import { ArcanaSigil } from './ArcanaSigils';
 import { WaxSealSvg } from './WaxSealSvg';
-import { UnlockTrust } from './UnlockTrust';
+import { AntiSubscriptionTrustBar, PersonalTocPreview } from './PersonalTocPreview';
 import '../styles/dossier-preview.css';
 
 interface SpecimenPlate {
@@ -361,11 +361,38 @@ export function MonographDossierPreview(props: MonographDossierPreviewProps) {
   const [selectedSku, setSelectedSku] = useState<CheckoutSku>(defaultSku);
   const [activePlateIdx, setActivePlateIdx] = useState(0);
   const [showJumpBar, setShowJumpBar] = useState(false);
+  const [ctaHighlighted, setCtaHighlighted] = useState(false);
   const sectionRef = useRef<HTMLElement | null>(null);
+  const localOfferBtnRef = useRef<HTMLButtonElement | null>(null);
+  const highlightTimerRef = useRef<number | null>(null);
   const plateTabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const tierOptionRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const headingId = useId();
   const platePanelId = useId();
+
+  useEffect(() => {
+    return () => {
+      if (highlightTimerRef.current !== null) {
+        window.clearTimeout(highlightTimerRef.current);
+      }
+    };
+  }, []);
+
+  const focusOfferCta = () => {
+    if (highlightTimerRef.current !== null) {
+      window.clearTimeout(highlightTimerRef.current);
+    }
+    setCtaHighlighted(true);
+    const btn =
+      (props.mode === 'couples' && selectedSku === 'couples' ? props.primaryOfferRef?.current : null) ??
+      localOfferBtnRef.current;
+    btn?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+    btn?.focus();
+    highlightTimerRef.current = window.setTimeout(() => {
+      setCtaHighlighted(false);
+      highlightTimerRef.current = null;
+    }, 1800);
+  };
 
   const plates = props.mode === 'couples' ? buildCouplesPlates(props) : buildForecastPlates(props);
   const activePlate = plates[activePlateIdx] ?? plates[0];
@@ -684,11 +711,27 @@ export function MonographDossierPreview(props: MonographDossierPreviewProps) {
               </ul>
             </div>
 
+            {selectedSku === 'personal' && (
+              <PersonalTocPreview
+                compact
+                chart={props.mode === 'couples' ? props.chartA : null}
+                yearCardOverride={props.mode === 'forecast' ? (props.reading?.card ?? null) : null}
+                defaultExpanded={true}
+                showTrustBar={false}
+                onSelectChapter={focusOfferCta}
+              />
+            )}
+
             <div className="ap-dossier-cta-stack">
               <button
-                ref={isPrimaryCouplesButton ? props.primaryOfferRef : undefined}
+                ref={(el) => {
+                  localOfferBtnRef.current = el;
+                  if (isPrimaryCouplesButton && props.primaryOfferRef) {
+                    (props.primaryOfferRef as { current: HTMLButtonElement | null }).current = el;
+                  }
+                }}
                 type="button"
-                className={ctaClass}
+                className={`${ctaClass}${ctaHighlighted ? ' is-highlighted' : ''}`}
                 disabled={props.mode === 'couples' ? props.disabled : false}
                 onClick={(event) => {
                   if (isPrimaryCouplesButton && props.onPrimaryOfferClick) {
@@ -701,7 +744,7 @@ export function MonographDossierPreview(props: MonographDossierPreviewProps) {
                 <span>{isUnlocked ? brief.openedLabel : brief.ctaLabel}</span>
               </button>
 
-              {!isUnlocked && <UnlockTrust />}
+              {!isUnlocked && <AntiSubscriptionTrustBar compact />}
 
               <div className="ap-dossier-secondary-row">
                 {props.mode === 'forecast' ? (
