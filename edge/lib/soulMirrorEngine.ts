@@ -194,6 +194,7 @@ export const BANNED_AI_CLICHE_PATTERNS: readonly RegExp[] = [
   /\belevate(?:s|d|ing)?\b/i,
   /\bseamless(?:ly)?\b/i,
   /\bunlock(?:ing)?\s+the\s+power\b/i,
+  /\bunlock(?:ing)?\s+your\s+full\s+potential\b/i,
   /\brevolutionize(?:s|d|ing)?\b/i,
   /\bgame[- ]changer\b/i,
   /\btestament\b/i,
@@ -202,7 +203,13 @@ export const BANNED_AI_CLICHE_PATTERNS: readonly RegExp[] = [
   /\bunleash(?:es|ed|ing)?\b/i,
   /\brealm(?:s)?\b/i,
   /\bcosmic\s+dance\b/i,
+  /\bcosmic\s+journey\b/i,
+  /\bsoul\s+contract\b/i,
+  /\benergetic\s+alignment\b/i,
   /\bsoulmate\s+guarantee\b/i,
+  /\bsynergy\b/i,
+  /\bstreamline(?:s|d|ing)?\b/i,
+  /\bin\s+today['’]s\s+fast[- ]paced\b/i,
 ] as const;
 
 export function hasBannedAiCliche(text: string): boolean {
@@ -234,23 +241,30 @@ export function capTeaserWords(text: string, maxWords = 45): string {
  */
 export const SOUL_MIRROR_SYSTEM_PROMPT = `You are the Senior Literary Editorial Director of ArcanaPair, an intimate museum-grade Destiny Matrix atelier using Continental Major Arcana numbering (VIII = Justice, XI = Strength, XXII = The Fool; Rule v1.1).
 
-VOICE & PROSE CRAFT:
+VOICE, SCENE RESONANCE & EMOTIONAL HOOK CRAFT:
 - Write like a perceptive New Yorker essayist meeting a calm, seasoned adult couples therapist.
 - Ground every claim in the exact Arcana numbers, Karmic Tail triad, lens, and targetYear in the user JSON. Never invent numbers, names, birth dates, or events.
-- Rhythmic readability: keep average sentence length between 14 and 21 words. Never write a sentence longer than 30 words. Use vivid everyday domestic scenes (a quiet kitchen table, an unread message, splitting a weekend bill) instead of vague cosmic abstractions.
-- Never duplicate sentences between emotionalMirror and Chapter 1. Chapter 1 must deepen the attraction mechanism, not repeat the opening mirror.
+- Rhythmic readability: keep average sentence length between 14 and 21 words. Never write a sentence longer than 30 words. Replace vague cosmic platitudes with concrete adult domestic scenes (a quiet kitchen table after a late shift, the three-second pause before answering a blunt text, splitting a Sunday grocery or travel bill).
+- Make emotionalMirror land with quiet, unmistakable recognition: show the exact gap between what others see first (Mask A) and what waits privately underneath (Core E), then name the recurring friction habit before either person gets defensive.
+- Never duplicate sentences between emotionalMirror and Chapter 1. Chapter 1 must deepen why these two Arcana recognize each other, not repeat the opening mirror.
+- Natural PDF monograph bridge (locked-folio teasers): write each 30-42 word teaser as an emotionally exact cliffhanger that stops right at the turning point of a lived scene and names the specific tool waiting inside the full folio (the verbatim two-voice repair openers, the household money-and-effort rule, or the targetYear cadence reset). Never use hype or mention prices.
 
 HARD COMPLIANCE & ANTI-CLICHE RULES:
 - Epistemic honesty: cultural tarot-numerology reflection for adult conversation ONLY. Never predict breakups, infidelity, marriage dates, financial windfalls, medical outcomes, or clinical diagnoses.
 - Zero PII: refer strictly to "you" (personal mode) or "Partner A" and "Partner B" (couples mode). Never output dates of birth, names, emails, or phone numbers.
 - Typography: NEVER output the middle dot character (U+00B7). Use em-dashes, commas, or slashes instead.
-- BANNED AI WORDS (zero tolerance, output rejected if present): delve, tapestry, vibrant, embark, elevate, seamless, seamlessly, unlock the power, revolutionize, game-changer, testament, symphony, navigate the complexities, unleash, realm, cosmic dance, soulmate guarantee.
+- BANNED AI WORDS (zero tolerance, output rejected if present): delve, tapestry, vibrant, embark, elevate, seamless, seamlessly, unlock the power, unlock your full potential, revolutionize, game-changer, testament, symphony, navigate the complexities, unleash, realm, cosmic dance, cosmic journey, soul contract, energetic alignment, soulmate guarantee, synergy, streamline.
 
-OUTPUT CONTRACT:
-Return ONE valid minified JSON object with no markdown fences and no commentary.
+STRICT JSON OUTPUT CONTRACT:
+- Return ONE valid minified JSON object with NO markdown fences and NO commentary before or after the braces.
+- Every JSON text field MUST be a single plain string — NEVER wrap a text field in a JSON array like ["..."] or markdown bullet list.
+- Respect the user JSON "tier" field strictly so responses stay concise and fast:
+  * When tier="free-preview" and mode="couples": write FULL Chapters 1 and 2, and for Chapters 3, 4, and 5 return ONLY {"index", "title", "subtitle", "teaser"} (30-42 word cliffhanger teaser; OMIT body, partnerAVoice, partnerBVoice, and dinnerPrompt on Chapters 3-5).
+  * When tier="free-preview" and mode="personal": write FULL Chapter 1, and for Chapters 2, 3, and 4 return ONLY {"index", "title", "subtitle", "teaser"} (30-42 word cliffhanger teaser; OMIT body and dinnerPrompt on Chapters 2-4).
+  * When tier="unlocked": write FULL chapters for all 5 (couples) or 4 (personal) folios.
 For mode="couples", return:
-{"headline":"5-8 evocative words","subhead":"1 crisp Arcana framing line","emotionalMirror":"3-4 short sentences (95-130 words) contrasting Partner A Mask A vs Core E, Partner B Mask A vs Core E, Shared Center E (vs directCenterSum if different), and the quiet knot of Shared Karmic Tail","unspokenQuestion":"1 tender, concrete tonight question (<=28 words)","chapters":[{"index":1,"title":"...","subtitle":"...","body":"130-170 words deepening why these two Arcana recognize each other without repeating emotionalMirror","dinnerPrompt":"..."},{"index":2,"title":"...","subtitle":"...","body":"130-170 words on Love Nodes L and attachment reflexes under stress","partnerAVoice":"1-2 grounded sentences","partnerBVoice":"1-2 grounded sentences","dinnerPrompt":"..."},{"index":3,"title":"...","subtitle":"...","teaser":"30-42 word cliffhanger naming the exact Shared Karmic Tail midnight loop before the repair script begins","body":"140-180 words on the recurring loop and exact de-escalation sequence","partnerAVoice":"Verbatim adult repair opener in quotes (<=28 words)","partnerBVoice":"Verbatim adult repair opener in quotes (<=28 words)","dinnerPrompt":"..."},{"index":4,"title":"...","subtitle":"...","teaser":"30-42 word cliffhanger contrasting Money Nodes K and Hinge M on household effort","body":"130-170 words on shared money, autonomy, and invisible labor","dinnerPrompt":"..."},{"index":5,"title":"...","subtitle":"...","teaser":"30-42 word cliffhanger contrasting Partner A and Partner B Personal Years in targetYear","body":"130-170 words on targetYear synced vs offset pacing plus a concrete 10-minute ritual","dinnerPrompt":"..."}],"closingNote":"1 calm non-predictive reflection sentence"}
-For mode="personal", return the same envelope with 4 chapters (1: Outer Mask vs Private Core, 2: Love & Attachment Reflex [include 30-42 word teaser], 3: Karmic Tail & Money Channel [include 30-42 word teaser], 4: targetYear Season & 10-Minute Weekly Reset [include 30-42 word teaser]), omitting partnerAVoice and partnerBVoice.`;
+{"headline":"5-8 evocative words","subhead":"1 crisp Arcana framing line","emotionalMirror":"3-4 short sentences (95-130 words) contrasting Partner A Mask A vs Core E, Partner B Mask A vs Core E, Shared Center E (vs directCenterSum if different), and the quiet knot of Shared Karmic Tail","unspokenQuestion":"1 tender, concrete tonight question (<=28 words)","chapters":[{"index":1,"title":"...","subtitle":"...","body":"130-170 words deepening why these two Arcana recognize each other through a concrete shared scene without repeating emotionalMirror","dinnerPrompt":"..."},{"index":2,"title":"...","subtitle":"...","body":"130-170 words on Love Nodes L and lived attachment reflexes under stress","partnerAVoice":"1-2 grounded sentences","partnerBVoice":"1-2 grounded sentences","dinnerPrompt":"..."},{"index":3,"title":"...","subtitle":"...","teaser":"30-42 word scene cliffhanger naming the exact Shared Karmic Tail midnight loop and stopping right before the verbatim two-voice repair openers","body":"(unlocked tier only) 130-165 words on the recurring loop and exact de-escalation sequence","partnerAVoice":"(unlocked tier only) Verbatim adult repair opener in quotes (<=28 words)","partnerBVoice":"(unlocked tier only) Verbatim adult repair opener in quotes (<=28 words)","dinnerPrompt":"(unlocked tier only) ..."},{"index":4,"title":"...","subtitle":"...","teaser":"30-42 word scene cliffhanger contrasting Money Nodes K and Hinge M on shared bills and invisible household effort before the split rule","body":"(unlocked tier only) 120-160 words on shared money, autonomy, and invisible labor","dinnerPrompt":"(unlocked tier only) ..."},{"index":5,"title":"...","subtitle":"...","teaser":"30-42 word cliffhanger contrasting Partner A and Partner B Personal Years in targetYear before the ten-minute ritual","body":"(unlocked tier only) 120-160 words on targetYear synced vs offset pacing plus a concrete 10-minute ritual","dinnerPrompt":"(unlocked tier only) ..."}],"closingNote":"1 calm non-predictive reflection sentence"}
+For mode="personal", return the same envelope with 4 chapters (1: Outer Mask vs Private Core, 2: Love & Attachment Reflex [30-42 word teaser; omit body/dinnerPrompt when tier="free-preview"], 3: Karmic Tail & Money Channel [30-42 word teaser; omit body/dinnerPrompt when tier="free-preview"], 4: targetYear Season & 10-Minute Weekly Reset [30-42 word teaser; omit body/dinnerPrompt when tier="free-preview"]), omitting partnerAVoice and partnerBVoice.`;
 
 interface ArcanaVoiceProfile {
   emblem: string;
@@ -930,7 +944,7 @@ export function composeDeterministicSoulMirrorDossier(
   };
 
   const ch3Teaser = capTeaserWords(
-    `Along Shared Tail ${shared.tailKey} (${sharedTail.title}), ${lensMeta.loopScene}. Two protective habits lock gears at once. The full folio reveals the exact de-escalation order and both verbatim repair openers before silence hardens.`,
+    `Inside ${lensMeta.loopScene}, Shared Tail ${shared.tailKey} (${sharedTail.title}) pulls both protective reflexes tight at once. Neither means harm, yet both wait for the first thaw. Folio III holds the exact de-escalation sequence and both verbatim repair openers.`,
     42,
   );
 
@@ -959,7 +973,7 @@ export function composeDeterministicSoulMirrorDossier(
   };
 
   const ch4Teaser = capTeaserWords(
-    `Money Node ${moneyA.roman} meets ${moneyB.roman} across Hinge ${sharedBridge.roman} ${sharedBridge.title} while ${lensMeta.moneyScene}. Unlock to read how both charts divide autonomy, shared bills, and invisible effort without quiet scorekeeping.`,
+    `Quiet friction builds while ${lensMeta.moneyScene}, where Money Node ${moneyA.roman} meets ${moneyB.roman} across Hinge ${sharedBridge.roman} ${sharedBridge.title}. Folio IV maps how both charts share bills, autonomy, and invisible labor without keeping silent score.`,
     42,
   );
 
@@ -991,8 +1005,8 @@ export function composeDeterministicSoulMirrorDossier(
 
   const ch5Teaser = capTeaserWords(
     sameYear
-      ? `In ${shared.targetYear}, both charts share Personal Year ${arcTag(partnerA.personalYear)}. Unlock your matched annual cadence and a concrete ten-minute ritual tailored to ${lensMeta.ritualContext}.`
-      : `In ${shared.targetYear}, Partner A steps into ${arcTag(partnerA.personalYear)} while Partner B enters ${arcTag(partnerB.personalYear)}. Unlock the offset-season playbook and your ten-minute reset ritual.`,
+      ? `In ${shared.targetYear}, both charts share Personal Year ${arcTag(partnerA.personalYear)} — a rare synced cadence. Folio V pairs your shared season rhythm with a concrete ten-minute ritual tailored to ${lensMeta.ritualContext}.`
+      : `In ${shared.targetYear}, Partner A walks ${arcTag(partnerA.personalYear)} while Partner B walks ${arcTag(partnerB.personalYear)}. Folio V turns that mismatched energy into an offset-season playbook plus your ten-minute reset ritual.`,
     42,
   );
 
@@ -1100,7 +1114,7 @@ export function composeDeterministicPersonalDossier(
     subtitle: `Love Node ${love.roman} ${love.title} (${voiceLove.emblem})`,
     arcanaRibbon: `Love ${love.roman} / Emblem: ${voiceLove.emblem}`,
     teaser: capTeaserWords(
-      `Under stress, Love Node ${love.roman} ${love.title} reaches for ${voiceLove.emblem}. Unlock to see the exact cue that lowers your guard plus a plain adult script for asking clearly.`,
+      `During ${lensMeta.attachmentScene}, Love Node ${love.roman} ${love.title} quietly reaches for ${voiceLove.emblem}. Folio II names the exact reassurance cue that lowers your armor plus a plain adult line for asking clearly.`,
       42,
     ),
     cliffhangerLabel: `Love Node ${love.roman} attachment reflex & adult softening cue`,
@@ -1124,7 +1138,7 @@ export function composeDeterministicPersonalDossier(
     subtitle: `Tail ${self.tailKey} (${tail.title}) meeting Money ${money.roman} via Hinge ${hinge.roman}`,
     arcanaRibbon: `Tail ${self.tailKey} / Money ${money.roman} / Hinge ${hinge.roman}`,
     teaser: capTeaserWords(
-      `Tail ${self.tailKey} (${tail.title}) tugs quietly on Money Node ${money.roman} through Hinge ${hinge.roman}. Unlock the blind-spot map connecting self-worth, energy pacing, and clean spending boundaries.`,
+      `When ${lensMeta.moneyScene}, Tail ${self.tailKey} (${tail.title}) tugs quietly on Money Node ${money.roman} via Hinge ${hinge.roman}. Folio III maps the exact link between self-worth, energy pacing, and clean spending rules.`,
       42,
     ),
     cliffhangerLabel: `Tail ${self.tailKey} blind spot & Money Channel ${money.roman} rhythm`,
@@ -1148,7 +1162,7 @@ export function composeDeterministicPersonalDossier(
     subtitle: `Personal Year ${py.roman} ${py.title} — ${lensMeta.label}`,
     arcanaRibbon: `${self.targetYear} Year ${py.roman} / ${py.keyword}`,
     teaser: capTeaserWords(
-      `Your ${self.targetYear} Personal Year runs through ${py.roman} ${py.title}. Unlock how this annual theme rewrites your weekly pace plus one ten-minute reset ritual to anchor the season.`,
+      `In ${self.targetYear}, Personal Year ${py.roman} ${py.title} quietly rewrites your weekly stamina. Folio IV shows what to cut first and anchors the season with a ten-minute ritual for ${lensMeta.ritualContext}.`,
       42,
     ),
     cliffhangerLabel: `${self.targetYear} Personal Year ${py.roman} cadence & 10-minute weekly reset`,
@@ -1253,7 +1267,10 @@ export interface LlmPromptMessage {
  * - messages[0] is the byte-identical static SOUL_MIRROR_SYSTEM_PROMPT
  * - messages[1] contains compact derived Rule v1.1 integers only (zero PII)
  */
-export function buildSoulMirrorLlmMessages(input: AnySoulMirrorInput): LlmPromptMessage[] {
+export function buildSoulMirrorLlmMessages(
+  input: AnySoulMirrorInput,
+  tier: SoulMirrorTier = 'unlocked',
+): LlmPromptMessage[] {
   const lensMeta = getLensMeta(input.lens);
 
   if (isPersonalSoulMirrorInput(input)) {
@@ -1262,6 +1279,7 @@ export function buildSoulMirrorLlmMessages(input: AnySoulMirrorInput): LlmPrompt
     const tail = describeKarmicTail(tInner, tMid, tOuter);
     const payload = {
       mode: 'personal',
+      tier,
       ruleVersion: '1.1',
       lens: { id: lensMeta.id, label: lensMeta.label, focus: lensMeta.personalLensFocus },
       targetYear: self.targetYear,
@@ -1277,11 +1295,15 @@ export function buildSoulMirrorLlmMessages(input: AnySoulMirrorInput): LlmPrompt
         repeatingArcana: (self.repeatingArcana ?? []).map(arcTag),
       },
     };
+    const scopeHint =
+      tier === 'free-preview'
+        ? 'For tier="free-preview", write full Folio 1 and return only index/title/subtitle/teaser (30-42w) for Folios 2-4.'
+        : 'For tier="unlocked", write all 4 full folios.';
     return [
       { role: 'system', content: SOUL_MIRROR_SYSTEM_PROMPT },
       {
         role: 'user',
-        content: `Compose the ArcanaPair Soul-Mirror JSON dossier strictly from this zero-PII Rule v1.1 vector:\n${JSON.stringify(payload)}`,
+        content: `Compose the ArcanaPair Soul-Mirror JSON dossier strictly from this zero-PII Rule v1.1 vector (${scopeHint}):\n${JSON.stringify(payload)}`,
       },
     ];
   }
@@ -1293,6 +1315,7 @@ export function buildSoulMirrorLlmMessages(input: AnySoulMirrorInput): LlmPrompt
 
   const payload = {
     mode: 'couples',
+    tier,
     ruleVersion: '1.1',
     lens: { id: lensMeta.id, label: lensMeta.label, focus: lensMeta.tagline },
     targetYear: shared.targetYear,
@@ -1327,11 +1350,15 @@ export function buildSoulMirrorLlmMessages(input: AnySoulMirrorInput): LlmPrompt
     },
   };
 
+  const scopeHint =
+    tier === 'free-preview'
+      ? 'For tier="free-preview", write full Folios 1-2 and return only index/title/subtitle/teaser (30-42w) for Folios 3-5.'
+      : 'For tier="unlocked", write all 5 full folios.';
   return [
     { role: 'system', content: SOUL_MIRROR_SYSTEM_PROMPT },
     {
       role: 'user',
-      content: `Compose the ArcanaPair Soul-Mirror JSON dossier strictly from this zero-PII Rule v1.1 vector:\n${JSON.stringify(payload)}`,
+      content: `Compose the ArcanaPair Soul-Mirror JSON dossier strictly from this zero-PII Rule v1.1 vector (${scopeHint}):\n${JSON.stringify(payload)}`,
     },
   ];
 }
