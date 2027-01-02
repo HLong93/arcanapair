@@ -51,6 +51,9 @@ const CostarComparisonPage = lazy(() =>
 const FourPillarsComparisonPage = lazy(() =>
   import('./pages/FourPillarsComparisonPage').then((m) => ({ default: m.FourPillarsComparisonPage }))
 );
+const MatrixDestinyAlternativePage = lazy(() =>
+  import('./pages/MatrixDestinyAlternativePage').then((m) => ({ default: m.MatrixDestinyAlternativePage }))
+);
 const KarmicTailPage = lazy(() =>
   import('./pages/KarmicTailPage').then((m) => ({ default: m.KarmicTailPage }))
 );
@@ -497,6 +500,8 @@ function Atelier({ route, setRoute }: { route: AppRoute; setRoute: (path: AppRou
             {route === FOUR_PILLARS_PATH && (
               <FourPillarsComparisonPage onNavigate={navigate} />
             )}
+
+            {route === '/matrix-destiny-alternative/' && <MatrixDestinyAlternativePage />}
 
             {route === '/karmic-tail' && (
               <KarmicTailPage

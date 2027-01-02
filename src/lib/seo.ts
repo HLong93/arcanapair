@@ -3,6 +3,13 @@ import { FORECAST_FAQ, FORECAST_PATH } from '../data/forecast';
 import { comparisonFaq, comparisonHeadline } from '../data/costarComparison';
 import { FOUR_PILLARS_FAQ, FOUR_PILLARS_SEO } from '../data/fourPillarsComparison';
 import { KARMIC_TAIL_GUIDES } from '../data/karmicTailGuides';
+import {
+  MATRIX_DESTINY_PATH,
+  matrixDestinyDescription,
+  matrixDestinyFaq,
+  matrixDestinyHeadline,
+  matrixDestinyTitle,
+} from '../data/matrixDestinyComparison';
 import { couplesFaq, helpArticles } from '../data/faq';
 import { landingMeta, landings } from '../i18n/landings';
 import {
@@ -348,6 +355,38 @@ function englishSeo(path: string): RouteSeoMeta {
           buildBreadcrumbs([
             { name: SITE_NAME, path: '/' },
             { name: FOUR_PILLARS_SEO.headline, path: FOUR_PILLARS_PATH },
+          ]),
+        ],
+      };
+    }
+
+    case MATRIX_DESTINY_PATH: {
+      const canonical = `${SITE_ORIGIN}${MATRIX_DESTINY_PATH}`;
+      const publisher = { '@type': 'Organization', name: SITE_NAME, url: SITE_ORIGIN };
+      return {
+        path: MATRIX_DESTINY_PATH,
+        title: matrixDestinyTitle,
+        description: matrixDestinyDescription,
+        canonical,
+        ogType: 'article',
+        ogTitle: matrixDestinyTitle,
+        ogDescription: matrixDestinyDescription,
+        ogImage: DEFAULT_OG_IMAGE,
+        jsonLd: [
+          {
+            '@context': 'https://schema.org',
+            '@type': 'Article',
+            headline: matrixDestinyHeadline,
+            description: matrixDestinyDescription,
+            mainEntityOfPage: canonical,
+            author: publisher,
+            publisher,
+            image: DEFAULT_OG_IMAGE,
+          },
+          buildFaqSchema(matrixDestinyFaq),
+          buildBreadcrumbs([
+            { name: SITE_NAME, path: '/' },
+            { name: 'Matrix-Destiny Alternative', path: MATRIX_DESTINY_PATH },
           ]),
         ],
       };

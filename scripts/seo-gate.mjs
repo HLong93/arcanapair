@@ -16,6 +16,7 @@ const primaryTypes = new Map([
   ['/fr/', 'WebPage'], ['/ja/', 'WebPage'], ['/pt/', 'WebPage'],
   ['/2027-forecast/', 'SoftwareApplication'], ['/compatibility', 'WebApplication'],
   ['/vs-costar/', 'Article'], ['/destiny-matrix-vs-four-pillars/', 'Article'],
+  ['/matrix-destiny-alternative/', 'Article'],
   ['/for-couples/', 'WebPage'], ['/help/', 'WebPage'],
   ['/karmic-tail', 'SoftwareApplication'],
   ['/karmic-tail/9-9-18/', 'Article'],
@@ -147,6 +148,19 @@ function checkPage(path, doc) {
     assert.ok(doc.querySelector('main article a[href="/arcana/15"]'), 'Missing /arcana/15 link');
     assert.ok(doc.querySelector('main article a[href="/arcana/9"]'), 'Missing /arcana/9 link');
   }
+  if (path === '/matrix-destiny-alternative/') {
+    const faqs = schemas.filter(item => item['@type'] === 'FAQPage');
+    assert.equal(primary[0].headline, heading);
+    assert.equal(faqs.length, 1, 'Missing or duplicate FAQPage on /matrix-destiny-alternative/');
+    const questions = [...doc.querySelectorAll('main article details')].map(row => ({
+      '@type': 'Question', name: one(row, 'summary').textContent.trim(),
+      acceptedAnswer: { '@type': 'Answer', text: one(row, 'p').textContent.trim() },
+    }));
+    assert.equal(questions.length, 5, 'Expected five visible FAQs on /matrix-destiny-alternative/');
+    assert.deepEqual(faqs[0].mainEntity, questions, 'FAQ schema differs from visible answers on /matrix-destiny-alternative/');
+    assert.ok(doc.querySelector('main article a[href="/compatibility"]'), 'Missing compatibility CTA');
+    assert.ok(doc.querySelector('main article a[href="/karmic-tail"]'), 'Missing karmic-tail CTA');
+  }
   if (/^\/karmic-tail\/[0-9-]+\/$/.test(path)) {
     const faqs = schemas.filter(item => item['@type'] === 'FAQPage');
     assert.equal(primary[0].headline, heading);
@@ -202,6 +216,7 @@ assert.equal(redirect.headers.get('location'), '/vs-costar/', 'Wrong comparison 
 await redirect.body?.cancel();
 for (const [fromPath, toPath] of [
   ['/destiny-matrix-vs-four-pillars', '/destiny-matrix-vs-four-pillars/'],
+  ['/matrix-destiny-alternative', '/matrix-destiny-alternative/'],
   ['/karmic-tail/9-9-18', '/karmic-tail/9-9-18/'],
 ]) {
   const dirRedirect = await fetchLocal(fromPath, 308, 'text/html');
